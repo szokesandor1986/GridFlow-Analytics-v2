@@ -39,7 +39,7 @@ except ImportError:
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["index", "elemzesek", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "eromuvek"]
 SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("rendszerkep", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "rendszerkep.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
 DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
@@ -975,13 +975,75 @@ def test_eromuvek(browser, base):
     pg.close()
 
 
+def test_stilus(browser, base):
+    """A vizuális nyelv oldala (stilus.html): minták, színpad, téma, csökkentett mozgás, mobil."""
+    for label, vp in VIEW:
+        for scheme in ("light", "dark"):
+            errs = []
+            pg = browser.new_page(viewport=vp, color_scheme=scheme)
+            pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+            pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)
+            pg.goto("%s/stilus.html" % base)
+            pg.wait_for_timeout(900)
+            tag = "stilus / %s / %s" % (label, scheme)
+            check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
+            check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
+            check(pg.evaluate("document.querySelectorAll('#qtbody tr').length") == 5, "%s: az öt adatminőség soronként megvan" % tag)
+            check(pg.evaluate("[...document.querySelectorAll('#qtbody tr')].every(r => r.children[2].querySelector('svg') && r.children[3].querySelector('svg'))"),
+                  "%s: minden minőséghez terület- és vonalminta készül" % tag)
+            check(pg.evaluate("[...document.querySelectorAll('#qtbody .gq')].map(e => e.textContent.trim()).join('|')") == "MÉRT|SZÁMÍTOTT|BECSÜLT|ELŐREJELZETT|NINCS ADAT",
+                  "%s: a címkék szavai megvannak (nem csak minta)" % tag)
+            # a színpad mindkét témában sötét, és a sötét sorozatlépéseket használja
+            bg = pg.evaluate("getComputedStyle(document.querySelector('#stage')).backgroundImage")
+            check("rgb(6, 23, 43)" in bg and "rgb(10, 35, 66)" in bg, "%s: a színpad sötét háttere érvényes (%s)" % (tag, bg[:60]))
+            c1 = pg.evaluate("getComputedStyle(document.querySelector('#stage .panel')).getPropertyValue('--c1').trim()")
+            check(c1 == "#3987e5", "%s: a színpadon a sötét sorozatlépés érvényes (%s)" % (tag, c1))
+            col = pg.evaluate("(()=>{const e=document.createElement('i');e.style.color='var(--s-nuclear)';document.querySelector('#stage').appendChild(e);const c=getComputedStyle(e).color;e.remove();return c})()")
+            check(col == "rgb(144, 133, 233)", "%s: a színpadon az atom színe a sötét lépés (%s)" % (tag, col))
+            # a halmozott oszlopokban mind a nyolc típus, jelmagyarázat is van
+            check(pg.evaluate("document.querySelectorAll('#stacklgd span').length") == 8, "%s: a jelmagyarázat mind a nyolc típust tartalmazza" % tag)
+            check(pg.evaluate("document.querySelectorAll('#stackfig pattern').length") == 16, "%s: a számított és becsült minták mind a nyolc színre elkészültek" % tag)
+            # a hiányzó adat nem nulla: a görbe megszakad (két M), az összeg is
+            d = pg.evaluate("document.querySelector('#gapfig path').getAttribute('d')")
+            check(d.count("M") == 2, "%s: a hiányos görbe megszakad (%s)" % (tag, d[:40]))
+            pg.close()
+    # csökkentett mozgás: a folyó nyíl áll, a számláló azonnal a végértéket mutatja
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto("%s/stilus.html" % base)
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationName") == "none", "csökkentett mozgás: a folyó nyíl nem animál")
+    pg.evaluate("document.querySelector('#hero').scrollIntoView()")
+    pg.wait_for_timeout(500)
+    check(pg.evaluate("document.querySelector('#hero').textContent.replace(/\\s/g,'')") in ("6840", "6840"), "csökkentett mozgás: a számláló azonnal a végértéket mutatja (%s)" % pg.evaluate("document.querySelector('#hero').textContent"))
+    ctx.close()
+    # normál mozgás: a képernyőn kívüli nyíl szünetel, a látható fut
+    pg = browser.new_page(viewport={"width": 1280, "height": 700})
+    pg.goto("%s/stilus.html" % base)
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("document.querySelector('[data-anim]').classList.contains('offscreen')"), "a képernyőn kívüli animáció szünetel")
+    check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationPlayState") == "paused", "a szüneteltetett nyíl animationPlayState értéke paused")
+    pg.evaluate("document.querySelector('[data-anim]').scrollIntoView()")
+    pg.wait_for_timeout(500)
+    check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationPlayState") == "running", "látható állapotban a nyíl fut")
+    check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationName") == "gf-flow", "a folyó nyíl a gf-flow animációt használja")
+    pg.close()
+    # a meglévő GF.q címkék stílusa nem változott (a .gq nem írja felül)
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto("%s/modszertan.html" % base)
+    pg.wait_for_timeout(600)
+    tt = pg.evaluate("(()=>{const e=document.querySelector('#minoseg .q');const s=getComputedStyle(e);return [s.textTransform,s.fontWeight]})()")
+    check(tt[0] == "none" and tt[1] == "650", "a meglévő .q címkék változatlanok (%s)" % tt)
+    pg.close()
+
+
 def main():
     with serve() as base, sync_playwright() as pw:
         browser = launch(pw)
         try:
             for fn in (test_all_pages, test_index_page, test_elemzesek_page, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek):
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus):
                 print(fn.__name__)
                 fn(browser, base)
             print("test_subpath")

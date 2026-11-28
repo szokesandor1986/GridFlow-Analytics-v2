@@ -42,6 +42,17 @@ A régi „Határok" oldal (`index.html`) tartalma `hatarok.html` néven él tov
 - **Betű:** rendszerbetű (nincs külső betűtípus, nincs külső kérés). Címek: félkövér, szűkebb betűköz; a publikációk törzsszövege 17–18 px, 68 karakteres sorhosszal (magazinszerű olvasás).
 - **Elrendezés:** 1100 px-es oszlop; a publikációknál 720 px-es szövegoszlop + szélesebb ábrák. Mobilon egy oszlop, az ábrák vízszintesen nem görgetnek, a táblázat igen.
 
+### v3 vizuális nyelv (1a szelet; részletes referencia: `stilus.html`)
+
+- **Erőforrás-típusok színe** (rögzített szerep → sorozatszín; a típus színe mindenhol ugyanaz, szűrés után sem változik): atom `--c7` (violet), szén `--c8` (piros), biomassza `--c6` (zöld), víz `--c1` (kék), gáz `--c2` (narancs), szél `--c3` (aqua), nap `--c4` (sárga), egyéb `--c5` (magenta); aliasok: `--s-nuclear`, `--s-coal`, `--s-bio`, `--s-hydro`, `--s-gas`, `--s-wind`, `--s-solar`, `--s-other`. Halmozásnál ez a fizikai sorrend alulról felfelé, a rétegek között 2 px rés.
+- **Ellenőrzés (dataviz-validátor):** a `--c1…--c8` sorrend mindkét felületen átmegy (CVD ΔE 9,1 világos / 8,4 sötét a szomszédos pároknál). A fizikai halmozási sorrend zöld–piros szomszédos párja figyelmeztetést kap (7,2 / 7,1), ezért ott másodlagos jelölés kötelező: jelmagyarázat, rés és címke. Világos felületen a sárga, az aqua és a magenta 3:1 alatt van (2,17 / 2,82 / 2,69), ezért ott közvetlen címke és táblázatnézet kötelező; a sötét színpadon minden szín megfelel.
+- **Türkiz és márkazöld:** kezelőfelületi szín (aktív menü, „most” jelölő, fókusz, állapot), soha nem adatsorozat.
+- **Színpad (`.stage`):** mindkét témában sötét (`#06172b`→`#0a2342`, diagramfelület `#102033`), a sötét téma tokenjeivel; a típus-aliasok itt a sötét lépésekre oldódnak fel.
+- **Skálák:** térköz 4/8/12/16/24/32/48/72 px (`--sp-1…8`); betű 12/13/14/16/18/22/30/44 px (`--fs-*`); sarok 10/14 px és kapszula; rendszerbetű, nincs külső betűtípus.
+- **Adatminőség jelölése** (`GFQ`, `assets/gfquality.js`; osztályok `.gq`, `.gq-measured` stb.): mért = tömör / folytonos vonal; számított = 45°-os vonalkázás / pont-vonal; becsült = pontozott kitöltés / kerek végű pontsor; előrejelzett = szaggatott kontúr, kitöltés nélkül / hosszú szaggatás; hiányzik = megszakított görbe, a hiányzó érték nem nulla és az összegbe sem nullaként megy. A minőséget mindig szó is jelzi (MÉRT, SZÁMÍTOTT, BECSÜLT, ELŐREJELZETT, NINCS ADAT), nem csak minta vagy szín. A meglévő `GF.q` (Végleges, Előzetes, Számított, Becsült, Hiányzó) külön rendszer maradt; az egységesítés az 1b szeletben történik.
+- **Kísérő jelölések:** „összefüggés, nem bizonyított ok” (`.corr`) minden kétváltozós ábrán; megjegyzés (`.note`), például a HMKE-megjegyzés; az idő UTC-ben tárolódik, budapesti idő szerint jelenik meg, a zóna (CET/CEST) kiírva.
+- **Mozgásnyelv:** folyó nyíl (a szaggatás eltolása, `.flow`), egyszeri kirajzolás 600 ms (`.draw`), számfelfutás 1,7 s enyhe túllendüléssel, mozgó „most” jelölő. Csak a látható elem animálódik (`[data-anim]` + `IntersectionObserver`), `prefers-reduced-motion` esetén minden áll, alacsony teljesítményű eszközön lassabb folyás. Külső könyvtár nincs.
+
 ## 3. Közös komponensek
 
 1. **Fejléc és navigáció** (`GF.shell`): márkanév, jelmondat, három főmenüpont, téma-váltó; az aktuális menüpont `aria-current`. Az Adatok részen második sor a hét modullal, az aktuális rendszerkép nézetein harmadik sor: Áttekintés · Határok és árak · Rendszerállapot · Európai piac. Mobilon a két sor vízszintesen görgethető.

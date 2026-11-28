@@ -13,7 +13,9 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 | `tests/test_historikus.py` | a Historikus adatok oldal böngészőben: időszak és felbontás, évek összevetése, CSV, hiány kezelése | 91 ellenőrzés, hibátlan |
 | `tests/test_gfplants.js` | az erőművi modul logikája böngésző nélkül: vetítés (hat város a határon belül), minden erőmű a magyar határon belül, névpárosítás és kétértelműség, legutóbbi érték, 24 órás energia (≥ 20 érvényes óra), állapotok (termel / 0 MW / nem friss / nincs adat), kiesés, terhelés %, lefedettség, jelalakok | 57 ellenőrzés, hibátlan |
 | `tests/test_plants.py` | a `plants.json` integritása (egyedi azonosítók, magyarországi koordináták, források sha256-tal, ASCII tövek, nincs szélerőmű) és a `build_plants.py` szűrése szintetikus CSV-kkel | 22 ellenőrzés, hibátlan |
-| `tests/test_pages.py` | mind a 13 oldal Chrome-ban (Playwright): lásd 3. pont | 716 ellenőrzés, hibátlan |
+| `tests/test_gfquality.js` | az adatminőség-jelölések logikája böngésző nélkül: öt minőség, négy különböző vonalstílus, terület-kitöltés, hiányzó adat nem nulla (megszakadó útvonal, tagok összege), budapesti idő CET/CEST a március 29-i és október 25-i átállásnál (23 és 25 órás nap), címke és HTML-szűrés, mozgásgörbék | 40 ellenőrzés, hibátlan |
+| `tests/test_tokens.py` | a v3 tokenek: sorozatszínek rögzített sorrendben (világos és sötét), a nyolc erőforrás-típus aliasa, a színpad megegyezik a sötét témával, kontraszt (szöveg ≥ 4,5:1; sötét sorozat ≥ 3:1; világos felületen pontosan a sárga, aqua, magenta van 3:1 alatt), minőség-osztályok, mozgás és csökkentett mozgás, skálák | minden ellenőrzés rendben |
+| `tests/test_pages.py` | mind a 13 oldal Chrome-ban (Playwright): lásd 3. pont | 767 ellenőrzés, hibátlan |
 | `test_collector/freq/hupx/jao/weather/gas/history.py` | az élő gyűjtők (változatlanok): hibatűrés, a hibás forrás nem rontja a meglévő fájlt | mind átment |
 
 Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélküli teszteket (gyűjtők, `test_publish`, `test_site`, `test_plants`, `test_gfplants`, `test_gfhist`) minden közzététel előtt lefuttatja; a böngészős próbák kézzel futtatandók, mert a böngésző letöltése lassítaná a 20 percenkénti frissítést.
@@ -39,7 +41,7 @@ Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélkül
 
 A `test_pages.py` mind a 13 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
 
-Eredmény: **716 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
+Eredmény: **767 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 - minden oldal: nincs JS-hiba, nincs konzolhiba, nincs vízszintes túlcsordulás, a fő tartalom megjelent (asztali és mobil, világos és sötét);
 - a hárompontos főmenü, az Adatok hétmodulos sora és az aktuális rendszerkép négynézetes sora, a jelenlegi oldal jelölése, JavaScript nélkül a tíz hivatkozásos tartalék menü;
@@ -47,7 +49,8 @@ Eredmény: **716 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 - Rendszerkép (A–G), Nemzetközi összehasonlítás, Módszertan, Rólunk, Elemzések és a tíz publikációs oldal tartalma és adatai;
 - Európai piac (csúszka), Rendszerállapot (országsáv), Időjárás (legfeljebb négy település), Földgáz (térkép);
 - téma (automatikus / világos / sötét, megmarad újratöltés után), billentyűzet és fókusz, ábra-összefoglalók és táblázatnézetek;
-- adatállapotok (friss, elavult, hiányzó fájl, demo) és az alútvonal (`/GridFlow-Analytics-v2/`).
+- adatállapotok (friss, elavult, hiányzó fájl, demo) és az alútvonal (`/GridFlow-Analytics-v2/`);
+- Vizuális nyelv (`stilus.html`, 51 ellenőrzés): öt minőség soronként terület- és vonalmintával, a címkék szavai, a színpad sötét háttere és sötét sorozatlépései világos témában is, mind a nyolc típus jelmagyarázata, a hiányos görbe megszakadása, csökkentett mozgás (a nyíl áll, a számláló azonnal a végértéket mutatja), a képernyőn kívüli animáció szünetel, a meglévő `.q` címkék változatlanok.
 
 ## 4. Ami nem ellenőrzött (őszintén)
 

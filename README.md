@@ -19,6 +19,7 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok alatt
 | Adatok → Földgáz és tárolók | `foldgaz.html` | tárolók töltöttsége, LNG, magyar határpontok |
 | Adatok → Nemzetközi összehasonlítás | `nemzetkozi.html` | 10 ajánlati zóna, csak azonos definíciójú mutatók: táblázat, rangsor, mix, havi hőtérkép |
 | Adatok → Módszertan és adatforrások | `modszertan.html` | források, adatminőségi címkék (`#minoseg`), képletek, összevonási szabályok, az erőművi térkép szabályai (`#eromuvek`), korlátok |
+| (Módszertanból) **Vizuális nyelv** | `stilus.html` | **színek, adatminőség-jelölések (mért / számított / becsült / előrejelzett / hiányzó), skálák, mozgásnyelv**; `noindex`, a Módszertan #minoseg pontjáról is hivatkozott; segédkönyvtár: `assets/gfquality.js` |
 | (lábléc) Rólunk | `rolunk.html` | célok, függetlenség, adatvédelem, kapcsolat, hivatkozás |
 
 ### Erőművi térkép (`eromuvek.html`)
@@ -63,6 +64,8 @@ python -I tests/test_publish.py     # az elemzés-generátor: szerkezet, számok
 node tests/test_gfhist.js           # a historikus adatréteg (hist és havi tartalék, DST-napok, súlyozás)
 node tests/test_gfplants.js         # az erőművi modul logikája: vetítés, névpárosítás, állapotok, 24 órás energia, lefedettség
 python -I tests/test_plants.py      # a plants.json integritása és a build_plants.py szűrése (szintetikus CSV-kkel)
+python -I tests/test_tokens.py      # a v3 vizuális nyelv tokenjei: sorozatszínek, színpad, kontraszt, minőség-osztályok, mozgás
+node tests/test_gfquality.js        # az adatminőség-jelölések logikája: vonal- és területstílus, hiányzó adat nem nulla, budapesti idő (DST), címke
 python -I tests/test_hist.py        # visszatöltés, összesítés, tár (kitalált klienssel, hálózat nélkül; lassabb)
 python -I tests/test_historikus.py  # a Historikus adatok oldal böngészős próbája (Playwright)
 python -I tests/test_pages.py       # mind a 13 oldal böngészős próbája (Playwright): mobil, sötét, alútvonal, JavaScript nélkül, adatállapotok, erőművi térkép
