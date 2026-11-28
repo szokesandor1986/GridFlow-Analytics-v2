@@ -40,8 +40,9 @@ def main():
     port = int(os.environ.get("FTP_PORT", "21"))
     remote_dir = os.environ.get("FTP_DIR", "").strip()
     src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
-    files = sorted((p for p in src.iterdir() if p.is_file()), key=lambda p: (p.name == "data.json", p.name))
-    if not any(p.name == "data.json" for p in files):
+    # a gyökér fájljai és az alkönyvtárak (pl. assets/) fájljai; a data.json van utolsónak, hogy az oldal ne lásson félkész állapotot
+    files = sorted((p for p in src.rglob("*") if p.is_file()), key=lambda p: (p.relative_to(src).as_posix() == "data.json", p.relative_to(src).as_posix()))
+    if not any(p.relative_to(src).as_posix() == "data.json" for p in files):
         sys.exit(f"Nincs {src}/data.json, nincs mit feltölteni.")
 
     ctx = ssl.create_default_context(cafile=os.environ.get("FTP_CAFILE") or None)
@@ -51,9 +52,20 @@ def main():
         ftp.prot_p()  # az adatcsatorna is titkosított
         if remote_dir:
             ftp.cwd(remote_dir)
+        made = set()
         for p in files:
-            put(ftp, p, p.name)
-            print("feltöltve:", p.name, p.stat().st_size, "bájt")
+            rel = p.relative_to(src).as_posix()
+            parts = rel.split("/")[:-1]
+            for k in range(1, len(parts) + 1):  # a hiányzó alkönyvtárak létrehozása (ha már megvan, a hibát figyelmen kívül hagyjuk)
+                d = "/".join(parts[:k])
+                if d not in made:
+                    try:
+                        ftp.mkd(d)
+                    except ftplib.error_perm:
+                        pass
+                    made.add(d)
+            put(ftp, p, rel)
+            print("feltöltve:", rel, p.stat().st_size, "bájt")
 
 
 if __name__ == "__main__":
