@@ -1,0 +1,61 @@
+name: Időjárási múlt-adattár (Open-Meteo)
+
+# Hetente egyszer: ha a wx/ még nincs a data ágon, a teljes visszatöltés (2019-től a folyó évig); egyébként az utolsó 20 nap frissítése
+# (az ERA5-alapú újraelemzés kb. 5 napot késik, és utólag javulhat). Kézzel is indítható: a "full" bemenet újra letölti az összes évet.
+# Forrás: Open-Meteo Historical Weather API, CC BY 4.0, kulcs nélkül, NEM kereskedelmi használatra (lásd wxhist.py és a Módszertan).
+# A wx/ kicsi (néhány MB), ezért a data ágra sima commitként kerül (a hist/ mappa egycommitos összevonását nem érinti).
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Teljes visszatöltés (igen/nem)"
+        default: "nem"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: wx
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Függőségek
+        run: pip install -r requirements.txt
+      - name: Teszt (kitalált klienssel, hálózat nélkül)
+        run: python -I tests/test_wxhist.py
+      - name: Korábbi adatok betöltése (data ág)
+        run: bash scripts/load_data.sh wx
+      - name: Letöltés az Open-Meteóról
+        continue-on-error: true
+        run: |
+          if [ ! -f wx/manifest.json ] || [ "${{ github.event.inputs.full }}" = "igen" ]; then
+            python wxhist.py --root wx --from-year 2019
+          else
+            python wxhist.py --root wx --update-days 20
+          fi
+      - name: Van-e mit menteni?
+        id: have
+        run: if [ -f wx/manifest.json ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Mentés a data ágra
+        if: steps.have.outputs.yes == '1'
+        env:
+          DATA_MSG: wx/ időjárási múlt-adattár frissítése
+        run: bash scripts/save_data.sh wx
+      - name: Közzététel indítása
+        if: steps.have.outputs.yes == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main
