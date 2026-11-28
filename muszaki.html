@@ -3,15 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rendszerállapot – a magyar villamosenergia-rendszer ENTSO-E adatai</title>
+<title>Mérnöki nézet – a magyar villamosenergia-rendszer ENTSO-E adatai</title>
 <link rel="icon" href="data:,">
 <meta name="description" content="Fizikai és menetrendezett áramlás, termelési mix, maradék terhelés, blokkszintű termelés, kiesések és rendszeregyensúly a magyar villamosenergia-rendszerben, ENTSO-E adatok alapján.">
-<link rel="stylesheet" href="assets/gf.css">
-<script src="assets/gf.js"></script>
-<script src="assets/gfquality.js"></script>
 <style>
+:root{
+  color-scheme: light dark;
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --neutral:#f0efec;
+  --c1:#2a78d6; --c2:#eb6834; --c3:#1baf7a; --c4:#eda100; --c5:#e87ba4; --c6:#008300; --c7:#6250d6; --c8:#e34948;
+  --warn-bg:#fff4d6; --warn-ink:#5a4200; --demo-bg:#e34948; --demo-ink:#fff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --neutral:#383835;
+    --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500; --c5:#d55181; --c6:#0ca30c; --c7:#9085e9; --c8:#e66767;
+    --warn-bg:#3a2f0a; --warn-ink:#f3d98a; --demo-bg:#e66767; --demo-ink:#0d0d0d;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+nav.tabs a{padding:7px 14px;border-radius:999px;border:1px solid var(--grid);color:var(--ink2);text-decoration:none;font-size:14px;background:var(--surface)}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--ink2);font-weight:650}
+header h1{font-size:clamp(22px,3.4vw,30px);line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+header p.sub{margin:0;color:var(--ink2);max-width:75ch}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:13px}
+.banner{margin:0 0 16px;padding:10px 14px;border-radius:10px;font-weight:600}
+.banner.demo{background:var(--demo-bg);color:var(--demo-ink);text-align:center;letter-spacing:.02em}
+.banner.warn{background:var(--warn-bg);color:var(--warn-ink);font-weight:500}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:14px;padding:18px;margin-top:16px}
+.card h2{font-size:17px;margin:0 0 4px}
 .card h3{font-size:14px;margin:18px 0 6px;color:var(--ink2);font-weight:650}
+.card .hint{margin:0 0 14px;color:var(--ink2);font-size:14px;max-width:90ch}
 .card .note{margin:10px 0 0;color:var(--muted);font-size:12.5px;max-width:90ch}
 .nodata{padding:14px;border:1px dashed var(--grid);border-radius:10px;color:var(--ink2);font-size:14px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
@@ -21,9 +47,28 @@
 .tile .n{font-size:24px;font-weight:650;line-height:1.2;white-space:nowrap}
 .tile .n small{font-size:13px;color:var(--ink2);font-weight:600}
 .tile .s{color:var(--muted);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;color:var(--ink2);font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
 .legend svg{display:block}
 .chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.16);z-index:3;display:none;min-width:150px;max-width:300px}
+.tip .t{font-weight:650;margin-bottom:3px}
+.tip .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tip .row span:first-child{display:inline-flex;align-items:center;gap:6px}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:3px}
 .tip .sub{color:var(--muted);margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--grid);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink2);font-weight:650}
+.chip[aria-pressed="false"]{color:var(--ink2)}
+.chip:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;color:var(--ink2);text-align:left;font-size:12.5px;padding:0 8px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th.r,td.r{text-align:right}
+td.nm{font-weight:600;white-space:nowrap}
 td.nm i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
 .mini{position:relative;height:10px;background:var(--neutral);border-radius:5px;min-width:80px}
 .mini b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c1)}
@@ -34,34 +79,35 @@ td.nm i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-rig
   td{padding:8px 4px}
   td.nm{white-space:normal}
 }
+footer{margin-top:22px;color:var(--ink2);font-size:13px}
+footer p{margin:0 0 8px;max-width:95ch}
 footer details{margin:6px 0}
 footer summary{cursor:pointer;color:var(--ink2)}
 .err{padding:18px;color:var(--ink2)}
+.card[data-src]::after{content:"Forrás: " attr(data-src);display:block;margin-top:14px;padding-top:8px;border-top:1px solid var(--grid);color:var(--muted);font-size:12px;line-height:1.4}
 html{scroll-behavior:smooth}
-.tbl{overflow-x:auto;max-width:100%}
-.ctl{padding:8px 12px}
+.card{scroll-margin-top:12px}
+.ctl{padding:12px 14px}
 .ctl .ctlrow{display:flex;align-items:flex-start;gap:10px;margin:0 0 6px}
 .ctl .ctlk{flex:0 0 74px;padding-top:7px;color:var(--ink2);font-size:13px;font-weight:650}
 .ctl .chips{margin:0;gap:6px}
 .ctl .chip{padding:5px 10px;font-size:13px}
-.zsel{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--grid);border-radius:999px;background:var(--surface);color:var(--ink);max-width:100%}
-.zsel[data-on]{border-color:var(--ink2);font-weight:650}
 .ctl .note{margin:4px 0 0}
-@media (min-width:760px){.ctl{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center}.ctl .ctlrow{margin:0;align-items:center}.ctl .ctlk{flex:none;padding-top:0}}
-@media (min-width:760px) and (min-height:640px){.ctl{position:sticky;top:6px;z-index:20;box-shadow:0 6px 22px rgba(0,0,0,.10)}}
+@media (min-width:760px){.ctl{position:sticky;top:8px;z-index:20;box-shadow:0 6px 22px rgba(0,0,0,.10)}}
 @media (max-width:640px){.ctl .ctlrow{flex-direction:column;gap:2px}.ctl .ctlk{padding-top:0;flex:none}}
 .zn{color:var(--ink2);font-weight:500}
 nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
 nav.jump a{padding:5px 11px;border-radius:999px;border:1px solid var(--grid);color:var(--ink2);text-decoration:none;font-size:13px;background:var(--surface)}
 nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
+text{font-family:inherit}
 </style>
 </head>
-<body data-section="adatok" data-page="muszaki.html">
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<body>
 <main>
+  <nav class="tabs" aria-label="Nézetek"><a href="index.html">Áttekintés</a><a href="muszaki.html" aria-current="page">Mérnöki nézet</a><a href="europa.html">Európa és trendek</a><a href="foldgaz.html">Földgáz</a></nav>
   <div id="banners"></div>
   <header>
-    <h1>Rendszerállapot</h1>
+    <h1>Mérnöki nézet</h1>
     <p class="sub">A magyar villamosenergia-rendszer működése az ENTSO-E Transparency Platform adataiból: mi a tényleges fizikai állapot, mi volt a terv, és hol tér el kettő.</p>
     <div class="meta" id="meta"></div>
   </header>
@@ -100,11 +146,11 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
 
   <section class="card" id="fq_cEvents" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; saját számítás"></section>
 
-  <p class="note" id="ctlNote" style="margin:14px 2px 6px"></p>
   <section class="card ctl" id="ctl" aria-label="Ország és időablak">
     <div class="ctlrow"><span class="ctlk">Ország</span><div class="chips" id="zoneChips" role="group" aria-label="Ország"></div></div>
     <div class="ctlrow"><span class="ctlk">Időablak</span><div class="chips" id="winChips" role="group" aria-label="Időablak"></div></div>
     <div class="ctlrow" id="zoomRow" style="display:none"><span class="ctlk">Nagyítás</span><div class="chips"><span id="zoomTxt" style="align-self:center;font-size:13.5px"></span><button class="chip" type="button" id="zoomReset">Vissza az időablakra</button></div></div>
+    <p class="note" id="ctlNote"></p>
   </section>
 
   <section class="card" id="snap" data-src="ENTSO-E Transparency Platform – fogyasztás (6.1.A), termelés típusonként (16.1.B&C), határkeresztező áramlás (12.1.G)"></section>
@@ -221,7 +267,6 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
   </section>
 
   <footer id="foot"></footer>
-  <p class="note" style="text-align:center;margin:6px 0 24px" id="ver">Oldalverzió: v2 · 2026-11-25 / 1</p>
 </main>
 
 <script>
@@ -253,7 +298,7 @@ function signed(v, f){ f = f || nf0; const a = f.format(Math.abs(v)); return (v 
 function localParts(d){ const p = fParts.formatToParts(d), o = {}; p.forEach(x => o[x.type] = x.value); return {y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24}; }
 function localDayKey(d){ const p = localParts(d); return p.y*10000 + p.m*100 + p.d; }
 function dayNum(k){ return Date.UTC(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5; }
-const isDark = () => GF.isDark();
+function isDark(){ return matchMedia("(prefers-color-scheme: dark)").matches; }
 function nice(min, max, n){
   if (min === max){ max = min + 1; }
   const span = max - min, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -284,7 +329,11 @@ const OWN_FIRST = ["HU", "AT", "SK", "RO", "RS", "HR", "SI"];   // a szomszédok
 const HU_ONLY = ["cFlow", "cUnits", "cOut", "cHupx"];
 let HX = null;
 
-const getJson = (url, opt) => GF.getJson(url, opt);   // assets/gf.js: feltételes kérés (ETag), betöltésjelző
+async function getJson(url){
+  const r = await fetch(url + "?t=" + Date.now(), {cache:"no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
 async function load(){
   const demo = new URLSearchParams(location.search).get("demo");
   try{
@@ -307,7 +356,7 @@ async function load(){
   if (WINS.some(w => w[0] === +q.get("w"))) SEL.win = +q.get("w");
   refresh(); FQ.load();
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderCharts, 120); });
-  document.addEventListener("gf-theme", render);   // assets/gf.js: kézi témaváltó és rendszerbeállítás
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 }
 
 // ---------------------------------------------------------------- nézet: ország és időablak
@@ -370,17 +419,7 @@ function controls(){
     const b = document.createElement("button"); b.className = "chip"; b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = label; b.onclick = fn; box.appendChild(b);
   };
-  const pick = (z) => { SEL.zone = z; flowSel = "ALL"; refresh(); };
-  const near = zl.list.filter(z => OWN_FIRST.indexOf(z) >= 0), far = zl.list.filter(z => OWN_FIRST.indexOf(z) < 0);
-  near.forEach(z => mk(zb, zl.names[z] || z, z === SEL.zone, () => pick(z)));
-  if (far.length){
-    const sel = document.createElement("select"); sel.className = "zsel"; sel.setAttribute("aria-label", "További országok és zónák");
-    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "További országok és zónák (" + far.length + ")…"; sel.appendChild(o0);
-    far.forEach(z => { const o = document.createElement("option"); o.value = z; o.textContent = zl.names[z] || z; sel.appendChild(o); });
-    if (far.indexOf(SEL.zone) >= 0){ sel.value = SEL.zone; sel.setAttribute("data-on", "1"); }
-    sel.onchange = () => { if (sel.value) pick(sel.value); };
-    zb.appendChild(sel);
-  }
+  zl.list.forEach(z => mk(zb, zl.names[z] || z, z === SEL.zone, () => { SEL.zone = z; flowSel = "ALL"; refresh(); }));
   WINS.forEach(([w, name]) => mk(wb, name, w === SEL.win && !SEL.zoom, () => { SEL.win = w; SEL.zoom = null; refresh(); }));
   const zr = $("zoomRow"); zr.style.display = SEL.zoom ? "" : "none";
   if (SEL.zoom){ const a = new Date(SEL.zoom[0]), b = new Date(SEL.zoom[1] + 3600e3); $("zoomTxt").textContent = fDate.format(a) + " " + fTime.format(a) + " – " + fDate.format(b) + " " + fTime.format(b); }
@@ -390,7 +429,7 @@ function controls(){
   document.querySelectorAll(".zn").forEach(e => e.textContent = "– " + zl.names[SEL.zone]);
   let note = "";
   if (!C0) note = "A többi ország adata az adatgyűjtő első sikeres futása után jelenik meg.";
-  else if (!hu) note = "Ennél az országnál a nettó import a határokon mért fizikai áramlások különbsége (bejövő − kimenő). Az ENTSO-E termelési adata nem teljes (a kis erőművek és háztartási napelemek általában hiányoznak), ezért a termelés + import ritkán zárja pontosan a fogyasztást. A határonkénti áramlás, a blokkszintű termelés, a kiesések és az aFRR/mFRR csak Magyarországra készül.";
+  else if (!hu) note = "Ennél az országnál a nettó import a day-ahead nettó pozícióból (menetrend) jön, nem fizikai mérésből. A határonkénti áramlás, a blokkszintű termelés, a kiesések és az aFRR/mFRR csak Magyarországra készül.";
   else note = "Magyarországnál a nettó import a határokon mért fizikai áramlás.";
   try{
     const H = (hu ? D : C0) || D || C0, hts = H && H.hourly_ts ? H.hourly_ts : [];
@@ -527,7 +566,6 @@ function chart(host, cfg){
   if (cfg.yMin != null) lo = Math.min(lo, cfg.yMin);
   if (cfg.yMax != null) hi = Math.max(hi, cfg.yMax);
   const ny = nice(lo, hi, 5);
-  GF.a11y(host, {xs:T.slice(0, n), series:S.map(s => ({label:s.label || "", values:s.values.slice(0, n)})), unit:cfg.unit || "MW", fmt:cfg.fmt});
   const lstep = n > 120 ? 24 : n > 72 ? (narrow ? 24 : 12) : (narrow ? 12 : 6);
   const x0 = m.l, x1 = W - m.r, y0 = H - m.b, y1 = m.t, band = (x1 - x0) / n, dayW = band * 24;
   const X = i => x0 + (i + .5) * band, Y = v => y0 - (v - ny.lo) / (ny.hi - ny.lo) * (y0 - y1);
@@ -681,13 +719,16 @@ function renderCharts(){
 }
 
 function banners(){
-  GF.banners($("banners"), {demo:E.demo, generatedUtc:E.generated_utc, now:NOW, what:"az adatgyűjtés"});
+  const b = [];
+  if (E.demo) b.push('<div class="banner demo">DEMO ADAT – szintetikus, nem valós mérés. Csak az oldal kinézetének előnézete.</div>');
+  else {
+    const age = (NOW - new Date(E.generated_utc)) / 36e5;
+    if (age > 3) b.push('<div class="banner warn">Figyelem: az adatgyűjtés utoljára ' + nf0.format(age) + ' órája futott le, az adatok elavultak lehetnek.</div>');
+  }
+  $("banners").innerHTML = b.join("");
 }
 function meta(){
-  const mod = E.modules || {}, gaps = Object.keys(mod).filter(k => mod[k] === false).length + (E.errors || []).length;
-  const st = GF.state({demo:E.demo, generatedUtc:E.generated_utc, now:NOW, partial:gaps ? ["Néhány adatkör nem érkezett meg az ENTSO-E-től; részletek az oldal alján."] : []});
-  $("meta").className = "status";
-  $("meta").innerHTML = GF.stateTag(st) + '<span><b>Adatgyűjtés:</b> ' + fFull.format(new Date(E.generated_utc)) + ' (helyi idő)</span><span>Forrás: ' + esc(E.source) + ' (nem valós idejű)</span>';
+  $("meta").innerHTML = '<span>Adatgyűjtés: ' + fFull.format(new Date(E.generated_utc)) + ' (helyi idő)</span><span>Forrás: ' + esc(E.source) + '</span>';
 }
 
 function tile(k, n, s){ return '<div class="tile"><div class="k">' + k + '</div><div class="n num">' + n + '</div><div class="s">' + s + '</div></div>'; }
@@ -703,8 +744,7 @@ function snapshot(){
   const t = [
     tile("Fogyasztás", nf0.format(load) + " <small>MW</small>", span(i)),
     tile(M.isHU ? "Hazai termelés" : "Termelés", nf0.format(gen) + " <small>MW</small>", "közölt blokkok és típusok összege"),
-    tile("Nettó import", M.net[i] == null ? "–" : signed(M.net[i]) + " <small>MW</small>", M.net[i] == null ? "nincs teljes határ-adat" : "a határokon mért fizikai áramlás, + import"),
-    M.isHU || M.net[i] == null ? "" : tile("Nem közölt rész", signed(load - gen - M.net[i]) + " <small>MW</small>", "fogyasztás − termelés − nettó import: a nem közölt (kis, háztartási) termelés és a mérési eltérés"),
+    tile("Nettó import", M.net[i] == null ? "–" : signed(M.net[i]) + " <small>MW</small>", M.net[i] == null ? (M.isHU ? "nincs teljes határ-adat" : "nincs nettó pozíció") : (M.isHU ? "fizikai áramlás, + import" : "day-ahead nettó pozíció, + import")),
     tile("Nap és szél részaránya", sw == null ? "–" : nf0.format(sw / gen * 100) + " <small>%</small>", "a hazai termelésből"),
     tile("CO₂-intenzitás", M.co2[i] == null ? "–" : nf0.format(M.co2[i]) + " <small>g/kWh</small>", "termelés-alapú becslés"),
     tile("Nem-szinkron részarány", M.snsp[i] == null ? "–" : nf0.format(M.snsp[i]) + " <small>%</small>", "SNSP-becslés")
@@ -1250,7 +1290,6 @@ function dchart(host, cfg){
   if (cfg.yMin != null) lo = Math.min(lo, cfg.yMin);
   if (cfg.yMax != null) hi = Math.max(hi, cfg.yMax);
   const ny = nice(lo, hi, 5);
-  GF.a11y(host, {xs:Array.from({length:n}, (_, i) => cfg.title ? cfg.title(i) : String(i + 1)), series:S.map(s => ({label:s.label || "", values:s.values.slice(0, n)})), unit:cfg.unit || "", fmt:cfg.fmt});
   const axf = cfg.axfmt || autoFmt(ny);
   const x0 = m.l, x1 = W - m.r, y0 = Ht - m.b, y1 = m.t, band = (x1 - x0) / n;
   const X = i => x0 + (i + .5) * band, Y = v => y0 - (v - ny.lo) / (ny.hi - ny.lo) * (y0 - y1);

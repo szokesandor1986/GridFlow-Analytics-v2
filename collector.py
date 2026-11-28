@@ -474,25 +474,20 @@ def parse_financial_balance(content):
                     start = start.tz_localize("UTC")
                 for pt in period.find_all("point"):
                     pl = leaf(pt)
+                    amount = next((v for k, v in pl.items() if k.endswith("amount") or k == "quantity"), None)
+                    d = next((v for k, v in pl.items() if k.endswith("direction")), ts_dir)
                     pos = int(pl.get("position", "1").replace(",", "") or 1)
-                    t0 = start + pd.DateOffset(months=pos - 1) if res.upper() == "P1M" else start
-                    month = t0.tz_convert("Europe/Budapest").strftime("%Y-%m")
-                    # Egy ponton belül több Financial_Price van (A01 = kiadás, A02 = bevétel): mindegyiket külön olvassuk,
-                    # különben a szótár az utolsót tartaná meg, és a kiadás elveszne.
-                    fps = pt.find_all("financial_price")
-                    items = [leaf(fp) for fp in fps] if fps else [pl]
                     if sample is None:
-                        sample = {"timeseries": sorted(tl), "point": sorted(pl), "resolution": res, "value_example": pl, "financial_prices_in_point": len(fps)}
-                    for it in items:
-                        amount = next((v for k, v in it.items() if k.endswith("amount") or k == "quantity"), None)
-                        d = next((v for k, v in it.items() if k.endswith("direction")), ts_dir)
-                        if amount is None:
-                            continue
-                        try:
-                            val = float(amount.replace(",", ""))
-                        except ValueError:
-                            continue
-                        rows.append({"month": month, "dir": FIN_DIR.get(d, str(d)), "amount": val, "currency": cur})
+                        sample = {"timeseries": sorted(tl), "point": sorted(pl), "resolution": res, "value_example": pl}
+                    if amount is None:
+                        continue
+                    try:
+                        val = float(amount.replace(",", ""))
+                    except ValueError:
+                        continue
+                    t0 = start + pd.DateOffset(months=pos - 1) if res.upper() == "P1M" else start
+                    rows.append({"month": t0.tz_convert("Europe/Budapest").strftime("%Y-%m"), "dir": FIN_DIR.get(d, str(d)),
+                                 "amount": val, "currency": cur})
     return rows, sample
 
 
@@ -615,36 +610,6 @@ def updown(df):
     return up, dn
 
 
-def parse_unit_capacity(df):
-    """ENTSO-E 14.1.B (beépített teljesítmény termelőegységenként) -> [{name, type, group, mw, eic}].
-    Az oszlopneveket tartalom alapján ismeri fel (a könyvtár verziói eltérő fejléceket adnak); ismeretlen szerkezetnél üres lista."""
-    if df is None or not hasattr(df, "columns") or len(df) == 0:
-        return []
-    cols = {str(c).lower(): c for c in df.columns}
-    pick = lambda *keys: next((cols[k] for k in cols if any(x in k for x in keys)), None)  # noqa: E731
-    cn, ct, cc = pick("name"), pick("type"), pick("capacity", "installed", "mw")
-    if cn is None or cc is None:
-        return []
-    out, seen = [], set()
-    for idx, r in df.iterrows():
-        name = str(r[cn]).strip()
-        try:
-            mw = float(r[cc])
-        except (TypeError, ValueError):
-            continue
-        if not name or name.lower() == "nan" or pd.isna(mw) or mw <= 0:
-            continue
-        typ = str(r[ct]).strip() if ct is not None else ""
-        key = (name, typ)
-        if key in seen:
-            continue
-        seen.add(key)
-        eic = idx if isinstance(idx, str) else ""
-        out.append({"name": name, "type": typ, "group": TYPE_TO_GROUP.get(typ, "other"), "mw": round(mw, 1), "eic": eic})
-    out.sort(key=lambda u: -u["mw"])
-    return out[:120]
-
-
 def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, workers=8, plant_hours=72):
     now = now or pd.Timestamp.now(tz="UTC")
     start = (now - pd.Timedelta(hours=hours)).floor("h")
@@ -685,7 +650,6 @@ def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, worker
         B.add(f"NTC HU→{code}", lambda code=code: client.query_net_transfer_capacity_dayahead(HOME, code, start=start, end=end))
     plant_start = max(start, (now - pd.Timedelta(hours=plant_hours)).floor("h"))   # a leglassabb lekérdezés: rövidebb ablak
     B.add("blokkszintű termelés", lambda: client.query_generation_per_plant(HOME, start=plant_start, end=end))
-    B.add("egységek beépített teljesítménye", lambda: client.query_installed_generation_capacity_per_unit(HOME, start=cap_start, end=now))
     B.add("termelő-kiesések", lambda: client.query_unavailability_of_generation_units(HOME, start=ow_start, end=ow_end))
     for code in NEIGHBOURS:
         for a_, b_ in ((code, HOME), (HOME, code)):
@@ -761,9 +725,6 @@ def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, worker
         units.sort(key=lambda u: -max(v for v in u["mw"] if v is not None))
         units = units[:40]
 
-    # ---- egységek beépített teljesítménye (az erőművi térkép terhelési százalékához és egységlistájához)
-    unit_capacity = parse_unit_capacity(A("egységek beépített teljesítménye"))
-
     # ---- kiesések
     ow_start, ow_end = now.floor("D") - pd.Timedelta(days=7), now.floor("D") + pd.Timedelta(days=45)
     outages_gen = outage_rows(A("termelő-kiesések", lambda: client.query_unavailability_of_generation_units(HOME, start=ow_start, end=ow_end)), now, "gen")
@@ -819,7 +780,6 @@ def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, worker
         "generation": bool(generation),
         "solar_wind_forecast": have(sw),
         "units": bool(units),
-        "unit_capacity": bool(unit_capacity),
         "outages_gen": bool(outages_gen),
         "outages_tx": bool(outages_tx),
         "imbalance": have(imbalance),
@@ -838,7 +798,6 @@ def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, worker
         "installed_mw": installed,
         "co2": {"factors": CO2_FACTORS, "source": CO2_SOURCE},
         "units": units,
-        "unit_capacity": unit_capacity,
         "outages_gen": outages_gen,
         "outages_tx": outages_tx,
         "imbalance": imbalance,
@@ -915,39 +874,14 @@ def _corr(a, b):
     return float(d.iloc[:, 0].corr(d.iloc[:, 1]))
 
 
-def _adjacency():
-    """Szomszédsági gráf az entsoe-py NEIGHBOURS táblájából, szimmetrizálva (hiányzó zónákhoz is: UA, BY, TR, ...)."""
-    try:
-        from entsoe.mappings import NEIGHBOURS as NB
-    except Exception:  # noqa: BLE001
-        return {}
-    adj = {}
-    for k, vs in NB.items():
-        for v in vs:
-            adj.setdefault(k, set()).add(v)
-            adj.setdefault(v, set()).add(k)
-    return adj
-
-
-def _members(z, adj):
-    """Egy ország / csoport tagzónái a határáramlás-összegzéshez."""
-    if z in ZONE_GROUPS:
-        return list(ZONE_GROUPS[z])
-    if z in ZONE_FIRST:
-        have = [x for x in ZONE_FIRST[z] if x in adj]
-        return have[:1] or [z]
-    return [z]
-
-
 def collect_countries(client, now=None, hours=168, budget_s=240, workers=8, zones=None):
     """Más országok (zónák) óránkénti adatai a mérnöki oldal országválasztójához (countries.json):
     fogyasztás (tény, előrejelzés), termelés típusonként, nap/szél előrejelzés, nettó import (day-ahead nettó pozíció),
     eltérési ár. A magyar adat az engineer.json-ban van, ide nem kerül.
 
-    Nettó import (import = pozitív): a zóna összes határán mért fizikai áramlás (12.1.G) különbsége (bejövő - kimenő).
-    A day-ahead nettó pozíciót (12.1.E) már nem használjuk: az entsoe-py a sorozat abszolút értékét adja vissza
-    (előjel nélkül), ezért az irány nem megbízható, ráadásul menetrend, nem fizikai mérés.
-    """
+    A nettó pozíciót az entsoe-py pozitívnak adja exportnál; az oldalnak importra van szüksége (import = pozitív).
+    Az előjelet zónánként ellenőrizzük: a nettó importnak a fogyasztás és a hazai termelés különbségével
+    egyirányban kell mozognia. Ha a korreláció egyértelműen negatív, a sorozatot megfordítjuk, és ezt a "netpos_flipped" jelzi."""
     now = now or pd.Timestamp.now(tz="UTC")
     zones = [z for z in (zones or ALL_ZONES) if z != HOME]
     start = (now - pd.Timedelta(hours=hours)).floor("h")
@@ -959,31 +893,14 @@ def collect_countries(client, now=None, hours=168, budget_s=240, workers=8, zone
     for z in zones:
         B.add(f"fogyasztás {z}", lambda z=z: client.query_load(z, start=start, end=end))
         B.add(f"termelés {z}", lambda z=z: client.query_generation(z, start=start, end=end, nett=True))
-    adj = _adjacency()
-    members = {z: _members(z, adj) for z in zones}
-    pairs, borders = [], {}                      # irányított (a, b) párok és zónánként a külső határok listája
-    seen = set()
     for z in zones:
-        bl = []
-        for m in members[z]:
-            for n in sorted(adj.get(m, ())):
-                if n in members[z]:
-                    continue
-                bl.append((m, n))
-                for pr in ((n, m), (m, n)):
-                    if pr not in seen:
-                        seen.add(pr); pairs.append(pr)
-        borders[z] = bl
-    f_start, f_end = start, min(end, (now + pd.Timedelta(hours=2)).ceil("h"))
-    for a, b in pairs:
-        B.add(f"határáramlás {a}->{b}", lambda a=a, b=b: client.query_crossborder_flows(a, b, start=f_start, end=f_end))
-    for z in zones:
+        B.add(f"nettó pozíció {z}", lambda z=z: client.query_net_position(z, start=start, end=end, dayahead=True))
         B.add(f"fogyasztás előrejelzés {z}", lambda z=z: client.query_load_forecast(z, start=start, end=end))
     for z in zones:
         B.add(f"nap/szél előrejelzés {z}", lambda z=z: client.query_wind_and_solar_forecast(z, start=start, end=end))
         B.add(f"eltérési ár {z}", lambda z=z: client.query_imbalance_prices(z, start=start, end=end))
 
-    out_z, corr_log = {}, {}
+    out_z, flipped, corr_log = {}, [], {}
     for z in zones:
         rec = {}
         la = B.get(f"fogyasztás {z}")
@@ -1007,28 +924,16 @@ def collect_countries(client, now=None, hours=168, budget_s=240, workers=8, zone
                 sw[k] = to_list(pd.concat(got, axis=1).sum(axis=1, min_count=1)) if got else None
             if any(v is not None for v in sw.values()):
                 rec["solar_wind_forecast"] = sw
-        comps, have_b = [], 0
-        for m, n in borders.get(z, []):
-            fin, fout = B.get(f"határáramlás {n}->{m}"), B.get(f"határáramlás {m}->{n}")
-            if fin is None and fout is None:
-                continue
-            have_b += 1
-            if fin is not None:
-                comps.append(hourly_mean(fin.iloc[:, 0] if isinstance(fin, pd.DataFrame) else fin).reindex(idx))
-            if fout is not None:
-                comps.append(-hourly_mean(fout.iloc[:, 0] if isinstance(fout, pd.DataFrame) else fout).reindex(idx))
-        if comps:
-            df = pd.concat(comps, axis=1)
-            nb_total = max(1, len(borders.get(z, [])))
-            # egy órát csak akkor fogadunk el, ha a határok legalább 70 %-áról van mérés (különben a mérleg torz lenne)
-            ok = df.notna().sum(axis=1) >= max(1.0, 0.7 * len(comps))
-            net = df.sum(axis=1, min_count=1).where(ok)
+        npos = B.get(f"nettó pozíció {z}")
+        if npos is not None:
+            net = hourly_mean(npos.iloc[:, 0] if isinstance(npos, pd.DataFrame) else npos).reindex(idx) * -1   # import = pozitív
             if rec.get("load", {}).get("actual") is not None and gen_total is not None:
                 resid = pd.Series(rec["load"]["actual"], index=idx, dtype="float64") - gen_total
                 c = _corr(net, resid)
                 corr_log[z] = None if c is None else round(c, 2)
+                if c is not None and c < -0.3:
+                    net, _ = net * -1, flipped.append(z)
             rec["net_import_mw"] = to_list(net)
-            rec["net_borders"] = [have_b, nb_total]
         ip = B.get(f"eltérési ár {z}")
         if ip is not None:
             cols = {str(c).lower(): c for c in ip.columns}
@@ -1051,6 +956,7 @@ def collect_countries(client, now=None, hours=168, budget_s=240, workers=8, zone
         "zones": out_z,
         "co2": {"factors": CO2_FACTORS, "source": CO2_SOURCE},
         "netpos_corr": corr_log,
+        "netpos_flipped": flipped,
         "errors": B.errors + B.notes(),
         "missing": B.missing,
     }
@@ -1069,7 +975,7 @@ def main():
     p.add_argument("--engineer-out", default=None, help="alapértelmezés: engineer.json a --out mellett")
     p.add_argument("--skip-engineer", action="store_true", help="a mérnöki adatkörök kihagyása")
     p.add_argument("--hours", type=int, default=168, help="ennyi órára visszamenőleg kéri az adatokat (az oldalak időablaka ebből választ)")
-    p.add_argument("--countries-budget", type=int, default=420, help="az országadatok időkerete másodpercben")
+    p.add_argument("--countries-budget", type=int, default=300, help="az országadatok időkerete másodpercben")
     p.add_argument("--skip-countries", action="store_true", help="az országválasztó adatainak (countries.json) kihagyása")
     p.add_argument("--workers", type=int, default=12, help="egyszerre ennyi ENTSO-E kérés fut")
     p.add_argument("--budget", type=int, default=240, help="a fő és a mérnöki rész időkerete külön-külön, másodpercben")
@@ -1140,7 +1046,7 @@ def main():
         print("FIGYELEM: az országadatokra semmi sem érkezett; a countries.json nem íródik felül.")
         return
     write_json(cn_out, cn)
-    print(f"Kész: {cn_out} | zónák: {sorted(cn['zones'])} | nettó import: fizikai határáramlásból | korreláció (fogyasztás-termelés ↔ nettó import): {cn['netpos_corr']} | hibák: {len(cn['errors'])}")
+    print(f"Kész: {cn_out} | zónák: {sorted(cn['zones'])} | nettó pozíció előjele megfordítva: {cn['netpos_flipped']} | korreláció: {cn['netpos_corr']} | hibák: {len(cn['errors'])}")
     for e in cn["errors"][:30]:
         print("  -", e)
 
