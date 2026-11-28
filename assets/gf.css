@@ -218,12 +218,8 @@ svg.pmap.grab{cursor:grabbing}
 .pm-cname{fill:var(--ink2);paint-order:stroke;stroke:var(--surface);stroke-width:.3em;stroke-linejoin:round}
 .pm-pl{cursor:pointer;outline:none}
 .pm-body{fill:color-mix(in srgb,var(--fc) 24%,var(--surface));stroke:var(--fc);stroke-width:2.2;stroke-linejoin:round}
-.pm-in{fill:var(--fc);stroke:var(--surface);stroke-width:1}
-.pm-pl.s-nodata .pm-body{fill:color-mix(in srgb,var(--fc) 9%,var(--surface))}
-.pm-pl.s-idle .pm-body{stroke-dasharray:3.2 2.6;fill:color-mix(in srgb,var(--fc) 9%,var(--surface))}
-.pm-pl.s-stale .pm-body{stroke-dasharray:1.4 2.6;fill:color-mix(in srgb,var(--fc) 9%,var(--surface))}
-.pm-zero{stroke:var(--ink2);stroke-width:2.2;stroke-linecap:round;fill:none}
 .pm-out{fill:var(--borange);stroke:var(--surface);stroke-width:1.2;stroke-linejoin:round}
+.pm-glyph{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .pm-sel{stroke:var(--ink);stroke-width:2.4;opacity:0}   /* tömör keret: a szaggatott körvonal az „áll” állapot jele, ezért a kijelölés nem lehet szaggatott */
 .pm-pl.on .pm-sel{opacity:1}
 .pm-pl:focus-visible .pm-sel{opacity:1;stroke:var(--focus);stroke-dasharray:none;stroke-width:2.6}
@@ -234,8 +230,8 @@ svg.pmap.grab{cursor:grabbing}
 .pmapctl button.txt{font-size:12px;font-weight:650;line-height:1.1;padding:2px}
 .pmapctl button:hover{border-color:var(--ink2)}
 .pmaphint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:1px 8px;border-radius:999px;pointer-events:none}
-@media (forced-colors:active){.pm-body{stroke:CanvasText}.pm-in{fill:CanvasText}}
-@media (prefers-reduced-motion:no-preference){.pm-body,.pm-in{transition:stroke-width .12s}}
+@media (forced-colors:active){.pm-glyph{stroke:CanvasText}.pm-body{stroke:CanvasText}}
+@media (prefers-reduced-motion:no-preference){.pm-body{transition:stroke-width .12s}}
 
 /* ======================================================================================================
    v3 – vizuális nyelv (1a szelet): tokenek, színpad, adatminőség-jelölők, mozgás.

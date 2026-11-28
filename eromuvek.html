@@ -83,7 +83,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
   </section>
 
   <section class="card" aria-labelledby="h-cov">
-    <h2 id="h-cov">Mennyit mutat a térkép az országos kapacitásból?</h2>
+    <h2 id="h-cov">Mennyit fed le a térkép az országos kapacitásból?</h2>
     <p class="hint" id="covHint"></p>
     <div class="cov" id="cov"></div>
     <p class="note" id="covNote"></p>
@@ -132,7 +132,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
 
   function icon(f, size) {          // a jelalak kicsiben (szűrőgombok, jelmagyarázat)
     var r = size / 2 - 2.5;
-    return '<svg width="' + size + '" height="' + size + '" viewBox="' + (-size / 2) + " " + (-size / 2) + " " + size + " " + size + '" aria-hidden="true" focusable="false"><path d="' + GFPlants.shape(f, r) + '" style="fill:color-mix(in srgb,var(--f-' + f + ') 24%,var(--surface));stroke:var(--f-' + f + ');stroke-width:2;stroke-linejoin:round"/></svg>';
+    return '<svg width="' + size + '" height="' + size + '" viewBox="' + (-size / 2) + " " + (-size / 2) + " " + size + " " + size + '" aria-hidden="true" focusable="false"><path d="' + GFPlants.shape(f, r) + '" style="fill:color-mix(in srgb,var(--f-' + f + ') 24%,var(--surface));stroke:var(--f-' + f + ');stroke-width:2;stroke-linejoin:round"/><path d="' + GFPlants.glyph(f, r * 0.72) + '" style="fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round"/></svg>';
   }
   var STATE_TXT = {
     producing: ["●", "Termel"], idle: ["○", "0 MW az utolsó közölt órában"], stale: ["▲", "Az egységadat nem friss"], nodata: ["◌", "Csak beépített teljesítmény ismert"]
@@ -155,9 +155,6 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
   }
   function legend() {
     $("legend").innerHTML =
-      '<span><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" style="fill:color-mix(in srgb,var(--f-gas) 24%,var(--surface));stroke:var(--f-gas);stroke-width:2"/><circle r="4.5" style="fill:var(--f-gas)"/></svg>teli korong: termel (a korong a terhelés arányában nő)</span>' +
-      '<span><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" style="fill:color-mix(in srgb,var(--f-gas) 9%,var(--surface));stroke:var(--f-gas);stroke-width:2"/></svg>üres jel: csak beépített teljesítmény ismert</span>' +
-      '<span><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" style="fill:color-mix(in srgb,var(--f-gas) 9%,var(--surface));stroke:var(--f-gas);stroke-width:2;stroke-dasharray:3.2 2.6"/><path d="M-3.6 0H3.6" style="stroke:var(--ink2);stroke-width:2;stroke-linecap:round"/></svg>szaggatott: 0 MW az utolsó közölt órában</span>' +
       '<span><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-3 4L3 4L0 -6Z" style="fill:var(--borange);stroke:var(--surface);stroke-width:1"/></svg>bejelentett kiesés</span>';
   }
 
@@ -225,18 +222,25 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
 
   // ------------------------------------------------------------------ további kártyák
   function coverage() {
-    var cov = GFPlants.coverage(S.plants, S.E && S.E.installed_mw, S.fuels), box = $("cov"), h = "";
+    // Az országos érték egyetlen forrásból jön (ENTSO-E beépített teljesítmény). A nyilvántartás (WRI/GCPT/JRC) névleges értéke
+    // csak akkor kerül hányadosba, ha nem haladja meg az országos értéket; különben a két forrás nem azonos körű, és nem számolunk százalékot.
+    var cov = GFPlants.coverage(S.plants, S.E && S.E.installed_mw, S.fuels), box = $("cov"), h = "", diff = [];
     var m = cov.reduce(function (a, c) { return a + c.mapped; }, 0), nat = cov.reduce(function (a, c) { return a + (c.national || 0); }, 0);
-    $("covHint").textContent = S.E && S.E.installed_mw ? "A térkép a nyilvántartásban szereplő erőműveket mutatja (" + nf(m, 0) + " MW); az ENTSO-E országos beépített teljesítménye " + nf(nat, 0) + " MW. Ami nem szerepel a nyílt adatbázisokban, az nincs a térképen." : "Az ENTSO-E országos beépített teljesítménye most nem érhető el, ezért a lefedettség nem számolható.";
+    $("covHint").textContent = S.E && S.E.installed_mw ? "Az országos érték az ENTSO-E beépített teljesítménye (" + nf(nat, 0) + " MW). A térkép a nyílt nyilvántartásokból vett " + S.plants.length + " erőművet mutatja (névleges " + nf(m, 0) + " MW). Ami nem szerepel a nyilvántartásban, az nincs a térképen." : "Az ENTSO-E országos beépített teljesítménye most nem érhető el, ezért a lefedettség nem számolható.";
     cov.forEach(function (c) {
-      var share = c.share;
-      h += '<div class="l"><span style="--fc:var(--f-' + c.fuel + ')">' + icon(c.fuel, 16) + "</span><span>" + esc(c.label) + "</span></div>" +
-        '<div class="bar" style="--fc:var(--f-' + c.fuel + ')" role="img" aria-label="' + esc(c.label) + ": " + (share != null ? nf(share * 100, 0) + " % térképen" : "országos adat nincs") + '"><i style="width:' + (share != null ? Math.min(100, share * 100) : 0) + '%"></i></div>' +
-        '<div class="v">' + (c.national != null ? nf(c.mapped, 0) + " / " + nf(c.national, 0) + " MW" + (share != null ? " (" + nf(share * 100, 0) + " %)" : "") : nf(c.mapped, 0) + " MW") + "</div>";
+      var ok = c.share != null && c.comparable, txt;
+      if (c.national == null) txt = nf(c.mapped, 0) + " MW";
+      else if (ok) txt = nf(c.mapped, 0) + " / " + nf(c.national, 0) + " MW (" + nf(c.share * 100, 0) + " %)";
+      else { txt = nf(c.national, 0) + " MW országos<br><small>nyilvántartás: " + nf(c.mapped, 0) + " MW, nem összevethető</small>"; diff.push(c.label.toLowerCase()); }
+      h += '<div class="l"><span style="--fc:var(--f-' + c.fuel + ')">' + icon(c.fuel, 18) + "</span><span>" + esc(c.label) + "</span></div>" +
+        '<div class="bar" style="--fc:var(--f-' + c.fuel + ')" role="img" aria-label="' + esc(c.label) + ": " + (ok ? nf(c.share * 100, 0) + " % térképen" : c.national != null ? "a két forrás nem összevethető" : "országos adat nincs") + '"><i style="width:' + (ok ? Math.min(100, c.share * 100) : 0) + '%"></i></div>' +
+        '<div class="v">' + txt + "</div>";
     });
     box.innerHTML = h;
     var zero = cov.filter(function (c) { return !c.n && c.national; }).map(function (c) { return c.label.toLowerCase(); });
-    $("covNote").textContent = (zero.length ? "Nincs hiteles, koordinátás nyílt forrásunk a következőkhöz: " + zero.join(", ") + ". " : "") + "A naperőművek döntő többsége (háztartási és kisebb erőművek) nem egyedi erőműként szerepel, ezért a napenergia lefedettsége alacsony. A térképet új forrás hozzáadásával lehet bővíteni, kitalált erőművekkel nem.";
+    $("covNote").textContent = (zero.length ? "Nincs hiteles, koordinátás nyílt forrásunk a következőkhöz: " + zero.join(", ") + ". " : "") +
+      (diff.length ? "Százalék nincs a következőknél: " + diff.join(", ") + ", mert a nyilvántartás névleges értéke és az ENTSO-E értéke eltérő körű (például leállított vagy átállított blokkok, kis egységek). " : "") +
+      "A naperőművek döntő többsége (háztartási és kisebb erőművek) nem egyedi erőműként szerepel, ezért a napenergia lefedettsége alacsony. A térképet új forrás hozzáadásával lehet bővíteni, kitalált erőművekkel nem.";
   }
   function unmatched() {
     var P = S.pst, un = P.unmatched, amb = P.ambiguous, box = $("unTable");

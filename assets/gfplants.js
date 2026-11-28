@@ -123,7 +123,7 @@
       var mapped = plants.filter(function (p) { return p.fuel === f; }).reduce(function (a, p) { return a + p.capacity_mw; }, 0);
       var nat = null;
       if (installed) { var any = false, s = 0; map[f].forEach(function (g) { if (installed[g] != null) { any = true; s += installed[g]; } }); nat = any ? s : null; }
-      return { fuel: f, label: fuels[f], n: plants.filter(function (p) { return p.fuel === f; }).length, mapped: mapped, national: nat, share: nat ? mapped / nat : null };
+      return { fuel: f, label: fuels[f], n: plants.filter(function (p) { return p.fuel === f; }).length, mapped: mapped, national: nat, share: nat ? mapped / nat : null, comparable: nat ? mapped <= nat : null };
     });
   };
 
@@ -138,6 +138,39 @@
       case "hydro": return pts(3, Math.PI / 2, r * 1.25);          // lefelé álló háromszög
       case "other": return pts(5, -Math.PI / 2, r * 1.12);         // ötszög
       default: return "M" + (-r) + ",0a" + r + "," + r + " 0 1,0 " + (2 * r) + ",0a" + r + "," + r + " 0 1,0 " + (-2 * r) + ",0Z";   // gáz: kör
+    }
+  };
+
+  // Piktogram: a jel közepébe rajzolt, típusra utaló vonalrajz (u = fél-méret képpontban). A körvonal alakja marad a második kódolás.
+  P.glyph = function (fuel, u) {
+    var f = function (v) { return (+v).toFixed(2); }, n = function (a) { return a.map(f).join(","); };
+    switch (fuel) {
+      case "nuclear": {      // atom: mag és három pálya
+        var e = function (deg) {      // elforgatott ellipszis sokszögközelítéssel (az ívparaméter elforgatása eltolná a középpontot)
+          var t0 = deg * Math.PI / 180, pts = [];
+          for (var k = 0; k < 28; k++) { var t = 2 * Math.PI * k / 28, x = u * Math.cos(t), y = u * 0.4 * Math.sin(t); pts.push(f(x * Math.cos(t0) - y * Math.sin(t0)) + "," + f(x * Math.sin(t0) + y * Math.cos(t0))); }
+          return "M" + pts.join("L") + "Z";
+        };
+        return e(0) + e(60) + e(120) + "M" + f(-u * 0.14) + ",0a" + f(u * 0.14) + "," + f(u * 0.14) + " 0 1,0 " + f(u * 0.28) + ",0a" + f(u * 0.14) + "," + f(u * 0.14) + " 0 1,0 " + f(-u * 0.28) + ",0Z";
+      }
+      case "gas":            // láng
+        return "M0," + f(-u) + "C" + n([u * 0.95, -u * 0.15, u * 0.7, u * 0.95, 0, u * 0.95]) + "C" + n([-u * 0.7, u * 0.95, -u * 0.95, -u * 0.15, 0, -u]) + "Z";
+      case "coal":           // kémény füsttel
+        return "M" + n([-u * 0.45, u]) + "L" + n([-u * 0.3, -u * 0.2]) + "H" + f(u * 0.3) + "L" + n([u * 0.45, u]) + "ZM" + n([0, -u * 0.5]) + "q" + n([u * 0.45, -u * 0.2, u * 0.15, -u * 0.5]);
+      case "solar": {        // nap: korong és sugarak
+        var d = "M" + f(-u * 0.38) + ",0a" + f(u * 0.38) + "," + f(u * 0.38) + " 0 1,0 " + f(u * 0.76) + ",0a" + f(u * 0.38) + "," + f(u * 0.38) + " 0 1,0 " + f(-u * 0.76) + ",0Z";
+        for (var i = 0; i < 8; i++) { var t = i * Math.PI / 4; d += "M" + n([Math.cos(t) * u * 0.62, Math.sin(t) * u * 0.62]) + "L" + n([Math.cos(t) * u, Math.sin(t) * u]); }
+        return d;
+      }
+      case "wind": {         // háromlapátos rotor és torony
+        var d2 = "";
+        [-90, 30, 150].forEach(function (a) { var t = a * Math.PI / 180; d2 += "M0," + f(-u * 0.15) + "L" + n([Math.cos(t) * u, Math.sin(t) * u - u * 0.15]); });
+        return d2 + "M0," + f(-u * 0.15) + "V" + f(u);
+      }
+      case "hydro":          // hullámok
+        return "M" + n([-u, -u * 0.35]) + "q" + n([u * 0.5, -u * 0.6, u, 0]) + "t" + n([u, 0]) + "M" + n([-u, u * 0.35]) + "q" + n([u * 0.5, -u * 0.6, u, 0]) + "t" + n([u, 0]);
+      default:               // egyéb: villám
+        return "M" + n([u * 0.2, -u]) + "L" + n([-u * 0.5, u * 0.15]) + "H" + f(-u * 0.05) + "L" + n([-u * 0.2, u]) + "L" + n([u * 0.5, -u * 0.2]) + "H" + f(u * 0.05) + "Z";
     }
   };
   P.radius = function (mw) { return 3.4 + 0.42 * Math.sqrt(Math.max(0, mw)); };   // képpont: 1,8 MW ≈ 4 px, 100 MW ≈ 7,6 px, 1887 MW ≈ 21,7 px
@@ -191,12 +224,7 @@
       pc.hit = el("circle", { r: Math.max(r + 4, 13), fill: "transparent" }, g);
       pc.ring = el("path", { class: "pm-sel", d: P.shape(p.fuel, r + 6), fill: "none" }, g);
       pc.body = el("path", { class: "pm-body", d: P.shape(p.fuel, r), style: "--fc:" + col }, g);
-      if (st.state === "producing") {
-        var inner = st.frac != null ? Math.max(0.18, Math.min(1, Math.sqrt(st.frac))) * r * 0.86 : r * 0.38;      // a korong területe a terhelés arányában nő
-        pc.in = el("circle", { class: "pm-in", r: inner.toFixed(2), style: "--fc:" + col }, g);
-      } else if (st.state === "idle") {
-        pc.in = el("path", { class: "pm-zero", d: "M" + (-r * 0.45) + ",0H" + (r * 0.45) }, g);
-      }
+      if (r >= 8) { pc.gl = el("path", { class: "pm-glyph", d: P.glyph(p.fuel, r * 0.6), "pointer-events": "none" }, g); }
       if (st.outageNow) { pc.out = el("path", { class: "pm-out", d: "M" + (r * 0.55) + "," + (-r * 1.45) + "l" + 5 + ",9h-10z" }, g); }
       pc.lab = el("text", { class: "pm-pname", "text-anchor": "start" }, g); pc.lab.textContent = p.name;
       var stText = { producing: "termel", idle: "0 MW az utolsó közölt órában", stale: "az egységadat nem friss", nodata: "csak beépített teljesítmény ismert" }[st.state];

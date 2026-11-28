@@ -633,6 +633,37 @@ def test_index_page(browser, base):
     check(not errs, "Kezdőlap: nincs JS-hiba %s" % errs[:2])
     pg.close()
 
+    # --- tartalék: engineer.json nélkül a fogyasztás, a termelés és a napi nézet a történeti tárból (hist/) jön
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+    pg.add_init_script("Date.now = function(){ return Date.parse('2026-11-23T13:00:00Z'); };")
+    pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto(base + "/index.html?demo=1")
+    pg.wait_for_timeout(4500)
+    kp = pg.evaluate("[...document.querySelectorAll('#kpis .kpi')].map(k => k.innerText)")
+    check(len(kp) >= 5 and "nincs adat" not in kp[0] and "történeti tár" in kp[0], "Kezdőlap / engineer.json nélkül: a fogyasztás a történeti tárból látszik %s" % kp[:1])
+    check("nincs adat" not in kp[1] and "történeti tár" in kp[1], "Kezdőlap / engineer.json nélkül: a termelés a történeti tárból látszik %s" % kp[1:2])
+    check(pg.evaluate("document.querySelectorAll('#stage svg [data-layer]').length") > 5, "Kezdőlap / engineer.json nélkül: A nap alakja nem üres")
+    check(pg.evaluate("document.querySelectorAll('#obs .obs').length") == 1, "Kezdőlap / engineer.json nélkül: a nap megfigyelése megvan")
+    check("történeti tár" in pg.evaluate("document.getElementById('nowhint').innerText"), "Kezdőlap / engineer.json nélkül: a tartalék használata ki van mondva")
+    check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.body.innerText")), "Kezdőlap / engineer.json nélkül: nincs NaN/undefined")
+    check(not errs, "Kezdőlap / engineer.json nélkül: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+    # --- elavult adat: a 48 óránál régebbi érték nem látszik aktuálisként
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+    pg.add_init_script("Date.now = function(){ return Date.parse('2026-12-20T13:00:00Z'); };")
+    pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto(base + "/index.html?demo=1")
+    pg.wait_for_timeout(4500)
+    kp = pg.evaluate("[...document.querySelectorAll('#kpis .kpi')].map(k => k.innerText)")
+    check("nincs adat" in kp[0] and "utolsó adat" in kp[0], "Kezdőlap / elavult tár: a fogyasztás nem látszik aktuálisként, az utolsó adat dátuma ki van írva %s" % kp[:1])
+    check(not errs, "Kezdőlap / elavult tár: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
 
 def test_elemzesek_page(browser, base):
     errs = []
@@ -1038,7 +1069,7 @@ def test_eromuvek(browser, base):
               "%s: hét szűrőgomb, ebből egy (szél) kikapcsolt „nincs adat” jelzéssel" % tag)
         check(all(c["p"] == "true" for c in chips if not c["d"]), "%s: alapból minden elérhető energiaforrás látszik" % tag)
         # jelmagyarázat és a térkép összefoglalója
-        check(pg.evaluate("document.querySelectorAll('#legend span').length") == 4, "%s: a jelmagyarázat négy jelentést magyaráz" % tag)
+        check(pg.evaluate("document.querySelectorAll('#legend span').length") == 1, "%s: a jelmagyarázat csak a kiesés jelét magyarázza (nincs termel/áll jelölés a jeleken)" % tag)
         check("Magyar erőművek" in pg.inner_text("#panel"), "%s: alapállapotban az összefoglaló panel látszik" % tag)
         # állapotosztályok a demo egységadatból: 5 párosított erőmű, a többi nincs adat
         st = pg.evaluate("[...document.querySelectorAll('#map g.pm-pl')].reduce((a,g)=>{const c=[...g.classList].find(x=>x.startsWith('s-'));a[c]=(a[c]||0)+1;return a},{})")

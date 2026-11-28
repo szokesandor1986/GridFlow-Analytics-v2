@@ -11,6 +11,8 @@
 <script src="assets/gfquality.js"></script>
 <script src="assets/gfchart.js" defer></script>
 <script src="assets/gfpub.js" defer></script>
+<script src="assets/gfhist.js" defer></script>
+<script src="assets/gfhomefb.js" defer></script>
 <script src="assets/gfday.js" defer></script>
 <script src="assets/gfstage.js" defer></script>
 </head>
@@ -89,9 +91,14 @@
 
   // ---- élő sáv: öt érték, mindegyik minőségjelzővel, forrással és helyi idővel
   var Q = null;
-  function cell(k, v, u, dec, q, src, when, extra) {
+  var NOWMS = Date.now();
+  function cell(k, v, u, dec, q, src, when, extra, ts) {
+    // Korjelzés: a 3 óránál régebbi érték „utolsó ismert”-ként, életkorral látszik; 48 óránál régebbi érték nem szerepel aktuálisként.
+    var ah = ts && window.GFHomeFb ? GFHomeFb.ageHours(ts, NOWMS) : null;
+    if (v != null && ah != null && ah > 48) { extra = "utolsó adat: " + Q.localTime(ts).slice(0, 10); v = null; }
+    else if (v != null && ah != null && ah > 3) extra = (extra ? extra + ", " : "") + GFHomeFb.ageText(ah);
     var n = v == null ? '<span class="nodata">nincs adat</span>' : '<span class="cnt" data-v="' + v + '" data-d="' + dec + '">' + GF.esc(GF.nf(v, dec)) + "</span><small>" + GF.esc(u) + "</small>";
-    var s = v == null ? Q.chipHTML("missing", src, "") : Q.chipHTML(q, src, when) + (extra ? " " + GF.esc(extra) : "");
+    var s = v == null ? Q.chipHTML("missing", src, "") + (extra ? " " + GF.esc(extra) : "") : Q.chipHTML(q, src, when) + (extra ? " " + GF.esc(extra) : "");
     return '<div class="kpi"><div class="k">' + GF.esc(k) + '</div><div class="n">' + n + '</div><div class="s">' + s + "</div></div>";
   }
   function hhmm(iso) { return Q.localTime(iso).slice(11); }
@@ -101,20 +108,20 @@
       li = lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; });
       gi = lastIdx(E.hourly_ts, function (i) { return GROUPS.filter(function (g) { return E.generation && E.generation[g] && E.generation[g][i] != null; }).length >= 5; });
     }
-    c.push(li < 0 ? cell("Fogyasztás", null, "MW", 0, "measured", "ENTSO-E") : cell("Fogyasztás", E.load.actual[li], "MW", 0, "measured", "ENTSO-E", hhmm(E.hourly_ts[li]), "előzetes"));
+    c.push(li < 0 ? cell("Fogyasztás", null, "MW", 0, "measured", "ENTSO-E") : cell("Fogyasztás", E.load.actual[li], "MW", 0, "measured", E.fromHist ? "ENTSO-E (történeti tár)" : "ENTSO-E", hhmm(E.hourly_ts[li]), E.fromHist ? "" : "előzetes", E.hourly_ts[li]));
     if (gi < 0) c.push(cell("Termelés (jelentett csoportok)", null, "MW", 0, "measured", "ENTSO-E"));
     else {
       var tot = 0; GROUPS.forEach(function (g) { var v = E.generation[g] && E.generation[g][gi]; if (v != null) tot += v; });
-      c.push(cell("Termelés (jelentett csoportok)", tot, "MW", 0, "measured", "ENTSO-E", hhmm(E.hourly_ts[gi]), "előzetes"));
+      c.push(cell("Termelés (jelentett csoportok)", tot, "MW", 0, "measured", E.fromHist ? "ENTSO-E (történeti tár)" : "ENTSO-E", hhmm(E.hourly_ts[gi]), E.fromHist ? "" : "előzetes", E.hourly_ts[gi]));
     }
     var ni = D && D.hourly_ts && D.last_complete_ts ? D.hourly_ts.indexOf(D.last_complete_ts) : -1, nv = ni >= 0 && D.net_import_mw ? D.net_import_mw[ni] : null;
-    c.push(cell("Nettó import (pozitív: import)", nv, "MW", 0, "calculated", "ENTSO-E", ni >= 0 ? hhmm(D.last_complete_ts) : "", "határkeresztező mért áramlásokból"));
+    c.push(cell("Nettó import (pozitív: import)", nv, "MW", 0, "calculated", "ENTSO-E", ni >= 0 ? hhmm(D.last_complete_ts) : "", "határkeresztező mért áramlásokból", ni >= 0 ? D.last_complete_ts : null));
     var P = D && D.prices && D.prices.zones && D.prices.zones.HU, pi = -1;
     if (P) for (var i = D.prices.ts.length - 1; i >= 0; i--) if (D.prices.ts[i] <= D.generated_utc && P[i] != null) { pi = i; break; }
-    c.push(cell("Day-ahead ár, HU", pi >= 0 ? P[pi] : null, "€/MWh", 1, "measured", "ENTSO-E", pi >= 0 ? hhmm(D.prices.ts[pi]) : ""));
+    c.push(cell("Day-ahead ár, HU", pi >= 0 ? P[pi] : null, "€/MWh", 1, "measured", "ENTSO-E", pi >= 0 ? hhmm(D.prices.ts[pi]) : "", "", pi >= 0 ? D.prices.ts[pi] : null));
     var fv = null, ft = "", m = F && F.minute;
     if (m && m.mean && m.t0) { var k = lastIdx(m.mean, function (x) { return m.mean[x] != null; }); if (k >= 0) { fv = m.mean[k]; ft = hhmm(new Date(Date.parse(m.t0) + k * (m.step || 60) * 1000).toISOString()); } }
-    c.push(cell("Hálózati frekvencia", fv, "Hz", 3, "measured", "Energy-Charts", ft));
+    c.push(cell("Hálózati frekvencia", fv, "Hz", 3, "measured", "Energy-Charts", ft, "", ft ? new Date(Date.parse(F.minute.t0) + k * (m.step || 60) * 1000).toISOString() : null));
     var host = $("kpis"); host.innerHTML = c.join("");
     host.querySelectorAll(".cnt").forEach(function (el) {
       var v = +el.getAttribute("data-v"), d = +el.getAttribute("data-d");
@@ -133,6 +140,7 @@
     if (o.id === "negativ-ar") t = "A kiválasztott napon " + o.count + " órában negatív a day-ahead ár (" + hh(o.first) + "–" + hh(o.last % 24) + "), a legalacsonyabb " + c(o.min, 1) + " €/MWh " + hh(o.minHour) + "-kor. A negatív ár a piaci egyensúlyról szól, nem a villamosenergia-rendszer állapotáról.";
     else if (o.id === "rampa-max") t = "Az esti nettó terhelés-emelkedés " + c(o.delta, 0) + " MW " + hh(o.from) + " és " + hh(o.to) + " között (átlag " + c(o.avg, 0) + " MW/h), nagyobb, mint az előző " + o.n + " teljes nap bármelyikén.";
     else if (o.id === "nap-reszarany") t = "A napenergia részaránya " + hh(o.hour) + "-kor " + c(o.pct, 0) + " % a jelentett termelésben, ez magasabb, mint az előző " + o.n + " napon.";
+    else if (o.id === "tenykozles") t = "A kiválasztott napon " + (o.mx > 0 ? "a mért fogyasztás legnagyobb óránkénti átlaga " + c(o.mx, 0) + " MW (" + hh(o.mxh) + ")" : "mért fogyasztás nincs") + (o.pavg != null ? "; a day-ahead ár óránkénti átlaga " + c(o.pavg, 1) + " €/MWh, legalacsonyabb " + c(o.pmin, 1) + ", legmagasabb " + c(o.pmax, 1) + " €/MWh (" + o.n + " óra)." : ".");
     else t = "A nettó import iránya " + o.count + " alkalommal vált; " + hh(o.hour) + "-tól " + (o.toImport ? "import" : "export") + " irányú.";
     var d = document.createElement("div"); d.className = "card obs";
     d.innerHTML = '<div><h2>A nap megfigyelése</h2><p>' + GF.esc(t) + '</p><p class="gqrow">' + Q.chipHTML(o.quality, "", "") + "</p></div>";
@@ -167,16 +175,50 @@
       var idx = r[0], E = r[1], D = r[2], H = r[3], F = r[4], ref = (E && E.generated_utc) || (D && D.generated_utc);
       GF.banners($("banners"), { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja." });
       if (idx) pubs(idx); else $("featured").innerHTML = '<div class="card plain"><p>Az elemzések az első teljes adatfrissítés után jelennek meg. Addig a <a href="rendszerkep.html">Rendszerkép</a> és a <a href="historikus.html">Historikus adatok</a> oldal használható.</p></div>';
-      now(E, D, F); trends(H);
       var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
-      $("stage").textContent = "";
-      var st = null;
-      try { st = GFStage.mount($("stage"), { E: E, D: D, nowMs: nowMs }); } catch (e) { $("stage").innerHTML = '<p class="nodata">A napi nézet nem jeleníthető meg.</p>'; }
-      if (st) {
-        observation(st.observation());
-        $("stage").addEventListener("click", function () { setTimeout(function () { observation(st.observation()); }, 0); });
-      }
+      NOWMS = nowMs;
+      // Ha az engineer.json hiányzik, nem friss, vagy nincs benne fogyasztás/termelés, a történeti tár (hist/) óránkénti adata a tartalék.
+      var need = !GFHomeFb.usable(E, nowMs, 3);
+      (need ? GFHomeFb.fromHist({ nowMs: nowMs, root: demo ? "demo-hist/" : "hist/" }) : Promise.resolve(null)).then(function (f) {
+        var Em = E, Dm = D, note = "";
+        if (f && f.E) {
+          var le = E && E.load && E.load.actual ? lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; }) : -1;
+          var lf = lastIdx(f.E.load.actual, function (i) { return f.E.load.actual[i] != null; });
+          if (lf >= 0 && (le < 0 || Date.parse(f.E.hourly_ts[lf]) > Date.parse(E.hourly_ts[le]))) {
+            Em = f.E;
+            note = " A friss rendszerirányítói fájl (engineer.json) most nem érhető el vagy nem friss, ezért a fogyasztás, a termelés és a napi nézet a történeti tárból látszik; az utolsó óra: " + Q.localTime(f.E.hourly_ts[lf]) + ".";
+          }
+          if (f.D && (!D || !(D.prices && D.prices.zones && D.prices.zones.HU) || !D.net_import_mw || !D.last_complete_ts)) {
+            if (!D) Dm = f.D;
+            else {
+              Dm = Object.assign({}, D);
+              if (!(D.prices && D.prices.zones && D.prices.zones.HU)) Dm.prices = f.D.prices;
+              if (!D.net_import_mw || !D.last_complete_ts) { Dm.hourly_ts = f.D.hourly_ts; Dm.net_import_mw = f.D.net_import_mw; Dm.last_complete_ts = f.D.last_complete_ts; }
+            }
+          }
+        }
+        now(Em, Dm, F); trends(H);
+        if (note) $("nowhint").textContent += note;
+        $("stage").textContent = "";
+        var st = null;
+        try { st = GFStage.mount($("stage"), { E: Em, D: Dm, nowMs: nowMs }); } catch (e) { $("stage").innerHTML = ""; }
+        if (!st && !$("stage").innerHTML) $("stage").innerHTML = '<p class="nodata">A napi nézet most nem jeleníthető meg: sem a friss fájlban, sem a történeti tárban nincs elég óránkénti adat. <a href="historikus.html">Historikus adatok</a></p>';
+        if (st) {
+          observation(st.observation() || plainObs(st.current()));
+          $("stage").addEventListener("click", function () { setTimeout(function () { observation(st.observation() || plainObs(st.current())); }, 0); });
+        }
+      });
     });
+  }
+  // Tartalék megfigyelés: ha a napra egyik elemzett minta sem illik, a nap tényleges, mért adatából állít össze egy tényközlést
+  // (nem következtetés, nem hasonlítás): legnagyobb fogyasztás és day-ahead ár. Csak az áll benne, ami az adatban van.
+  function plainObs(m) {
+    if (!m) return null;
+    var mx = -1, mxh = -1, arr = m.load && m.load.actual || [];
+    arr.forEach(function (v, i) { if (v != null && v > mx) { mx = v; mxh = i; } });
+    var pv = (m.price || []).filter(function (v) { return v != null; });
+    if (mxh < 0 && !pv.length) return null;
+    return { id: "tenykozles", mx: mx, mxh: mxh >= 0 ? m.hour[mxh] : null, pavg: pv.length ? pv.reduce(function (a, b) { return a + b; }, 0) / pv.length : null, pmax: pv.length ? Math.max.apply(null, pv) : null, pmin: pv.length ? Math.min.apply(null, pv) : null, n: pv.length, quality: "measured" };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

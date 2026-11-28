@@ -66,6 +66,7 @@ jobs:
           python -I tests/test_fingrid.py
           node tests/test_gfinertia.js
           node tests/test_gfhist.js
+          node tests/test_gfhomefb.js
 
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.

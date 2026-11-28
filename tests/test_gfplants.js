@@ -182,3 +182,13 @@ ok(new Set(shapes).size === fuels.length, "a hét tüzelőanyag-csoport jelalakj
 ok(P.radius(0) === 3.4 && P.radius(1886.8) > P.radius(100) && P.radius(100) > P.radius(2), "a jelölő mérete a teljesítménnyel nő");
 
 console.log("\nMINDEN OK (" + n + " ellenőrzés)");
+
+// ---------------------------------------------------------------- piktogramok és összevethetőség
+console.log("[piktogramok]");
+{
+  const f2 = Object.keys(reg.fuels);
+  ok(f2.every((f) => { const d = P.glyph(f, 6); return typeof d === "string" && d.length > 8 && !/NaN|undefined/.test(d); }), "minden tüzelőanyaghoz van érvényes piktogram");
+  const cc = P.coverage(plants, { nuclear: 1000, gas: 2900, coal: 700, solar: 8500, wind: 330, bio: 300, hydro: 60, other: 100 }, reg.fuels);
+  ok(cc.find((x) => x.fuel === "nuclear").comparable === false, "az országosnál nagyobb nyilvántartási érték nem összevethető (nincs 100 % feletti hányados)");
+  ok(cc.find((x) => x.fuel === "wind").comparable === true, "az országosnál kisebb érték összevethető");
+}
