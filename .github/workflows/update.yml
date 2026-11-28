@@ -108,7 +108,12 @@ jobs:
         env:
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
         run: |
-          curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json" -o dist/data.json || rm -f dist/data.json
+          # Az előző élő fájlok visszahozása: a gyűjtő hiba esetén "nem írja felül" a fájlt, de ez csak akkor igaz,
+          # ha az előző példány itt van. Nélküle egy sikertelen gyűjtés után a fájl végleg eltűnik az élő oldalról.
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in data.json engineer.json europe.json countries.json; do
+            curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
+          done
           python collector.py --out dist/data.json
 
       # Elemzések (publikációk): a havi history.json lezárt hónapjaiból, statikus HTML-ként. Ha a history.json még nincs meg
