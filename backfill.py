@@ -24,6 +24,7 @@ import pandas as pd
 
 import collector as col
 import hist_store as hs
+import balancing
 import inertia
 from collector import Batch
 from hist_store import BORDERS, BUD, COLLECT_ZONES, INERTIA_ONLY, ZONES
@@ -110,6 +111,13 @@ def collect(client, zones, ranges, now, root, workers=8, budget_s=2600, q_years=
                     add(f"flow_physical:{b}:out", lambda b=b, s=s, e=e: client.query_crossborder_flows(HOME, b, start=s, end=e))
                     add(f"flow_scheduled:{b}:in", lambda b=b, s=s, e=e: client.query_scheduled_exchanges(b, HOME, start=s, end=e, dayahead=False))
                     add(f"flow_scheduled:{b}:out", lambda b=b, s=s, e=e: client.query_scheduled_exchanges(HOME, b, start=s, end=e, dayahead=False))
+                # kiegyenlítő energia (Stresszradar): csak HU
+                add("imb_price", lambda s=s, e=e: client.query_imbalance_prices(HOME, start=s, end=e))
+                add("imb_volume", lambda s=s, e=e: client.query_imbalance_volumes(HOME, start=s, end=e))
+                add("afrr_bids", lambda s=s, e=e: client.query_aggregated_bids(HOME, "A51", start=s, end=e))
+                add("mfrr_bids", lambda s=s, e=e: client.query_aggregated_bids(HOME, "A47", start=s, end=e))
+                add("afrr_price", lambda s=s, e=e: client.query_activated_balancing_energy_prices(HOME, process_type="A16", business_type="A96", start=s, end=e))
+                add("mfrr_price", lambda s=s, e=e: client.query_activated_balancing_energy_prices(HOME, process_type="A16", business_type="A97", start=s, end=e))
             plan.append((z, tag, keys, q))
 
     report = []
@@ -151,6 +159,8 @@ def collect(client, zones, ranges, now, root, workers=8, budget_s=2600, q_years=
                         cols[b] = h
                 if cols:
                     files += store(root, z, cat, pd.DataFrame(cols).sort_index())
+            bf = balancing.frames({k: got.get(k) for k in ("imb_price", "imb_volume", "afrr_bids", "mfrr_bids", "afrr_price", "mfrr_price")})
+            files += balancing.store(root, bf, store)
         st = {n: B.status(k) for n, k in keys.items()}
         cnt = {s: sum(1 for v in st.values() if v == s) for s in ("ok", "nodata", "err", "skip")}
         report.append({"zone": z, "range": tag, "files": files, **cnt})

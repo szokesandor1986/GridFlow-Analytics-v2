@@ -37,14 +37,14 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "foldgaz", "eromuvek"]
+PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
 SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
-DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
+DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
 SUBMENU = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]      # az aktuális rendszerkép nézetei
-NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Forgó tömeg",
+NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Forgó tömeg", "Stresszradar",
           "Földgáz és tárolók", "Nemzetközi összehasonlítás", "Módszertan és adatforrások", "Rólunk"]
 VIEW = [("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})]
 FAIL = []
@@ -153,7 +153,7 @@ def test_all_pages(browser, base):
                             check(not crumb and not sel and not views, "%s: a belépőoldalon nincs morzsasor, modulváltó és nézetválasztó (csempék vannak)" % name)
                         else:
                             check(crumb == ["adatok.html"] and crumbcur != "", "%s: morzsasor: Adatok › %s" % (name, crumbcur))
-                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó nyolc modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
+                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó kilenc modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
                             if own in SUBMENU:
                                 check(views == SUBMENU and viewcur == [own], "%s: a nézetválasztó négy nézet, a jelenlegi jelölt %s" % (name, viewcur))
                             else:
@@ -336,6 +336,58 @@ def test_forgotomeg_nincs_adat(browser, base):
     check(pg.evaluate("document.querySelectorAll('#chE svg').length") == 0, "Forgó tömeg: adat nélkül nincs kitalált ábra")
     check(pg.evaluate("document.getElementById('cHow').style.display") != "none", "Forgó tömeg: a módszertani rész adat nélkül is olvasható")
     check(not errs, "Forgó tömeg: adat nélkül sincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+
+def test_stresszradar(browser, base):
+    """Stresszradar: az érték és a percentilis egyezik a demo adattár napi összesítőjével, kártyaválasztás, nincs összetett index, hiány-kezelés, mobil nézet."""
+    def tier(cat):
+        return json.load(open(os.path.join(ROOT, "demo-hist", "d", "HU", cat + ".json"), encoding="utf-8"))
+    t = tier("imb_price")
+    mx = t["series"]["short"]["max"]
+    li = max(i for i, v in enumerate(mx) if v is not None)
+    x = mx[li]
+    hist = [v for v in mx[:li] if v is not None]
+    pexp = 100 * (sum(1 for v in hist if v < x) + sum(1 for v in hist if v == x) / 2) / len(hist)
+    errs = []
+    pg = open_page(browser, base, "stresszradar", {"width": 1280, "height": 900}, "light", errs, wait=1500)
+    pg.wait_for_selector("#chDet svg", timeout=10000)
+    pg.wait_for_selector("#chHr svg", timeout=10000)
+    check(pg.evaluate("document.querySelector('#banners .banner.demo') !== null"), "Stresszradar: a demo adat jelölt")
+    check(pg.evaluate("document.querySelectorAll('.ind').length") == 12, "Stresszradar: 12 külön mutató-kártya")
+    card = pg.evaluate("document.querySelector('.ind[data-id=imb_short_max]').innerText.replace(/\\s+/g, ' ')")
+    check(card.startswith("Hiány-oldali eltérési ár, napi csúcs %d" % round(x)), "Stresszradar: a kártya értéke egyezik az adattárral (%s, várt %.1f)" % (card[:60], x))
+    check(("%d. percentilis" % round(pexp)) in card, "Stresszradar: a percentilis a korábbi napokból számolt (%s, várt %.1f)" % (card, pexp))
+    check("index" not in pg.evaluate("document.getElementById('cNow').innerText.toLowerCase().replace('nincs összetett index','')"), "Stresszradar: nincs összetett index a mutatók között")
+    pg.click(".ind[data-id=afrr_up_off]")
+    pg.wait_for_timeout(600)
+    check("aFRR felfelé ajánlott" in pg.evaluate("document.getElementById('detTitle').textContent"), "Stresszradar: a kártya kiválasztása átváltja a részletet")
+    check(pg.evaluate("document.querySelector('.ind[data-id=afrr_up_off]').getAttribute('aria-pressed')") == "true", "Stresszradar: a kiválasztott kártya aria-pressed")
+    check("alacsony = feszesebb" in pg.evaluate("document.querySelector('.ind[data-id=afrr_up_off]').innerText"), "Stresszradar: az alacsony=feszesebb irány jelölt")
+    # korábbi nap: kevés előzmény -> nincs adat, nem találgatás
+    pg.goto(pg.url.split("?")[0] + "?demo=1&day=2024-01-05")
+    pg.wait_for_timeout(1800)
+    check("nincs adat" in pg.evaluate("document.querySelector('.ind[data-id=imb_short_max]').innerText"), "Stresszradar: kevés előzménynél nincs percentilis")
+    check(not errs, "Stresszradar: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+    errs = []
+    pg = open_page(browser, base, "stresszradar", {"width": 390, "height": 800}, "dark", errs, wait=2500)
+    check(overflow(pg) <= 1, "Stresszradar: mobilon nincs vízszintes túlcsordulás (%s)" % overflow(pg))
+    check(not errs, "Stresszradar: mobil sötét témán nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+
+def test_stresszradar_nincs_adat(browser, base):
+    """Hist nélkül: érthető üzenet, JS-hiba nélkül."""
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.goto(base + "/stresszradar.html")
+    pg.wait_for_timeout(2500)
+    check("még nem érhető el" in pg.evaluate("document.getElementById('cNow').innerText"), "Stresszradar: adat nélkül érthető üzenet")
+    check(pg.evaluate("document.querySelectorAll('#chDet svg').length") == 0, "Stresszradar: adat nélkül nincs kitalált ábra")
+    check(pg.evaluate("document.getElementById('cHow').style.display") != "none", "Stresszradar: a módszertani rész adat nélkül is olvasható")
+    check(not errs, "Stresszradar: adat nélkül sincs JS-hiba %s" % errs[:2])
     pg.close()
 
 
@@ -901,7 +953,7 @@ def test_static_pages(browser, base):
             if name == "modszertan":
                 check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
-                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 12, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
+                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 13, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
@@ -1206,7 +1258,7 @@ def test_adatok(browser, base):
         tag = "adatok / %s" % label
         check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
         check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
-        check(pg.evaluate("document.querySelectorAll('.tile').length") == 8, "%s: nyolc csempe" % tag)
+        check(pg.evaluate("document.querySelectorAll('.tile').length") == 9, "%s: kilenc csempe" % tag)
         check(pg.query_selector(".loading") is None, "%s: nincs betöltésjelző (statikus oldal)" % tag)
         hs = pg.evaluate("[...document.querySelectorAll('.tile h2 a')].map(a=>a.getAttribute('href'))")
         check(hs == DATAMENU, "%s: a csempék sorrendje a modulsorrend" % tag)
@@ -1248,8 +1300,8 @@ def test_adatok(browser, base):
     ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})
     pg = ctx.new_page()
     pg.goto("%s/adatok.html" % base)
-    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 8 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
-          "JavaScript nélkül: a nyolc modul és a négy nézet linkje megvan")
+    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 9 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
+          "JavaScript nélkül: a kilenc modul és a négy nézet linkje megvan")
     ctx.close()
 
 
@@ -1259,7 +1311,7 @@ def main():
         try:
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_publication_pages, test_rendszerkep, test_nemzetkozi,
-                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_missing_data,
+                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_missing_data,
                        test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)

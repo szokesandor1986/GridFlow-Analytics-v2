@@ -137,3 +137,41 @@ class FakeHistoryClient:
         n = net_pattern(nb, idx) * (1 + 0.15 * (year_f(idx) - 2019) / 7) * 0.97
         v = np.maximum(n, 0) if b == "HU" else np.maximum(-n, 0)
         return pd.Series(v, index=idx.tz_convert(BRU))
+
+    # ---- kiegyenlítő energia (Stresszradar), csak HU ----
+    def _bal_t(self, idx):
+        return (idx.view("int64") // 10**9) / 3600.0                  # órák
+
+    def query_imbalance_prices(self, zone, start, end, **kw):
+        self.calls.append(("imb_price", start.year))
+        idx = self._idx(start, end, "15min")
+        t = self._bal_t(idx)
+        base = 105 + 35 * np.sin(t / 61.0) + 20 * np.sin(t / 7.3)
+        spike = 300 * np.exp(-(((t % 24) - 18.5) ** 2) / 2.0) * (np.sin(t / 211.0) > 0.8)      # időnként esti kiugrás
+        return pd.DataFrame({"Long": base - 25, "Short": base + 20 + spike}, index=idx.tz_convert(BUD))
+
+    def query_imbalance_volumes(self, zone, start, end, **kw):
+        self.calls.append(("imb_volume", start.year))
+        idx = self._idx(start, end, "15min")
+        t = self._bal_t(idx)
+        return pd.DataFrame({"Imbalance Volume": 60 * np.sin(t / 19.0) + 25 * np.sin(t / 2.9)}, index=idx.tz_convert(BUD))
+
+    def query_aggregated_bids(self, zone, process_type, start, end, **kw):
+        self.calls.append(("bids_" + process_type, start.year))
+        idx = self._idx(start, end, "15min")
+        t = self._bal_t(idx)
+        k = 1.0 if process_type == "A51" else 0.6
+        up = np.maximum(0, np.sin(t / 21.0)) * 70 * k + 8 * k
+        dn = np.maximum(0, -np.sin(t / 21.0)) * 60 * k + 6 * k
+        cols = {("Up", 1, "Offered"): 400 * k + 0 * up, ("Up", 1, "Activated"): up * 0.8, ("Up", 2, "Offered"): 80 * k + 0 * up,
+                ("Up", 2, "Activated"): up * 0.2, ("Down", 3, "Offered"): 380 * k + 0 * dn, ("Down", 3, "Activated"): dn}
+        df = pd.DataFrame(cols, index=idx.tz_convert(BUD))
+        df.columns = pd.MultiIndex.from_tuples(df.columns, names=("direction", "mrid", "unit"))
+        return df
+
+    def query_activated_balancing_energy_prices(self, zone, start, end, process_type="A16", business_type=None, **kw):
+        self.calls.append(("act_price_" + str(business_type), start.year))
+        idx = self._idx(start, end, "15min")
+        t = self._bal_t(idx)
+        k = 1.0 if business_type == "A96" else 1.3
+        return pd.DataFrame({"Up": 130 * k + 40 * np.sin(t / 29.0), "Down": 60 / k + 20 * np.sin(t / 25.0)}, index=idx.tz_convert(BUD))

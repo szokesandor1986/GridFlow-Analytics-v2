@@ -74,7 +74,7 @@ Eredmény: **868 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 ## 5. A csomag tartalma
 
-- Oldalak (14): `index`, `elemzesek`, `rendszerkep`, `historikus`, `nemzetkozi`, `modszertan`, `rolunk`, `hatarok`, `muszaki`, `europa`, `idojaras`, `forgotomeg`, `foldgaz`, `eromuvek` (`.html`).
+- Oldalak (15): `index`, `elemzesek`, `rendszerkep`, `historikus`, `nemzetkozi`, `modszertan`, `rolunk`, `hatarok`, `muszaki`, `europa`, `idojaras`, `forgotomeg`, `stresszradar`, `foldgaz`, `eromuvek` (`.html`).
 - Közös kód: `assets/` (`gf.js`, `gf.css`, `gfchart.js`, `gfhist.js`, `gfpub.js`, `gfplants.js`, ikonok).
 - Adatgyűjtés és feldolgozás: `collector.py`, `freq.py`, `weather.py`, `gas.py`, `hupx.py`, `jao.py`, `history.py`, `backfill.py`, `hist_store.py`, `aggregate.py`, `publish.py`, `build_plants.py` (az erőművi nyilvántartás, `plants.json`).
 - Workflow-k: `.github/workflows/` (`update`, `history`, `hist-backfill`, `hist-update`, `gas` és társaik), `deploy/` (saját szerveres és tárhelyes változatok).
@@ -88,3 +88,9 @@ Eredmény: **868 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 - **Amit nem tudtunk ellenőrizni (nincs hálózat a fejlesztői környezetben):** (1) az ENTSO-E zónánkénti elérhetősége a 31 új zónára (AL, BA, ME, MK, XK, MD, EE, LV, LT stb. közlése hiányos vagy nincs; ezeknél az óra hiányzik, nem nulla); (2) a Fingrid végpont útvonala, paraméterei és lapozása (a letöltő tűrő, de az első éles futás naplóját meg kell nézni); (3) a 41 zónás visszatöltés futásideje (kb. 4200 havi lekérdezés, `max-parallel: 8`). A demo adatok (termelés, forgó tömeg, „Fingrid” referencia) kitaláltak, a számértékek nem valósak.
 - **Módszertani korlát:** a becslés alsó becslés (fogyasztók és nem közölt egységek nélkül), a H és LF típusátlag; a sáv nem konfidencia-intervallum.
 - **Javított mellékhatás:** a Nemzetközi összehasonlítás oldal a manifest minden zónáját átvette volna; mostantól csak azokat, amelyeknek van a forgó tömegen kívüli kategóriájuk (a 10 ajánlati zóna).
+
+## Stresszradar (4b)
+
+- **Python (`tests/test_balancing.py`):** az ENTSO-E oszlopok feldolgozása (long/short, több termékidősor összeadása, üres bemenet), a `backfill.collect` bekötése HU-ra (öt új kategória, csak HU).
+- **JS (`tests/test_gfstress.js`):** percentilis (középrang, kevés előzmény → null, hiány kezelése), irány (alacsony = feszesebb), állapot-küszöbök, napi értékek, percentilis-sor.
+- **Böngészős (`test_stresszradar`, `test_stresszradar_nincs_adat`):** a kártya értéke és percentilise egyezik a demo adattárral, kártyaválasztás, nincs összetett index, kevés előzmény → nincs adat, mobil/sötét téma, adat nélküli oldal.

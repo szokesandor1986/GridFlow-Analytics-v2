@@ -18,6 +18,7 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belé
 | Adatok → **Erőművek és termelőegységek** | `eromuvek.html` | **magyar erőművi térkép**: jel = erőmű (alak és szín az energiaforrás, méret a beépített teljesítmény), oldalpanel, szűrők, nagyítás; tényleges termelés csak ellenőrzött ENTSO-E egységadatból |
 | Adatok → Időjárási adatok | `idojaras.html` | óránkénti időjárás és hatása a termelésre |
 | Adatok → **Forgó tömeg (becslés)** | `forgotomeg.html` | a kontinentális-európai és az északi szinkronterület becsült mozgási energiája (GWs) az ENTSO-E termelési adataiból, érzékenységi sávval, kezdeti RoCoF-fel, zónák hozzájárulásával és a Fingrid-becsléssel való összevetéssel |
+| Adatok → **Stresszradar** | `stresszradar.html` | a magyar kiegyenlítő energia mutatói (eltérési ár, eltérés, aFRR/mFRR aktiválás és ajánlat, aktivált energia ára) külön-külön, a 2024 óta mért napokhoz viszonyított percentilissel; összetett index nélkül |
 | Adatok → Földgáz és tárolók | `foldgaz.html` | tárolók töltöttsége, LNG, magyar határpontok |
 | Adatok → Nemzetközi összehasonlítás | `nemzetkozi.html` | 10 ajánlati zóna, csak azonos definíciójú mutatók: táblázat, rangsor, mix, havi hőtérkép |
 | Adatok → Módszertan és adatforrások | `modszertan.html` | források, adatminőségi címkék (`#minoseg`), képletek, összevonási szabályok, az erőművi térkép szabályai (`#eromuvek`), korlátok |
@@ -287,3 +288,9 @@ A `jao.py` az első futáskor egy órányi `finalComputation`, `netPos` és `max
 - **Fingrid-ellenőrzés:** `fingrid.py`, `FINGRID_API_KEY` GitHub Secret (a workflow a `FINGRID_KEY` környezeti változóba adja át) (`x-api-key` fejléc). Kulcs nélkül az oldal a Fingrid által közölt jellemző sávhoz (120–280 GWs) viszonyít, a letöltő üzenetet ír és hiba nélkül kilép. **A végpont (260. adatkészlet) és a lapozás az első éles futáson ellenőrizendő.**
 - **Első éles lépések:** (1) GitHub Secret `FINGRID_API_KEY` (megvan); (2) „Historikus adattár visszatöltése” (41 zóna, kb. 4200 havi lekérdezés), utána a naplók ellenőrzése: mely zónáknak (AL, BA, ME, MK, XK, MD, EE, LV, LT stb.) nincs vagy hiányos a közlése; (3) az óránkénti frissítő workflow a Fingrid-lépéssel (`--update-days 14`) fut.
 - **Demo:** `?demo=1`, a `demo-hist/` 34 zónával (20 CE-törzszóna, az északi zónák, kitalált termelés és kitalált „Fingrid” referencia, piros demo-sávval). `python -I tests/make_demo_hist.py` építi újra.
+
+## Stresszradar (4b részfeladat, `stresszradar.html`)
+
+- **Adat:** csak HU, 2024-től a `hist/` tárban, új kategóriák: `imb_price` (eltérési ár: long/short), `imb_volume`, `bal_afrr`, `bal_mfrr` (felfelé/lefelé aktivált és ajánlott MW), `bal_price` (aktivált energia ára). Letöltés: `backfill.collect` (HOME-ágon), feldolgozás: `balancing.py`. Forrás: ENTSO-E 17.1.F/G/H, 12.3.E; ugyanazok a lekérdezések, mint a `collector.py`-ban.
+- **Számítás:** `assets/gfstress.js` (tiszta függvények, `tests/test_gfstress.js`). 12 külön mutató, mindegyik a saját napi történetéhez mért percentilissel (középrang, legalább 30 korábbi nap); nincs összetett index és nincs súly. A „emelkedett” (≥80.) és „kiugró” (≥95.) jelölés megjelenítési jelölés, nem határérték.
+- **Ellenőrzendő az első éles futáson:** az ENTSO-E oszlopnevek (long/short, Up/Down, Offered/Activated) és az eltérés-mennyiség mértékegysége (MW).

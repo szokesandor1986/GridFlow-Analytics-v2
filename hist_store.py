@@ -105,6 +105,19 @@ CATS.update({
     "inertia_ref": {"label": "Fingrid: az északi rendszer mozgási energiája (a rendszerüzemeltető becslése)", "unit": "GWs", "agg": "mean", "prec": 2,
                     "src": "Fingrid Open Data, 260. adatkészlet (CC BY 4.0)", "kind": "estimated", "series": {"ref": "Fingrid becslés"}, "zones": ["NORD"]},
 })
+BAL_CATS = ("imb_price", "imb_volume", "bal_afrr", "bal_mfrr", "bal_price")          # kiegyenlítő energia (Stresszradar), csak HU
+CATS.update({
+    "imb_price": {"label": "Eltérési (kiegyenlítő energia) ár", "unit": "€/MWh", "agg": "time_mean", "src": "ENTSO-E 17.1.G", "kind": "published",
+                  "series": {"long": "Többlet (long) ár", "short": "Hiány (short) ár"}, "zones": ["HU"]},
+    "imb_volume": {"label": "Eltérés mennyisége (rendszer)", "unit": "MW", "agg": "mean", "src": "ENTSO-E 17.1.H", "kind": "published",
+                   "series": {"volume": "Eltérés"}, "zones": ["HU"]},
+    "bal_afrr": {"label": "aFRR: aktivált és ajánlott teljesítmény", "unit": "MW", "agg": "mean", "src": "ENTSO-E 12.3.E (A51)", "kind": "published",
+                 "series": {"up": "Felfelé aktivált", "down": "Lefelé aktivált", "up_offered": "Felfelé ajánlott", "down_offered": "Lefelé ajánlott"}, "zones": ["HU"]},
+    "bal_mfrr": {"label": "mFRR: aktivált és ajánlott teljesítmény", "unit": "MW", "agg": "mean", "src": "ENTSO-E 12.3.E (A47)", "kind": "published",
+                 "series": {"up": "Felfelé aktivált", "down": "Lefelé aktivált", "up_offered": "Felfelé ajánlott", "down_offered": "Lefelé ajánlott"}, "zones": ["HU"]},
+    "bal_price": {"label": "Aktivált szabályozási energia ára", "unit": "€/MWh", "agg": "time_mean", "src": "ENTSO-E 17.1.F", "kind": "published",
+                  "series": {"afrr_up": "aFRR felfelé", "afrr_down": "aFRR lefelé", "mfrr_up": "mFRR felfelé", "mfrr_down": "mFRR lefelé"}, "zones": ["HU"]},
+})
 BASE_CATS = ("generation", "load", "load_forecast", "price_da", "flow_physical", "flow_scheduled")
 DERIVED_CATS = ("net_import", "residual", "co2", "ramp")
 INERTIA_CATS = ("inertia", "inv_gen")                     # a gyűjtéskor számolt kategóriák (a nyers, finom típusbontású termelésből)

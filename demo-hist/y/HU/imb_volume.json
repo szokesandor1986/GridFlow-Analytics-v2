@@ -1,0 +1,1 @@
+{"schema":1,"zone":"HU","cat":"imb_volume","tier":"y","unit":"MW","agg":"mean","quality":"published","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"volume":{"avg":[16.9,11.4,62],"min":[-16.5,3.5,29.7],"max":[29.2,29.7,76],"n":[8784,8760,7839]}}}
