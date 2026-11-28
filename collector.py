@@ -1108,14 +1108,32 @@ def main():
     if args.skip_engineer:
         return
     eng_out = args.engineer_out or os.path.join(os.path.dirname(os.path.abspath(args.out)), "engineer.json")
+    status_out = os.path.join(os.path.dirname(os.path.abspath(eng_out)), "engineer-status.json")
+
+    def status(ok, reason, eng_obj=None):
+        """Diagnosztika: az élő oldalon megnyitható, miért nincs engineer.json. A kérés-URL-ekből a tokent kivesszük."""
+        import re as _re
+        clean = lambda t: _re.sub(r"(securityToken=)[^&\s'\"]+", r"\1***", str(t))[:300]  # noqa: E731
+        obj = {"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok, "reason": clean(reason)}
+        if eng_obj is not None:
+            obj["modules"] = eng_obj.get("modules")
+            obj["errors"] = [clean(e) for e in (eng_obj.get("errors") or [])][:40]
+        try:
+            write_json(status_out, obj)
+        except Exception:  # noqa: BLE001
+            pass
+
     try:
         eng = collect_engineer(client, hours=args.hours, main=data, budget_s=args.budget, workers=args.workers)
     except (Exception, SystemExit) as exc:  # a mérnöki rész hibája nem borítja a fő oldalt
         print(f"FIGYELEM: a mérnöki adatgyűjtés meghiúsult ({exc.__class__.__name__}: {exc}); az engineer.json nem íródik felül.")
+        status(False, f"a gyűjtés kivétellel leállt: {exc.__class__.__name__}: {exc}")
         return
     if not any(eng["modules"].values()):
         print("FIGYELEM: a mérnöki adatkörökre semmi sem érkezett; az engineer.json nem íródik felül.")
+        status(False, "a mérnöki adatkörökre semmi sem érkezett", eng)
         return
+    status(True, "rendben", eng)
     write_json(eng_out, eng)
     got = [k for k, v in eng["modules"].items() if v]
     lack = [k for k, v in eng["modules"].items() if not v]

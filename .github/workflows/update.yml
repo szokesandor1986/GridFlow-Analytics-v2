@@ -99,7 +99,7 @@ jobs:
         run: |
           mkdir -p dist
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          for f in data.json engineer.json europe.json countries.json frequency.json weather.json hupx.json jao_probe.json; do
+          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json jao_probe.json; do
             curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
           done
 
