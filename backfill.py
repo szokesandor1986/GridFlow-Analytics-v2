@@ -24,12 +24,14 @@ import pandas as pd
 
 import collector as col
 import hist_store as hs
+import inertia
 from collector import Batch
-from hist_store import BORDERS, BUD, ZONES
+from hist_store import BORDERS, BUD, COLLECT_ZONES, INERTIA_ONLY, ZONES
 
 HOME = col.HOME
-REQUIRED = {"HU": ("generation", "load", "price_da", "flow_physical")}      # a hiányzó évek tervezéséhez
-DEFAULT_REQUIRED = ("generation", "load", "price_da")
+REQUIRED = {"HU": ("generation", "load", "price_da", "flow_physical", "inertia")}      # a hiányzó évek tervezéséhez
+DEFAULT_REQUIRED = ("generation", "load", "price_da", "inertia")
+INERTIA_REQUIRED = ("inertia",)                                                      # csak a forgó tömeghez gyűjtött zónák
 QCATS = ("load", "generation", "price_da")                                    # negyedórás partíció: ezekből készül
 
 
@@ -95,10 +97,13 @@ def collect(client, zones, ranges, now, root, workers=8, budget_s=2600, q_years=
                 k = f"{name} {z} {tag}"
                 keys[name] = k
                 B.add(k, fn)
-            add("load", lambda z=z, s=s, e=e: client.query_load(z, start=s, end=e))
-            add("load_forecast", lambda z=z, s=s, e=e: client.query_load_forecast(z, start=s, end=e))
-            add("generation", lambda z=z, s=s, e=e: client.query_generation(z, start=s, end=e, nett=True))
-            add("price_da", lambda z=z, s=s, e=e: client.query_day_ahead_prices(z, start=s, end=e))
+            if z not in INERTIA_ONLY:
+                add("load", lambda z=z, s=s, e=e: client.query_load(z, start=s, end=e))
+                add("load_forecast", lambda z=z, s=s, e=e: client.query_load_forecast(z, start=s, end=e))
+                add("generation", lambda z=z, s=s, e=e: client.query_generation(z, start=s, end=e, nett=True))
+                add("price_da", lambda z=z, s=s, e=e: client.query_day_ahead_prices(z, start=s, end=e))
+            # finom típusbontású termelés (nett=False: a szivattyúzás külön oszlop) a forgó tömeg becsléséhez
+            add("gen_fine", lambda z=z, s=s, e=e: client.query_generation(z, start=s, end=e, nett=False))
             if z == HOME:
                 for b in BORDERS:
                     add(f"flow_physical:{b}:in", lambda b=b, s=s, e=e: client.query_crossborder_flows(b, HOME, start=s, end=e))
@@ -121,15 +126,21 @@ def collect(client, zones, ranges, now, root, workers=8, budget_s=2600, q_years=
             if q and cat in QCATS and cat != "generation":
                 qq, nat = hs.to_quarter_utc(raw)
                 files += store(root, z, cat, qq.iloc[:, 0].to_frame(name), 900, nat)
-        one("load", got["load"], "load")
-        one("load_forecast", got["load_forecast"], "load_forecast")
-        one("price_da", got["price_da"], "price")
-        if got["generation"] is not None:
+        one("load", got.get("load"), "load")
+        one("load_forecast", got.get("load_forecast"), "load_forecast")
+        one("price_da", got.get("price_da"), "price")
+        if got.get("generation") is not None:
             g, _ = gen_groups(got["generation"])
             files += store(root, z, "generation", g)
             if q:
                 gq, nat = gen_groups(got["generation"], quarter=True)
                 files += store(root, z, "generation", gq, 900, nat)
+        if got.get("gen_fine") is not None:
+            n_in, info = inertia.store(root, z, inertia.fine_hourly(got["gen_fine"]))
+            files += n_in
+            if info["unknown"]:
+                problems.append("ismeretlen termelési típus: " + ", ".join(info["unknown"]))
+                print(f"    {z} {tag}: ismeretlen termelési típus (az E-be nem számít): {', '.join(info['unknown'])}", flush=True)
         if z == HOME:
             for cat in ("flow_physical", "flow_scheduled"):
                 cols = {}
@@ -178,7 +189,7 @@ def plan(root, zones, from_year, now, min_cov=0.9):
                 need.append(y)
                 continue
             bad = False
-            for cat in REQUIRED.get(z, DEFAULT_REQUIRED):
+            for cat in REQUIRED.get(z, INERTIA_REQUIRED if z in INERTIA_ONLY else DEFAULT_REQUIRED):
                 if not os.path.exists(hs.part_path(root, z, y, cat)):
                     bad = True
                     break
@@ -224,7 +235,7 @@ def make_client(token):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default="hist")
-    p.add_argument("--zones", help="vesszővel elválasztott zónakódok (alapértelmezés: mind a 10)")
+    p.add_argument("--zones", help="vesszővel elválasztott zónakódok (alapértelmezés: minden letölthető zóna; a CE és a NORD összevont terület, nem tölthető le)")
     p.add_argument("--years", help="ezek az évek, vesszővel elválasztva (a legfrissebb az első)")
     p.add_argument("--from-year", type=int, default=2019)
     p.add_argument("--update-days", type=int, help="napi frissítés: az utolsó N nap (az évek helyett)")
@@ -234,7 +245,7 @@ def main():
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--budget", type=int, default=2600, help="időkeret másodpercben")
     a = p.parse_args()
-    zones = [z for z in (a.zones.split(",") if a.zones else ZONES) if z in ZONES]
+    zones = [z for z in (a.zones.split(",") if a.zones else COLLECT_ZONES) if z in COLLECT_ZONES]
     now = pd.Timestamp.now(tz="UTC")
     if a.plan:
         print(json.dumps(plan(a.root, zones, a.from_year, now)))

@@ -1,0 +1,1 @@
+{"schema":1,"zone":"HU","cat":"co2","tier":"y","unit":"g/kWh","agg":"gen_weighted","quality":"estimated","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"intensity":{"avg":[258.9,256.3,248.8],"min":[97.8,94.9,88.5],"max":[345,344,336],"n":[8784,8760,7839]}}}

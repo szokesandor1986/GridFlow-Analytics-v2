@@ -16,7 +16,7 @@ on:
         description: "Ettől az évtől töltsön (alapérték: 2019)"
         default: "2019"
       zones:
-        description: "Zónák vesszővel (üres: mind a 10: HU,AT,SK,RO,RS,HR,SI,UA,DE_LU,CZ)"
+        description: "Zónák vesszővel (üres: mind a 41 letölthető zóna: a 10 alapzóna, a kontinentális-európai és az északi szinkronzóna tagjai)"
         default: ""
       q_years:
         description: "A magyar negyedórás adat hány legutóbbi évre készüljön (0: nincs)"
@@ -46,7 +46,10 @@ jobs:
       - name: Függőségek
         run: pip install -r requirements.txt
       - name: Teszt (kitalált klienssel, hálózat nélkül)
-        run: python -I tests/test_hist.py
+        run: |
+          python -I tests/test_hist.py
+          python -I tests/test_inertia.py
+          python -I tests/test_fingrid.py
       - name: Korábbi adatok betöltése (data ág)
         run: bash scripts/load_data.sh hist
       - name: Mely zóna-évek hiányoznak?
@@ -68,6 +71,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 8                 # az ENTSO-E kulcsonkénti korlátja (400 kérés/perc) miatt nem indul mind a 41 zóna egyszerre
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     name: ${{ matrix.zone }} (${{ matrix.years }})
@@ -119,6 +123,13 @@ jobs:
         run: bash scripts/load_data.sh hist
       - name: Összefésülés
         run: python backfill.py --root hist --merge-parts parts
+      # Az északi rendszer Fingrid-becslése az ellenőrzéshez. A FINGRID_API_KEY titok nélkül a lépés nem csinál semmit (0 kóddal kilép).
+      - name: Fingrid referencia (északi mozgási energia)
+        continue-on-error: true
+        env:
+          FINGRID_KEY: ${{ secrets.FINGRID_API_KEY }}
+          FROM: ${{ inputs.from_year }}
+        run: python fingrid.py --root hist --from-year "${FROM:-2019}"
       - name: Feldolgozás (származtatott adatok, összesítők, manifest)
         run: python aggregate.py --root hist
       - name: Mentés a data ágra

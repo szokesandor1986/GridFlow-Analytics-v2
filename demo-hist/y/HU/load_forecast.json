@@ -1,0 +1,1 @@
+{"schema":1,"zone":"HU","cat":"load_forecast","tier":"y","unit":"MW","agg":"mean","quality":"published","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"load_forecast":{"avg":[5250.5,5288.5,5259],"min":[3577,3605,3633],"max":[7585,7643,7702],"n":[8784,8760,7839]}}}

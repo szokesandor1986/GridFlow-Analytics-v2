@@ -165,6 +165,22 @@
       var pw = W - m.l - m.r, ph = H - m.t - m.b;
       var X = function (i) { return m.l + (n > 1 ? pw * i / (n - 1) : pw / 2); }, Y = function (v) { return m.t + ph * (1 - (v - sc.lo) / (sc.hi - sc.lo)); };
       (o.bands || []).forEach(function (b) { el("rect", { x: m.l, width: pw, y: Y(b.hi), height: Math.max(0, Y(b.lo) - Y(b.hi)), style: "fill:var(--neutral);opacity:.55" }, svg); });
+      // ranges: [{of: sorozat-id, lo:[...], hi:[...]}] – a sorozat körüli sáv (pl. érzékenységi forgatókönyv); a hiányzó érték megszakítja a sávot, a rejtett sorozat sávja nem látszik
+      (o.ranges || []).forEach(function (r) {
+        var own = vis.filter(function (x) { return (x.s.id != null ? x.s.id : x.i) === r.of; })[0];
+        if (!own) return;
+        var ok = function (i) { return r.lo[i] != null && r.hi[i] != null && !isNaN(r.lo[i]) && !isNaN(r.hi[i]); }, a = -1, i;
+        for (i = 0; i <= n; i++) {
+          if (i < n && ok(i)) { if (a < 0) a = i; continue; }
+          if (a >= 0) {
+            var b = i - 1, d = "M" + X(a).toFixed(1) + " " + Y(r.hi[a]).toFixed(1), k;
+            for (k = a + 1; k <= b; k++) d += "L" + X(k).toFixed(1) + " " + Y(r.hi[k]).toFixed(1);
+            for (k = b; k >= a; k--) d += "L" + X(k).toFixed(1) + " " + Y(r.lo[k]).toFixed(1);
+            el("path", { d: d + "Z", style: "fill:" + color(own.i, own.s) + ";fill-opacity:.16;stroke:none" }, svg);
+            a = -1;
+          }
+        }
+      });
       vis.forEach(function (x) {
         var d = "", pen = false, single = [];
         x.s.values.forEach(function (v, i) {
@@ -185,7 +201,9 @@
           var rows = vis.map(function (x) {
             var v = x.s.values[i];
             if (v != null && !isNaN(v)) dots.push(el("circle", { cx: X(i), cy: Y(v), r: 4.5, style: "fill:" + color(x.i, x.s) + ";stroke:var(--surface);stroke-width:2;pointer-events:none" }, svg));
-            return { label: x.s.label, color: color(x.i, x.s), text: v == null || isNaN(v) ? '<span class="nodata">nincs adat</span>' : GF.esc(vf(v)) + (o.unit ? " " + GF.esc(o.unit) : "") };
+            var rg = (o.ranges || []).filter(function (r) { return r.of === (x.s.id != null ? x.s.id : x.i); })[0], rt = "";
+            if (rg && v != null && !isNaN(v) && rg.lo[i] != null && rg.hi[i] != null) rt = ' <span class="nodata">(' + GF.esc(rg.label || "sáv") + ": " + GF.esc(vf(rg.lo[i])) + "–" + GF.esc(vf(rg.hi[i])) + ")</span>";
+            return { label: x.s.label, color: color(x.i, x.s), text: v == null || isNaN(v) ? '<span class="nodata">nincs adat</span>' : GF.esc(vf(v)) + (o.unit ? " " + GF.esc(o.unit) : "") + rt };
           });
           return { x: X(i), head: (o.longLabel ? o.longLabel(i) : o.labels[i]), rows: rows };
         },
@@ -207,13 +225,28 @@
       var pw = W - m.l - m.r, ph = H - m.t - m.b;
       var X = function (i) { return m.l + (n > 1 ? pw * i / (n - 1) : pw / 2); }, Y = function (v) { return m.t + ph * (1 - (v - sc.lo) / (sc.hi - sc.lo)); };
       var base = new Array(n).fill(0);
+      // Hiányzó óra (minden látható sorozat null): a terület megszakad, nem esik nullára. A „quality” (vagy sorozatonként s.quality) szerinti kitöltés: GFQ mintái.
+      var has = [], pid = "gfst" + Math.random().toString(36).slice(2, 7), q0 = o.quality || null, pats = {};
+      for (var hi0 = 0; hi0 < n; hi0++) has.push(vis.some(function (x) { var v = x.s.values[hi0]; return v != null && !isNaN(v); }));
+      if (window.GFQ && vis.some(function (x) { return (x.s.quality || q0) && (x.s.quality || q0) !== "measured"; })) {
+        vis.forEach(function (x) { pats[x.i] = color(x.i, x.s); });
+        var defs = el("defs", {}, svg); defs.innerHTML = GFQ.patternDefs(pid, pats);
+      }
       vis.forEach(function (x) {
         var top = [], bot = [], i;
         for (i = 0; i < n; i++) { var v = x.s.values[i]; v = v == null || isNaN(v) ? 0 : Math.max(0, v); bot.push(base[i]); base[i] += v; top.push(base[i]); }
-        var d = "M" + X(0) + " " + Y(top[0]);
-        for (i = 1; i < n; i++) d += "L" + X(i).toFixed(1) + " " + Y(top[i]).toFixed(1);
-        for (i = n - 1; i >= 0; i--) d += "L" + X(i).toFixed(1) + " " + Y(bot[i]).toFixed(1);
-        el("path", { d: d + "Z", style: "fill:" + color(x.i, x.s) + ";stroke:var(--surface);stroke-width:1" }, svg);
+        var q = x.s.quality || q0, st = window.GFQ && q && q !== "measured" ? GFQ.areaStyle(q, color(x.i, x.s), pid, x.i) : null;
+        var sty = st ? "fill:" + st.fill + ";stroke:" + st.stroke + ";stroke-width:" + st.strokeWidth + (st.dash ? ";stroke-dasharray:" + st.dash : "") : "fill:" + color(x.i, x.s) + ";stroke:var(--surface);stroke-width:1";
+        var a = -1, k;
+        for (i = 0; i <= n; i++) {
+          if (i < n && has[i]) { if (a < 0) a = i; continue; }
+          if (a < 0) continue;
+          var b = i - 1, d = "M" + X(a).toFixed(1) + " " + Y(top[a]).toFixed(1);
+          for (k = a + 1; k <= b; k++) d += "L" + X(k).toFixed(1) + " " + Y(top[k]).toFixed(1);
+          for (k = b; k >= a; k--) d += "L" + X(k).toFixed(1) + " " + Y(bot[k]).toFixed(1);
+          el("path", { d: d + "Z", style: sty }, svg);
+          a = -1;
+        }
       });
       var cross = el("line", { y1: m.t, y2: H - m.b, style: "stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), vf = fmtv(o);
       return {

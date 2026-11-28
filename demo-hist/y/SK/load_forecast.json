@@ -1,0 +1,1 @@
+{"schema":1,"zone":"SK","cat":"load_forecast","tier":"y","unit":"MW","agg":"mean","quality":"published","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"load_forecast":{"avg":[3150.3,3173.1,3155.4],"min":[2146,2163,2180],"max":[4551,4586,4621],"n":[8784,8760,7839]}}}

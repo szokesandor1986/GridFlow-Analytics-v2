@@ -1,0 +1,1 @@
+{"schema":1,"zone":"HU","cat":"residual","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"residual":{"avg":[4866.5,4871,4791.9],"min":[2058,1934,1510],"max":[7381,7440,7501],"n":[8784,8760,7839]}}}

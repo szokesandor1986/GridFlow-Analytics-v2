@@ -30,7 +30,10 @@ jobs:
       - name: Függőségek
         run: pip install -r requirements.txt
       - name: Teszt (kitalált klienssel, hálózat nélkül)
-        run: python -I tests/test_hist.py
+        run: |
+          python -I tests/test_hist.py
+          python -I tests/test_inertia.py
+          python -I tests/test_fingrid.py
       - name: Korábbi adatok betöltése (data ág)
         run: bash scripts/load_data.sh hist
       - name: Van-e visszatöltött tár?
@@ -42,6 +45,12 @@ jobs:
         env:
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
         run: python backfill.py --root hist --update-days 14 --workers 8 --budget 2400
+      - name: Fingrid referencia (utolsó 14 nap; kulcs nélkül nem csinál semmit)
+        if: steps.have.outputs.yes == '1'
+        continue-on-error: true
+        env:
+          FINGRID_KEY: ${{ secrets.FINGRID_API_KEY }}
+        run: python fingrid.py --root hist --update-days 14
       - name: Feldolgozás
         if: steps.have.outputs.yes == '1'
         run: |

@@ -3,41 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Európa és trendek – a magyar villamosenergia-rendszer több éves adatai</title>
+<title>Európai piac – árak, zónák és több éves trendek</title>
 <link rel="icon" href="data:,">
 <meta name="description" content="Európai day-ahead árak zónánként, és a magyar villamosenergia-rendszer több éves trendjei havi bontásban: termelési mix, napenergia, negatív árak, esti rámpa, terhelési tartamgörbe, import. ENTSO-E adatok alapján.">
+<link rel="stylesheet" href="assets/gf.css">
+<script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
 <style>
-:root{
-  color-scheme: light dark;
-  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --neutral:#f0efec;
-  --c1:#2a78d6; --c2:#eb6834; --c3:#1baf7a; --c4:#eda100; --c5:#e87ba4; --c6:#008300; --c7:#6250d6; --c8:#e34948;
-  --warn-bg:#fff4d6; --warn-ink:#5a4200; --demo-bg:#e34948; --demo-ink:#fff;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --neutral:#383835;
-    --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500; --c5:#d55181; --c6:#0ca30c; --c7:#9085e9; --c8:#e66767;
-    --warn-bg:#3a2f0a; --warn-ink:#f3d98a; --demo-bg:#e66767; --demo-ink:#0d0d0d;
-  }
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.num{font-variant-numeric:tabular-nums}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
-nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
-nav.tabs a{padding:7px 14px;border-radius:999px;border:1px solid var(--grid);color:var(--ink2);text-decoration:none;font-size:14px;background:var(--surface)}
-nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--ink2);font-weight:650}
-header h1{font-size:clamp(22px,3.4vw,30px);line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
-header p.sub{margin:0;color:var(--ink2);max-width:75ch}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:13px}
-.banner{margin:0 0 16px;padding:10px 14px;border-radius:10px;font-weight:600}
-.banner.demo{background:var(--demo-bg);color:var(--demo-ink);text-align:center;letter-spacing:.02em}
-.banner.warn{background:var(--warn-bg);color:var(--warn-ink);font-weight:500}
-.card{background:var(--surface);border:1px solid var(--grid);border-radius:14px;padding:18px;margin-top:16px}
-.card h2{font-size:17px;margin:0 0 4px}
 .card h3{font-size:14px;margin:18px 0 6px;color:var(--ink2);font-weight:650}
-.card .hint{margin:0 0 14px;color:var(--ink2);font-size:14px;max-width:90ch}
 .card .note{margin:10px 0 0;color:var(--muted);font-size:12.5px;max-width:90ch}
 .nodata{padding:14px;border:1px dashed var(--grid);border-radius:10px;color:var(--ink2);font-size:14px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
@@ -47,30 +21,17 @@ header p.sub{margin:0;color:var(--ink2);max-width:75ch}
 .tile .n{font-size:24px;font-weight:650;line-height:1.2;white-space:nowrap}
 .tile .n small{font-size:13px;color:var(--ink2);font-weight:600}
 .tile .s{color:var(--muted);font-size:12px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;color:var(--ink2);font-size:13px}
-.legend span{display:inline-flex;align-items:center;gap:7px}
 .legend svg{display:block}
 .chart{position:relative;width:100%;-webkit-user-select:none;user-select:none}
-.chart svg{display:block;width:100%;height:auto;overflow:visible}
-.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.16);z-index:3;display:none;min-width:150px;max-width:300px}
-.tip .t{font-weight:650;margin-bottom:3px}
-.tip .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.tip .row span:first-child{display:inline-flex;align-items:center;gap:6px}
-.tip i{display:inline-block;width:10px;height:10px;border-radius:3px}
-.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pt{border:1px solid var(--grid);border-radius:10px;padding:8px 10px}.pl{font-size:12.5px;color:var(--ink2)}.pv{font-size:19px;font-weight:700}.pv small{font-size:12px;font-weight:500;color:var(--muted)}
+.mtl{display:flex;align-items:center;gap:10px;flex:1 1 280px;min-width:240px}
+.mtl input{flex:1}
+.mtl span{font-size:13px;color:var(--ink2);white-space:nowrap}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pt{border:1px solid var(--grid);border-radius:10px;padding:8px 10px}
+.pl{font-size:12.5px;color:var(--ink2)}
+.pv{font-size:19px;font-weight:700}
+.pv small{font-size:12px;font-weight:500;color:var(--muted)}
 .tip .sub{color:var(--muted);margin-top:3px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--grid);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
-.chip[aria-pressed="true"]{border-color:var(--ink2);font-weight:650}
-.chip[aria-pressed="false"]{color:var(--ink2)}
-.chip:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
-.chip i{display:inline-block;width:10px;height:10px;border-radius:3px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-weight:600;color:var(--ink2);text-align:left;font-size:12.5px;padding:0 8px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
-td{padding:8px;border-bottom:1px solid var(--grid);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-th.r,td.r{text-align:right}
-td.nm{font-weight:600;white-space:nowrap}
 .tbl{overflow-x:auto}
 @media (max-width:640px){
   .hide-sm{display:none}
@@ -78,26 +39,24 @@ td.nm{font-weight:600;white-space:nowrap}
   td{padding:8px 4px}
   td.nm{white-space:normal}
 }
-footer{margin-top:22px;color:var(--ink2);font-size:13px}
-footer p{margin:0 0 8px;max-width:95ch}
 footer details{margin:6px 0}
 footer summary{cursor:pointer;color:var(--ink2)}
 .err{padding:18px;color:var(--ink2)}
 h2.grp{font-size:22px;margin:38px 0 -4px;letter-spacing:-.01em}
-.card[data-src]::after{content:"Forrás: " attr(data-src);display:block;margin-top:14px;padding-top:8px;border-top:1px solid var(--grid);color:var(--muted);font-size:12px;line-height:1.4}
 #cWin{position:sticky;top:0;z-index:6;padding:10px 14px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 #cWin .chips{margin:0 0 6px}
 #cWin .winlabel{font-size:13px;color:var(--ink2)}
 .chip:disabled{opacity:.4;cursor:default}
-text{font-family:inherit}
+#mapChips .msel{display:none;font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--grid);border-radius:999px;background:var(--surface);color:var(--ink);max-width:100%}
+@media (max-width:640px){#mapChips .chip{display:none}#mapChips .msel{display:block;width:100%}}
 </style>
 </head>
-<body>
+<body data-section="adatok" data-page="europa.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main>
-  <nav class="tabs" aria-label="Nézetek"><a href="index.html">Áttekintés</a><a href="muszaki.html">Mérnöki nézet</a><a href="europa.html" aria-current="page">Európa és trendek</a><a href="foldgaz.html">Földgáz</a></nav>
   <div id="banners"></div>
   <header>
-    <h1>Európa és trendek</h1>
+    <h1>Európai piac</h1>
     <p class="sub">Hol tart ma Magyarország az európai villamosenergia-piachoz képest, és mi változott az elmúlt évek során a termelésben, az árakban és az importban? A hosszú távú részek havi összesítések, ezek hetente frissülnek. Az oldal alján a földgáztározók és a magyar határpontok gázáramlása látható.</p>
     <div class="meta" id="meta"></div>
   </header>
@@ -107,6 +66,7 @@ text{font-family:inherit}
     <h2>Térkép: az európai zónák egy pillantásra</h2>
     <p class="hint">Egy színes terület egy ajánlati zóna (Észak-Olaszország az ország északi része, közelítő határral). Válassz mutatót. Egérrel vagy érintéssel az adott zóna összes elérhető értéke látszik.</p>
     <div class="chips" id="mapChips" role="group" aria-label="Térkép mutatója"></div>
+    <div class="chips" id="mapTime" role="group" aria-label="Időablak" style="margin-top:8px"></div>
     <div class="chart" id="mapChart"></div>
     <div id="mapPanel"></div>
     <div class="legend" id="mapLegend" style="margin-top:10px"></div>
@@ -182,6 +142,7 @@ text{font-family:inherit}
   </section>
   <section class="card" id="cYear" data-src="ENTSO-E Transparency Platform – havi összesítés (history.json), saját számítás"></section>
   <footer id="foot"></footer>
+  <p class="note" style="text-align:center;margin:6px 0 24px" id="ver">Oldalverzió: v2 · 2026-11-25 / 1</p>
 </main>
 
 <script>
@@ -231,11 +192,7 @@ let VIEW = {a:0, b:null};               // a havi grafikonok időablaka (indexek
 function setView(a, b){ VIEW = {a:Math.max(0, a), b:b}; winSection(); renderCharts(); }
 let zoneSel = ["HU", "DE_LU", "AT", "RO"], zoneSlot = {};
 
-async function getJson(url){
-  const r = await fetch(url + "?t=" + Date.now(), {cache:"no-store"});
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  return r.json();
-}
+const getJson = (url, opt) => GF.getJson(url, opt);   // assets/gf.js: feltételes kérés (ETag), betöltésjelző
 async function load(){
   const demo = new URLSearchParams(location.search).get("demo");
   const [h, e] = await Promise.all([
@@ -256,7 +213,7 @@ async function load(){
   render();
   loadMapExtra();
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderCharts, 120); });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  document.addEventListener("gf-theme", render);   // assets/gf.js: kézi témaváltó és rendszerbeállítás
 }
 function firstFree(){ const used = new Set(Object.values(zoneSlot)); for (let i = 0; i < 8; i++) if (!used.has(i)) return i; return 7; }
 
@@ -327,6 +284,7 @@ function mchartCore(host, cfg, R, off){
   if (cfg.yMin != null) lo = Math.min(lo, cfg.yMin);
   if (cfg.yMax != null) hi = Math.max(hi, cfg.yMax);
   const ny = nice(lo, hi, 5);
+  GF.a11y(host, {xs:R.keys.slice(0, n).map(monthLabel), series:S.map(s => ({label:s.label || "", values:s.values.slice(0, n)})), unit:cfg.unit || "", fmt:cfg.fmt});
   const x0 = m.l, x1 = W - m.r, y0 = Ht - m.b, y1 = m.t, band = (x1 - x0) / n;
   const X = i => x0 + (i + .5) * band, Y = v => y0 - (v - ny.lo) / (ny.hi - ny.lo) * (y0 - y1);
   const svg = el("svg", {viewBox:"0 0 " + W + " " + Ht, width:W, height:Ht}, host);
@@ -454,14 +412,62 @@ function mapHour(src, netArr, netTs){
   const ld = src.load && has(src.load[i]) ? src.load[i] : null;
   return {t:new Date(ts[i]), co2:em / tot, res:res / tot * 100, net, gen:tot, load:ld};
 }
+// ---------- órás idősorok a térképhez: ár, termelés, fogyasztás, CO₂, megújuló, nettó import (közös órás rács)
+let MSER = null, MSERK = null;
+function mapSeries(){
+  const C = MAPX && MAPX.c, E = MAPX && MAPX.e, D = MAPX && MAPX.d, key = [EU, C, E, D];
+  if (MSER && MSERK && key.every((x, i) => x === MSERK[i])) return MSER;
+  const lo = +NOW - 170 * 3600e3, hi = +NOW + 48 * 3600e3, set = new Set();
+  const add = (arr) => (arr || []).forEach(t => { const m = +new Date(t); if (m >= lo && m <= hi) set.add(m); });
+  if (EU && EU.ts) add(EU.ts); if (C) add(C.hourly_ts); if (E) add(E.hourly_ts);
+  const grid = [...set].sort((a, b) => a - b), n = grid.length, at = new Map(grid.map((m, i) => [m, i]));
+  const S = {grid, z:{}};
+  const Z = (z) => S.z[z] = S.z[z] || {price:new Array(n).fill(null), gen:new Array(n).fill(null), em:new Array(n).fill(null), res:new Array(n).fill(null), load:new Array(n).fill(null), net:new Array(n).fill(null)};
+  if (EU && EU.zones) Object.keys(EU.zones).forEach(z => { const a = EU.zones[z], r = Z(z); EU.ts.forEach((t, k) => { const i = at.get(+new Date(t)); if (i != null && has(a[k])) r.price[i] = a[k]; }); });
+  const F = (C && C.co2 && C.co2.factors) || (E && E.co2 && E.co2.factors) || {};
+  const fill = (z, ts, G, load, netArr, netTs) => {
+    const r = Z(z), types = G ? Object.keys(G) : [];
+    (ts || []).forEach((t, k) => {
+      const i = at.get(+new Date(t)); if (i == null) return;
+      if (types.some(x => has(G[x] && G[x][k]))){
+        let tot = 0, em = 0, rs = 0;
+        types.forEach(x => { const v = G[x][k]; if (!has(v) || v < 0) return; tot += v; em += v * (F[x] != null ? F[x] : (F.other != null ? F.other : 700)); if (["solar", "wind", "hydro", "bio"].includes(x)) rs += v; });
+        if (tot > 0){ r.gen[i] = tot; r.em[i] = em; r.res[i] = rs; }
+      }
+      if (load && has(load[k])) r.load[i] = load[k];
+      if (netArr && !netTs && has(netArr[k])) r.net[i] = netArr[k];
+    });
+    if (netArr && netTs) netTs.forEach((t, k) => { const i = at.get(+new Date(t)); if (i != null && has(netArr[k])) r.net[i] = netArr[k]; });
+  };
+  if (C && C.zones) Object.keys(C.zones).forEach(z => { const zz = C.zones[z]; fill(z, C.hourly_ts, zz.generation, zz.load && zz.load.actual, zz.net_import_mw, null); });
+  if (E) fill("HU", E.hourly_ts, E.generation, E.load && E.load.actual, D && D.net_import_mw, D && D.hourly_ts);
+  MSER = S; MSERK = key; return S;
+}
+// Időablak: "24h" = a legutóbbi 24 óra átlaga, "hour" = egy kiválasztott óra
+let mapTime = {mode:"24h", i:null};
+function mapWindow(S){
+  const g = S.grid; let now = -1; g.forEach((m, i) => { if (m <= +NOW) now = i; }); if (now < 0) now = g.length - 1;
+  const zs = Object.values(S.z);
+  const lastData = (() => { for (let i = now; i >= 0; i--){ const c = zs.filter(r => has(r.gen[i])).length; if (c >= Math.max(3, zs.filter(r => r.gen.some(has)).length * .5)) return i; } return now; })();
+  if (mapTime.mode === "hour"){ if (mapTime.i == null || mapTime.i >= g.length) mapTime.i = lastData; return {from:mapTime.i, to:mapTime.i, now, lastData, label:fDate.format(new Date(g[mapTime.i])) + " " + fTime.format(new Date(g[mapTime.i])) + "–" + fTime.format(new Date(g[mapTime.i] + 3600e3))}; }
+  const to = Math.max(lastData, now - 3), from = Math.max(0, to - 23);
+  return {from, to, now, lastData, label:"az elmúlt 24 óra átlaga (" + fDate.format(new Date(g[from])) + " " + fTime.format(new Date(g[from])) + " – " + fDate.format(new Date(g[to])) + " " + fTime.format(new Date(g[to] + 3600e3)) + ")"};
+}
 function mapModel(){
   const M = {zones:new Set(), v:{}};
   const put = (k, z, val, extra) => { if (!has(val)) return; (M.v[k] = M.v[k] || {})[z] = val; M.zones.add(z); if (extra) (M.at = M.at || {})[k + "|" + z] = extra; };
-  if (EU && EU.zones){
-    const T = EU.ts.map(x => new Date(x)); let ni = -1; T.forEach((t, i) => { if (t <= NOW) ni = i; }); if (ni < 0) ni = 0;
-    const hu = EU.zones.HU ? EU.zones.HU[ni] : null;
-    Object.keys(EU.zones).forEach(z => { const v = EU.zones[z][ni]; put("price", z, v, T[ni]); if (has(v) && has(hu)) put("diff", z, v - hu, T[ni]); });
-  }
+  const S = mapSeries(), Wn = mapWindow(S); M.win = Wn; M.S = S;
+  const mean = (arr) => { let t = 0, c = 0; for (let i = Wn.from; i <= Wn.to; i++) if (has(arr[i])){ t += arr[i]; c++; } return c ? t / c : null; };
+  const sum = (arr) => { let t = 0, c = 0; for (let i = Wn.from; i <= Wn.to; i++) if (has(arr[i])){ t += arr[i]; c++; } return c ? t : null; };
+  const hu = S.z.HU;
+  Object.keys(S.z).forEach(z => {
+    const r = S.z[z];
+    put("price", z, mean(r.price));
+    if (hu && z !== "HU"){ let t = 0, c = 0; for (let i = Wn.from; i <= Wn.to; i++) if (has(r.price[i]) && has(hu.price[i])){ t += r.price[i] - hu.price[i]; c++; } if (c) put("diff", z, t / c); }
+    const g = sum(r.gen);
+    if (g) { put("gen", z, mean(r.gen)); put("co2", z, sum(r.em) / g); put("res", z, sum(r.res) / g * 100); }
+    put("load", z, mean(r.load)); put("net", z, mean(r.net));
+  });
   if (H && H.months){
     const keys = Object.keys(H.months).sort().filter(k => !H.months[k].partial).slice(-12);
     if (keys.length >= 9) (H.zones || []).forEach(z => {
@@ -471,39 +477,33 @@ function mapModel(){
     });
     M.span = keys.length ? monthLabel(keys[0]) + " – " + monthLabel(keys[keys.length - 1]) : "";
   }
-  if (MAPX){
-    const C = MAPX.c;
-    if (C && C.zones) Object.keys(C.zones).forEach(z => { const zz = C.zones[z], r = mapHour({hourly_ts:C.hourly_ts, generation:zz.generation, co2:C.co2, load:zz.load && zz.load.actual}, zz.net_import_mw); if (r){ put("gen", z, r.gen, r.t); put("load", z, r.load, r.t); put("co2", z, r.co2, r.t); put("res", z, r.res, r.t); put("net", z, r.net, r.t); } });
-    if (MAPX.e){
-      const r = mapHour({...MAPX.e, load:MAPX.e.load && MAPX.e.load.actual}, MAPX.d && MAPX.d.net_import_mw, MAPX.d && MAPX.d.hourly_ts);
-      if (r){ put("gen", "HU", r.gen, r.t); put("load", "HU", r.load, r.t); put("co2", "HU", r.co2, r.t); put("res", "HU", r.res, r.t); put("net", "HU", r.net, r.t); }
-    }
-  }
   return M;
 }
 const MAP_METRICS = [
-  {k:"price", n:"Ár most", u:"€/MWh", kind:"price", f:(v) => nf0.format(v), d:"A legutóbbi óra day-ahead ára."},
+  {k:"price", n:"Ár", u:"€/MWh", kind:"price", f:(v) => nf0.format(v), d:"Day-ahead ár a kiválasztott időablakban."},
   {k:"diff", n:"Különbség a magyar árhoz", u:"€/MWh", kind:"div", hue:"--c2", f:(v) => signed(v, nf0), d:"Narancs: a zóna drágább a magyarnál, kék: olcsóbb."},
   {k:"avg12", n:"Átlagár, 12 hónap", u:"€/MWh", kind:"price", f:(v) => nf0.format(v), d:"Az utolsó 12 lezárt hónap havi átlagainak átlaga."},
   {k:"neg12", n:"Negatív árú órák, 12 hónap", u:"óra", kind:"seq", hue:"--c2", f:(v) => nf0.format(v), d:"Az utolsó 12 lezárt hónap negatív árú óráinak száma."},
-  {k:"co2", n:"CO₂-intenzitás", u:"g/kWh", kind:"seq", hue:"--c7", f:(v) => nf0.format(v), d:"A termelési mixből számolt életciklus-intenzitás (IPCC AR5 mediánok); az importot nem veszi figyelembe."},
-  {k:"res", n:"Megújuló részarány", u:"%", kind:"seq", hue:"--c3", f:(v) => nf0.format(v), d:"Nap, szél, víz és biomassza a közölt termelésen belül."},
-  {k:"gen", n:"Termelés", u:"MW", kind:"seq", hue:"--c3", f:(v) => nf0.format(v), d:"A zónában közölt összes termelés a legutóbbi órában."},
-  {k:"load", n:"Fogyasztás", u:"MW", kind:"seq", hue:"--c1", f:(v) => nf0.format(v), d:"A zóna tényleges fogyasztása a legutóbbi órában."},
-  {k:"net", n:"Nettó import / export", u:"MW", kind:"div", hue:"--c2", f:(v) => signed(v, nf0), d:"Narancs: a zóna nettó importőr, kék: nettó exportőr (a legutóbbi óra)."}
+  {k:"co2", n:"CO₂-intenzitás", u:"g/kWh", kind:"seq", hue:"--c7", f:(v) => nf0.format(v), d:"A termelési mixből számolt életciklus-intenzitás (IPCC AR5 mediánok), a termeléssel súlyozva; az importot nem veszi figyelembe."},
+  {k:"res", n:"Megújuló részarány", u:"%", kind:"seq", hue:"--c3", f:(v) => nf0.format(v), d:"Nap, szél, víz és biomassza a közölt termelésen belül (a termeléssel súlyozva). Az óránkénti nézet napközben jóval nagyobb ingadozást mutat, mint a napi átlag."},
+  {k:"gen", n:"Termelés", u:"MW", kind:"seq", hue:"--c3", f:(v) => nf0.format(v), d:"A zónában közölt összes termelés a kiválasztott időablakban (átlagteljesítmény)."},
+  {k:"load", n:"Fogyasztás", u:"MW", kind:"seq", hue:"--c1", f:(v) => nf0.format(v), d:"A zóna tényleges fogyasztása a kiválasztott időablakban (átlagteljesítmény)."},
+  {k:"net", n:"Nettó import / export", u:"MW", kind:"div", hue:"--c2", f:(v) => signed(v, nf0), d:"Narancs: a zóna nettó importőr, kék: nettó exportőr (a kiválasztott időablakban)."}
 ];
 
 // ---------- nagyítható / húzható térkép (viewBox alapú). A nézet térképenként megmarad az újrarajzoláskor.
 const MVIEW = {};
 function mapZoomable(host, svg, G, Wd, key, onChange){
-  const st = MVIEW[key] = MVIEW[key] || {s:1, cx:G.W / 2, cy:G.H / 2}, r = Wd / G.W;
+  // alapnézet: Európa magja (Izland–Ciprus); a világ többi része kicsinyítéssel és húzással elérhető
+  const DEF = G.W === 1100 && G.H === 900 ? {s:1.6, cx:490, cy:425} : {s:1, cx:G.W / 2, cy:G.H / 2};
+  const st = MVIEW[key] = MVIEW[key] || Object.assign({}, DEF), r = Wd / G.W;
   st.dragged = false;
   const clampv = () => { st.s = Math.max(1, Math.min(16, st.s)); const vw = G.W / st.s, vh = G.H / st.s; st.cx = Math.max(vw / 2, Math.min(G.W - vw / 2, st.cx)); st.cy = Math.max(vh / 2, Math.min(G.H - vh / 2, st.cy)); };
   let raf = 0;
   const apply = (notify) => {
     clampv(); const vw = G.W / st.s, vh = G.H / st.s;
     svg.setAttribute("viewBox", [st.cx - vw / 2, st.cy - vh / 2, vw, vh].join(" "));
-    svg.style.touchAction = st.s > 1 ? "none" : "pan-y"; svg.style.cursor = st.s > 1 ? "grab" : "";
+    svg.style.touchAction = st.s > DEF.s + .01 ? "none" : "pan-y"; svg.style.cursor = st.s > 1 ? "grab" : "";
     if (notify && onChange){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onChange(st, r)); }
   };
   const zoomAt = (f, px, py) => {
@@ -512,7 +512,7 @@ function mapZoomable(host, svg, G, Wd, key, onChange){
   };
   const toMap = (ev) => { const b = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [vb.x + (ev.clientX - b.left) / b.width * vb.width, vb.y + (ev.clientY - b.top) / b.height * vb.height]; };
   const bar = document.createElement("div"); bar.className = "mz";
-  [["+", "Nagyítás", () => zoomAt(1.6, st.cx, st.cy)], ["−", "Kicsinyítés", () => zoomAt(1 / 1.6, st.cx, st.cy)], ["⟲", "Alaphelyzet", () => { st.s = 1; st.cx = G.W / 2; st.cy = G.H / 2; apply(true); }]].forEach(([t, ttl, fn]) => {
+  [["+", "Nagyítás", () => zoomAt(1.6, st.cx, st.cy)], ["−", "Kicsinyítés", () => zoomAt(1 / 1.6, st.cx, st.cy)], ["⟲", "Alaphelyzet", () => { st.s = DEF.s; st.cx = DEF.cx; st.cy = DEF.cy; apply(true); }]].forEach(([t, ttl, fn]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = ttl; b.setAttribute("aria-label", ttl); b.addEventListener("click", fn); bar.appendChild(b);
   });
   host.appendChild(bar);
@@ -557,7 +557,7 @@ function geoSetup(host, key, draw){
   return S;
 }
 // m = "c": országos nézet (áramlási térkép), m = "s": ajánlati zónák (NO1–5, SE1–4, DK1–2, olasz zónák külön)
-const SPLIT = ["NO", "SE", "DK", "IT"];
+const SPLIT = ["NO", "SE", "DK", "IT"], GEOONLY = ["RU", "AM", "AZ"];
 const FALLBACK_NAMES = {RU:"Oroszország", AM:"Örményország", AZ:"Azerbajdzsán", GB:"Egyesült Királyság", BY:"Belarusz", IS:"Izland"};
 const zoneList = (m) => m === "s" ? Object.keys(GEO.zones).filter(z => !SPLIT.includes(z)).concat(Object.keys(GEO.sub || {})) : Object.keys(GEO.zones).map(z => z === "IT" ? "IT_NORD" : z);
 const zPath = (z, m) => m === "s" ? ((GEO.sub && GEO.sub[z]) || GEO.zones[z]) : (z === "IT_NORD" ? GEO.zones.IT : GEO.zones[z]);
@@ -579,7 +579,7 @@ function geoZoneMap(host, M, cur, vals, color, info, nm){
     zl.forEach(z => {
       const v = vals[z], pinned = z === mapPin;
       const g = el("g", {tabindex:0, role:"img", "aria-label":nm(z) + ": " + (has(v) ? cur.f(v) + " " + cur.u : "nincs adat")}, C); g.style.cursor = "pointer"; g.style.outline = "none";
-      const gc = geoCols(), at = {d:zPath(z, "s"), fill:has(v) ? rgbStr(color(v)) : "url(#hatchND)", stroke:pinned || z === "HU" ? ink : gc.line, "stroke-width":(pinned || z === "HU" ? 2.2 : .8) * k, "stroke-linejoin":"round"};
+      const gc = geoCols(), at = {d:zPath(z, "s"), fill:has(v) ? rgbStr(color(v)) : (GEOONLY.includes(z) ? gc.land : "url(#hatchND)"), stroke:pinned || z === "HU" ? ink : gc.line, "stroke-width":(pinned || z === "HU" ? 2.2 : .8) * k, "stroke-linejoin":"round"};
       el("path", at, g);
       const mv = (ev) => S.showTip(ev, info(z));
       g.addEventListener("pointermove", mv); g.addEventListener("pointerenter", mv); g.addEventListener("pointerleave", S.hideTip);
@@ -615,8 +615,11 @@ function mapPanel(M, nm){
   add("Nagykereskedelmi ár", V("price"), "€/MWh"); add("CO₂-intenzitás", V("co2"), "g/kWh"); add("Megújuló részarány", V("res"), "%");
   let fq = "";
   if (FREQ && FREQ.minute && !NONSYNC.has(z)){
-    const m = FREQ.minute.mean || []; let i = m.length - 1; while (i >= 0 && !has(m[i])) i--;
-    if (i >= 0){ tiles.push('<div class="pt"><div class="pl">Rendszerfrekvencia</div><div class="pv num">' + m[i].toFixed(3).replace(".", ",") + ' <small>Hz</small></div></div>'); fq = z === "DK" ? " Dánia nyugati fele a kontinentális, keleti fele az északi rendszerhez tartozik, a frekvencia a kontinentálisra vonatkozik." : " A frekvencia az egész kontinentális szinkronterületre közös (Energy-Charts mérés)."; }
+    const m = FREQ.minute.mean || [], t0 = +new Date(FREQ.minute.t0), st = (FREQ.minute.step || 60) * 1000, Wn = M.win, g = M.S && M.S.grid;
+    let ft = 0, fc = 0;
+    if (Wn && g) for (let k = 0; k < m.length; k++){ const t = t0 + k * st; if (t >= g[Wn.from] && t < g[Wn.to] + 3600e3 && has(m[k])){ ft += m[k]; fc++; } }
+    const i = fc >= 30 ? 0 : -1;
+    if (i >= 0){ tiles.push('<div class="pt"><div class="pl">Rendszerfrekvencia</div><div class="pv num">' + (ft / fc).toFixed(3).replace(".", ",") + ' <small>Hz</small></div></div>'); fq = z === "DK" ? " Dánia nyugati fele a kontinentális, keleti fele az északi rendszerhez tartozik, a frekvencia a kontinentálisra vonatkozik." : " A frekvencia az egész kontinentális szinkronterületre közös (Energy-Charts mérés)."; }
   } else if (NONSYNC.has(z)) fq = " Ez a zóna külön szinkronterület (északi / ír / ciprusi / grúz rendszer): a kontinentális frekvencia rá nem érvényes.";
   // kis diagram: fogyasztás és termelés az elmúlt 48 órában
   let spark = "";
@@ -638,24 +641,57 @@ function mapPanel(M, nm){
     }
   }
   if (!tiles.length){ host.innerHTML = ""; return; }
-  host.innerHTML = '<h3 style="margin:14px 0 8px">' + esc(nm(z)) + (mapPin ? "" : ' <small style="font-weight:500;color:var(--muted)">(kattints egy másik országra a váltáshoz)</small>') + '</h3><div class="ptiles">' + tiles.join("") + '</div>' + spark + (fq ? '<p class="note">' + esc(fq.trim()) + '</p>' : "");
+  host.innerHTML = '<h3 style="margin:14px 0 8px">' + esc(nm(z)) + (mapPin ? "" : ' <small style="font-weight:500;color:var(--muted)">(kattints egy másik országra a váltáshoz)</small>') + '</h3>' + (M.win ? '<p class="note" style="margin:0 0 8px">Időablak: ' + esc(M.win.label) + '.</p>' : '') + '<div class="ptiles">' + tiles.join("") + '</div>' + spark + (fq ? '<p class="note">' + esc(fq.trim()) + '</p>' : "");
 }
 
-function mapSection(){
+let mapSeen = new Set();
+function mapSection(keep){
   const card = $("cMap");
   if (!EU && !H){ card.style.display = "none"; return; }
   const M = mapModel();
   if (GEO && GEO.sub) Object.values(M.v).forEach(dv => Object.keys(GEO.sub).forEach(z => { const par = GEO.subParent[z]; if (!has(dv[z]) && ["NO", "SE", "DK"].includes(par) && has(dv[par])) dv[z] = dv[par]; }));   // amíg a zónaadat nem érkezik meg, az országos érték látszik
-  const avail = MAP_METRICS.filter(m => M.v[m.k] && Object.keys(M.v[m.k]).length >= 4);
+  // a gombok listája nem függ a kiválasztott órától: ami egyszer elérhető volt, az marad (egy órában hiányozhat adat)
+  MAP_METRICS.forEach(m => { if (M.v[m.k] && Object.keys(M.v[m.k]).length >= 4) mapSeen.add(m.k); });
+  const avail = MAP_METRICS.filter(m => mapSeen.has(m.k));
   if (!avail.length){ card.style.display = "none"; return; }
   card.style.display = "";
   if (!avail.some(m => m.k === mapMetric)) mapMetric = avail[0].k;
-  const cur = MAP_METRICS.find(m => m.k === mapMetric), vals = M.v[mapMetric], names = (EU && EU.names) || (H && H.names) || {}, nm = (z) => names[z] || FALLBACK_NAMES[z] || z;
-  const chips = $("mapChips"); chips.innerHTML = "";
-  avail.forEach(m => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.setAttribute("aria-pressed", String(m.k === mapMetric)); b.textContent = m.n; b.addEventListener("click", () => { mapMetric = m.k; mapSection(); }); chips.appendChild(b); });
+  const cur = MAP_METRICS.find(m => m.k === mapMetric), vals = M.v[mapMetric] || {}, names = (EU && EU.names) || (H && H.names) || {}, nm = (z) => names[z] || FALLBACK_NAMES[z] || z;
+  const chips = $("mapChips"); if (!keep) chips.innerHTML = "";
+  if (!keep) avail.forEach(m => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.setAttribute("aria-pressed", String(m.k === mapMetric)); b.textContent = m.n; b.addEventListener("click", () => { mapMetric = m.k; mapSection(); }); chips.appendChild(b); });
+  if (!keep){   // keskeny kijelzőn a mutatók egyetlen legördülő listában vannak (a gombsor fél képernyőt foglalna)
+    const sel = document.createElement("select"); sel.className = "msel"; sel.setAttribute("aria-label", "Mutató");
+    avail.forEach(m => { const o = document.createElement("option"); o.value = m.k; o.textContent = m.n; if (m.k === mapMetric) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener("change", () => { mapMetric = sel.value; mapSection(); }); chips.appendChild(sel);
+  }
+
+  // időablak: az elmúlt 24 óra átlaga (alap) vagy egy kiválasztott óra
+  if (keep && mapTime.mode === "hour" && mapTime.lb) mapTime.lb.textContent = M.win.label;
+  const tc = $("mapTime"), S_ = M.S, shortM = ["avg12", "neg12"].includes(mapMetric);
+  if (!keep){ tc.innerHTML = ""; tc.style.display = shortM ? "none" : ""; }
+  if (!shortM && !keep){
+    const mk = (txt, mode) => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.setAttribute("aria-pressed", String(mapTime.mode === mode)); b.textContent = txt; b.addEventListener("click", () => { mapTime.mode = mode; if (mode === "hour") mapTime.i = null; mapSection(); }); return b; };
+    tc.appendChild(mk("Elmúlt 24 óra átlaga", "24h")); tc.appendChild(mk("Óránként", "hour"));
+    if (mapTime.mode === "hour"){
+      const w = document.createElement("div"); w.className = "mtl";
+      // a csúszka csak olyan órákon mozog, amelyekre az adott mutatóhoz legalább 4 zónában van érték: így nem lehet üres térképre húzni
+      const srcK = {price:"price", diff:"price", gen:"gen", co2:"gen", res:"gen", load:"load", net:"net"}[mapMetric] || "gen", zsr = Object.values(S_.z);
+      const okAt = (i) => zsr.reduce((c, r) => c + (has(r[srcK][i]) ? 1 : 0), 0) >= 4;
+      let lo = Math.max(0, M.win.now - 120), hi = Math.min(S_.grid.length - 1, M.win.now + 36);
+      while (hi > lo && !okAt(hi)) hi--;
+      while (lo < hi && !okAt(lo)) lo++;
+      if (mapTime.i == null || mapTime.i > hi) mapTime.i = hi;
+      if (mapTime.i < lo) mapTime.i = lo;
+      const sl = document.createElement("input"); sl.type = "range"; sl.min = lo; sl.max = hi; sl.step = 1; sl.value = mapTime.i; sl.setAttribute("aria-label", "Óra kiválasztása");
+      const lb = document.createElement("span"); lb.className = "num"; lb.textContent = M.win.label;
+      sl.addEventListener("input", () => { mapTime.i = +sl.value; lb.textContent = fDate.format(new Date(S_.grid[mapTime.i])) + " " + fTime.format(new Date(S_.grid[mapTime.i])); clearTimeout(mapTime.tm); mapTime.tm = setTimeout(() => mapSection(true), 40); });
+      mapTime.lb = lb; w.appendChild(sl); w.appendChild(lb); tc.appendChild(w);
+      if (mapTime.i !== M.win.from){ mapSection(true); return; }
+    }
+  }
 
   // színskála
-  const arr = Object.values(vals).slice().sort((a, b) => a - b), q = (p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+  const arr = Object.values(vals).slice().sort((a, b) => a - b), q = (p) => arr.length ? arr[Math.min(arr.length - 1, Math.floor(arr.length * p))] : 0;
   const neutral = rgbOf(css("--neutral")), surf = css("--surface");
   let color, legendHtml;
   if (cur.kind === "price"){
@@ -672,7 +708,7 @@ function mapSection(){
     color = (v) => v >= 0 ? mixRgb(neutral, pos, Math.min(1, v / m_)) : mixRgb(neutral, negc, Math.min(1, -v / m_));
     legendHtml = '<span><svg width="150" height="12"><defs><linearGradient id="mg"><stop offset="0" stop-color="' + rgbStr(negc) + '"/><stop offset=".5" stop-color="' + rgbStr(neutral) + '"/><stop offset="1" stop-color="' + rgbStr(pos) + '"/></linearGradient></defs><rect width="150" height="12" rx="3" fill="url(#mg)"/></svg>' + nf0.format(-m_) + ' · 0 · +' + nf0.format(m_) + ' ' + cur.u + '</span>';
   }
-  $("mapLegend").innerHTML = legendHtml + '<span><svg width="12" height="12"><rect x=".5" y=".5" width="11" height="11" rx="3" fill="none" stroke="' + css("--ink2") + '" stroke-dasharray="2 2"/></svg>nincs érték a gyűjtésben</span>';
+  $("mapLegend").innerHTML = legendHtml + '<span><svg width="12" height="12"><rect x=".5" y=".5" width="11" height="11" rx="3" fill="none" stroke="' + css("--ink2") + '" stroke-dasharray="2 2"/></svg>nincs érték a gyűjtésben</span>' + (arr.length < 1 ? '<span><b>Erre az órára ennél a mutatónál még nincs közölt adat.</b></span>' : '');
 
   // rajz
   const host = $("mapChart"); host.innerHTML = "";
@@ -680,7 +716,7 @@ function mapSection(){
   const info = (z) => {
     let h = '<div class="t">' + esc(nm(z)) + '</div>';
     MAP_METRICS.forEach(m => { const v = M.v[m.k] && M.v[m.k][z]; if (!has(v)) return; h += row(m.k === mapMetric ? css("--ink2") : null, esc(m.n), m.f(v) + " " + m.u); });
-    const at = M.at && M.at[mapMetric + "|" + z]; if (at) h += '<div class="sub">' + (mapMetric === "price" || mapMetric === "diff" ? "" : "adat: ") + fDate.format(at) + ", " + fTime.format(at) + '</div>';
+    if (M.win && !["avg12", "neg12"].includes(mapMetric)) h += '<div class="sub">' + esc(M.win.label) + '</div>';
     return h;
   };
   if (GEO){
@@ -709,8 +745,8 @@ function mapSection(){
   });
   }
 
-  const at = (M.at && Object.keys(M.at).filter(k => k.startsWith(mapMetric + "|")).map(k => M.at[k])[0]);
-  $("mapNote").textContent = cur.d + (mapMetric === "avg12" || mapMetric === "neg12" ? " (" + (M.span || "") + ")" : "") + (at ? " Adat: " + fDate.format(at) + ", " + fTime.format(at) + "." : "") +
+  const at = null, winTxt = (M.win && !["avg12", "neg12"].includes(mapMetric)) ? " Időablak: " + M.win.label + "." : "";
+  $("mapNote").textContent = cur.d + (mapMetric === "avg12" || mapMetric === "neg12" ? " (" + (M.span || "") + ")" : "") + winTxt +
     " A zónák időbeli adata eltérhet, mert a közlők késve töltik fel; az utolsó órák később módosulhatnak. A kiemelt keret a magyar zóna (vagy a kiválasztott ország). Norvégia, Svédország, Dánia és Olaszország ajánlati zónánként látszik (a zónahatárok közelítők, megyék/régiók alapján rajzoltuk). A csíkozott területekhez ehhez a mutatóhoz nincs érték a legutóbbi gyűjtésben. Nagyítás: +/− gombok, Ctrl + görgő, dupla kattintás vagy két ujjas csippentés; húzással mozgatható.";
   mapPanel(M, nm);
   const miss = !GEO ? [] : zoneList("s").filter(z => !has(vals[z])).map(z => nm(z));
@@ -723,7 +759,7 @@ function mapSection(){
 async function loadMapExtra(){
   const demo = new URLSearchParams(location.search).get("demo");
   const g = (f) => getJson((demo ? "demo-" : "") + f).catch(() => null);
-  const [c, e, d, geo, fq] = await Promise.all([g("countries.json"), g("engineer.json"), g("data.json"), getJson("europe-geo.json").catch(() => null), g("frequency.json")]);
+  const [c, e, d, geo, fq] = await Promise.all([g("countries.json"), g("engineer.json"), g("data.json"), getJson("europe-geo.json", {static:true}).catch(() => null), g("frequency.json")]);
   FREQ = fq;
   if (geo){ GEO = geo; mapSection(); fmapSection(); }
   if (c || e){ MAPX = {c, e, d}; mapSection(); }
@@ -756,7 +792,7 @@ function fmapSection(){
     geoBase(C, k, "itN2");
     zoneList("c").forEach(z => {
       const c = col(z), g = el("g", {}, C); g.style.cursor = "pointer";
-      const gc = geoCols(), at = {d:zPath(z, "c"), fill:c ? rgbStr(c) : "url(#hatchND)", stroke:z === focus ? ink : gc.line, "stroke-width":(z === focus ? 2.4 : .8) * k, "stroke-linejoin":"round"};
+      const gc = geoCols(), at = {d:zPath(z, "c"), fill:c ? rgbStr(c) : (GEOONLY.includes(z) ? gc.land : "url(#hatchND)"), stroke:z === focus ? ink : gc.line, "stroke-width":(z === focus ? 2.4 : .8) * k, "stroke-linejoin":"round"};
       el("path", at, g);
       g.addEventListener("pointermove", ev => S.showTip(ev, zinfo(z))); g.addEventListener("pointerleave", S.hideTip);
       g.addEventListener("click", () => { if (S.st.dragged) return; fmFocus = (fmFocus === z || z === "HU") ? null : z; fmapSection(); });
@@ -833,20 +869,19 @@ function noHist(){
   ["cMix","cSolar","cZone","cDuck","cLoad","cImp","cYear"].forEach(id => { $(id).style.display = "none"; });
 }
 function banners(){
-  const b = [];
-  if ((H && H.demo) || (EU && EU.demo)) b.push('<div class="banner demo">DEMO ADAT: szintetikus, nem valós mérés</div>');
   const miss = [];
   if (!EU) miss.push("az európai ár-pillanatkép (europe.json)");
   if (!H) miss.push("a több éves adatok (history.json)");
-  if (miss.length) b.push('<div class="banner warn">Még nincs adat: ' + miss.join(", ") + '.</div>');
-  $("banners").innerHTML = b.join("");
+  GF.banners($("banners"), {demo:(H && H.demo) || (EU && EU.demo), generatedUtc:EU && EU.generated_utc, now:NOW, missing:miss, what:"az európai ár-pillanatkép"});
 }
 function meta(){
   const m = [];
   if (EU) m.push("Európai árak: " + fFull.format(new Date(EU.generated_utc)));
   if (H) m.push("Több éves adatok frissítve: " + fFull.format(new Date(H.generated_utc)));
   m.push("Forrás: ENTSO-E Transparency Platform");
-  $("meta").innerHTML = m.map(x => "<span>" + esc(x) + "</span>").join("");
+  const st = GF.state({demo:(H && H.demo) || (EU && EU.demo), generatedUtc:EU && EU.generated_utc, now:NOW, partial:(!EU || !H) ? ["Egy adatfájl még hiányzik."] : []});
+  $("meta").className = "status";
+  $("meta").innerHTML = GF.stateTag(st) + m.map(x => "<span>" + esc(x) + "</span>").join("");
 }
 
 // ---------------------------------------------------------------- európai pillanatkép
@@ -867,6 +902,7 @@ function euSection(){
   let tiles = "";
   if (hu != null){
     tiles += tile("Magyar ár most", nf1.format(hu) + ' <small>€/MWh</small>', fTime.format(T[nowIdx]) + "–" + fTime.format(new Date(T[nowIdx].getTime() + 3600e3)));
+    { const w = Z.HU.slice(Math.max(0, nowIdx - 23), nowIdx + 1).filter(has); if (w.length >= 12) tiles += tile("Magyar ár, elmúlt 24 óra átlaga", nf1.format(w.reduce((x, y) => x + y, 0) / w.length) + ' <small>€/MWh</small>', "a „most” érték mellé, a napszak-torzítás elkerülésére"); }
     if (cur.DE_LU != null) tiles += tile("Különbség a német–luxemburgi zónához", signed(hu - cur.DE_LU, nf1) + ' <small>€/MWh</small>', "pozitív: a magyar ár magasabb");
     const same = live.filter(c => c !== "HU" && Math.abs(cur[c] - hu) < 0.01);
     tiles += tile("Azonos árú zóna a magyarral", same.length + ' <small>/ ' + (live.length - 1) + '</small>', same.length ? same.map(nm).join(", ") : "nincs ilyen zóna most");
@@ -1136,10 +1172,10 @@ function yearSection(){
     let pS = 0, pC = 0; xs.forEach(x => { const p = x.r.price; if (p && p.avg != null){ pS += p.avg * p.n; pC += p.n; } });
     const neg = sm(r => r.price ? r.price.neg_h : null), load = sm(r => r.load_gwh), imp = sm(r => r.imp_gwh);
     const peaks = xs.map(x => x.r.load_peak).filter(has);
-    html += '<tr><td class="nm">' + y + (complete ? "" : " (eddig)") + '</td><td class="r num">' + (pC ? nf1.format(pS / pC) : "–") + '</td><td class="r num">' + (neg == null ? "–" : nf0.format(neg)) + '</td><td class="r num">' + sh("solar") + '</td><td class="r num hide-sm">' + sh("gas") + '</td><td class="r num hide-sm">' + sh("nuclear") + '</td><td class="r num hide-sm">' +
+    html += '<tr><td class="nm">' + y + (complete ? "" : " (eddig)") + '</td><td class="r num">' + (pC ? nf1.format(pS / pC) : "–") + '</td><td class="r num">' + (neg == null ? "–" : nf0.format(neg)) + '</td><td class="r num">' + sh("solar") + (y <= 2021 ? "*" : "") + '</td><td class="r num hide-sm">' + sh("gas") + '</td><td class="r num hide-sm">' + sh("nuclear") + '</td><td class="r num hide-sm">' +
       (complete && load != null ? nf1.format(load / 1000) : "–") + '</td><td class="r num hide-sm">' + (peaks.length ? nf0.format(Math.max(...peaks)) : "–") + '</td><td class="r num">' + (load && imp != null ? nf1.format(imp / load * 100) : "–") + '</td></tr>';
   });
-  host.innerHTML = html + "</tbody></table></div>";
+  host.innerHTML = html + '</tbody></table></div><p class="note">A termelési részarányok az ENTSO-E-nek jelentett termelésből számolt arányok (az összes jelentett termelés százalékában). A magyar napelemes termelésnek csak a jelentett erőművek szerepelnek az ENTSO-E-n: a háztartási méretű kiserőművek és a kisebb parkok hiányoznak, ezért a Nap, % a valóságosnál kisebb. *2019–2021-ben a jelentés még különösen hiányos volt (a hazai napelemes kapacitás ekkor már több mint egy gigawatt volt), ezért ezeknél az éveknél a részarány nem összehasonlítható a későbbiekkel, és a növekedés egy része a jelentés bővüléséből ered, nem csak a telepített kapacitásból.</p>';
 }
 
 // ---------------------------------------------------------------- lábjegyzet

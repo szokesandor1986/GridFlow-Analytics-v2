@@ -36,6 +36,36 @@ ZONES = {
     "DE_LU": {"name": "Németország–Luxemburg", "country": "DE", "note": "közös ajánlati zóna, nem azonos Németországgal"},
     "CZ": {"name": "Csehország", "country": "CZ"},
 }
+ZONES_BASE = tuple(ZONES)            # az eredeti tíz zóna: ezekre készül minden kategória (fogyasztás, ár, termelés, ...)
+
+# A forgó tömeg (rendszer-tehetetlenség) becsléséhez a teljes kontinentális-európai (CE) szinkronzóna és az északi szinkronzóna
+# (ellenőrzés) tagjai. Itt csak a név; a tagság időbeli kezdete és a törzszóna-jelölés az inertia.py-ban van.
+_MORE = {
+    "BE": ("Belgium", "BE"), "BG": ("Bulgária", "BG"), "FR": ("Franciaország", "FR"), "GR": ("Görögország", "GR"), "IT": ("Olaszország", "IT"),
+    "NL": ("Hollandia", "NL"), "PL": ("Lengyelország", "PL"), "PT": ("Portugália", "PT"), "ES": ("Spanyolország", "ES"), "CH": ("Svájc", "CH"),
+    "DK_1": ("Dánia – DK1 (nyugat)", "DK"), "AL": ("Albánia", "AL"), "BA": ("Bosznia-Hercegovina", "BA"), "ME": ("Montenegró", "ME"),
+    "MK": ("Észak-Macedónia", "MK"), "XK": ("Koszovó", "XK"), "MD": ("Moldova", "MD"), "EE": ("Észtország", "EE"), "LV": ("Lettország", "LV"),
+    "LT": ("Litvánia", "LT"),
+    "FI": ("Finnország", "FI"), "SE_1": ("Svédország – SE1 (észak)", "SE"), "SE_2": ("Svédország – SE2", "SE"), "SE_3": ("Svédország – SE3", "SE"),
+    "SE_4": ("Svédország – SE4 (dél)", "SE"), "NO_1": ("Norvégia – NO1 (délkelet)", "NO"), "NO_2": ("Norvégia – NO2 (délnyugat)", "NO"),
+    "NO_3": ("Norvégia – NO3 (közép)", "NO"), "NO_4": ("Norvégia – NO4 (észak)", "NO"), "NO_5": ("Norvégia – NO5 (nyugat)", "NO"),
+    "DK_2": ("Dánia – DK2 (kelet)", "DK"),
+}
+for _z, (_n, _c) in _MORE.items():
+    ZONES[_z] = {"name": _n, "country": _c, "note": "csak a forgó tömeg becsléséhez gyűjtött zóna"}
+# Összevont területek: nem tölthetők le, a tagzónák becsült értékeinek összegei (az aggregate.py készíti)
+ZONES["CE"] = {"name": "Kontinentális-európai szinkronzóna (becsült összeg)", "country": "CE", "area": True,
+               "note": "a tagzónák becsült értékeinek összege, nem mért érték"}
+ZONES["NORD"] = {"name": "Északi szinkronzóna (becsült összeg)", "country": "NORD", "area": True,
+                 "note": "a tagzónák becsült értékeinek összege; a Fingrid saját becslésével vethető össze"}
+AREA_ZONES = tuple(z for z in ZONES if ZONES[z].get("area"))
+COLLECT_ZONES = tuple(z for z in ZONES if not ZONES[z].get("area"))
+INERTIA_ONLY = tuple(z for z in COLLECT_ZONES if z not in ZONES_BASE)      # ezekre csak a forgó tömeg adata készül
+CE_CODES = ("HU", "AT", "SK", "RO", "RS", "HR", "SI", "UA", "DE_LU", "CZ", "BE", "BG", "FR", "GR", "IT", "NL", "PL", "PT", "ES", "CH", "DK_1",
+            "AL", "BA", "ME", "MK", "XK", "MD", "EE", "LV", "LT")
+NORD_CODES = ("FI", "SE_1", "SE_2", "SE_3", "SE_4", "NO_1", "NO_2", "NO_3", "NO_4", "NO_5", "DK_2")
+INERTIA_ZONES = list(CE_CODES) + list(NORD_CODES) + ["CE", "NORD"]
+
 BORDERS = ("AT", "SK", "UA", "RO", "RS", "HR", "SI")        # a magyar határok (a fizikai áramlás kategóriához)
 
 GEN_LABELS = {"nuclear": "Atomerőmű", "gas": "Földgáz", "coal": "Szén", "solar": "Napenergia", "wind": "Szél",
@@ -62,13 +92,28 @@ CATS = {
     "ramp": {"label": "Napi rámpa-mutatók (maradék terhelés)", "unit": "MW", "agg": "daily_metric", "src": "saját számítás", "kind": "calculated",
              "series": {"res_mid_min": "Déli (9–16 h) minimum", "ramp_eve": "Legnagyobb esti (15–21 h) óránkénti emelkedés"}, "tiers": ["d", "w", "m", "y"]},
 }
+INERTIA_CLASSES = {"nuclear": "Atomerőmű", "coal": "Szén", "gas": "Földgáz", "hydro": "Víz", "bio": "Biomassza és hulladék", "other": "Egyéb", "total": "Összesen"}
+CATS.update({
+    "inertia": {"label": "Becsült forgó tömeg (a szinkron termelők mozgási energiája)", "unit": "GWs", "agg": "mean", "prec": 2,
+                "src": "saját becslés: ENTSO-E 16.1.B&C termelés × az ENTSO-E „Inertia and RoCoF” jelentés tipikus H és terhelési tényező értékei",
+                "kind": "estimated", "series": INERTIA_CLASSES, "zones": INERTIA_ZONES},
+    "inv_gen": {"label": "Inverteres (nap + szél) és összes közölt termelés", "unit": "MW", "agg": "mean",
+                "src": "ENTSO-E 16.1.B&C, saját összegzés", "kind": "calculated",
+                "series": {"inv": "Inverteres termelés (nap + szél)", "gen": "Összes közölt termelés"}, "zones": INERTIA_ZONES},
+    "ce_zones": {"label": "A területi összegben szereplő zónák száma", "unit": "db", "agg": "mean", "src": "saját számítás", "kind": "calculated",
+                 "series": {"n_all": "Szereplő zónák", "n_core": "Szereplő törzszónák"}, "zones": list(AREA_ZONES)},
+    "inertia_ref": {"label": "Fingrid: az északi rendszer mozgási energiája (a rendszerüzemeltető becslése)", "unit": "GWs", "agg": "mean", "prec": 2,
+                    "src": "Fingrid Open Data, 260. adatkészlet (CC BY 4.0)", "kind": "estimated", "series": {"ref": "Fingrid becslés"}, "zones": ["NORD"]},
+})
 BASE_CATS = ("generation", "load", "load_forecast", "price_da", "flow_physical", "flow_scheduled")
 DERIVED_CATS = ("net_import", "residual", "co2", "ramp")
+INERTIA_CATS = ("inertia", "inv_gen")                     # a gyűjtéskor számolt kategóriák (a nyers, finom típusbontású termelésből)
+AREA_CATS = ("inertia", "inv_gen", "ce_zones")            # az összevont területek (CE, NORD) óránkénti partíciói
 ROLL_CATS = tuple(CATS)             # az összesítők a katalógus összes kategóriájára készülnek
 
 
 def cat_zones(cat):
-    return CATS[cat].get("zones") or list(ZONES)
+    return CATS[cat].get("zones") or list(ZONES_BASE)
 
 
 # ------------------------------------------------------------------ rács
@@ -207,7 +252,7 @@ def save_partition(root, zone, year, cat, df, step=3600, native15_from=None, rep
         if old.attrs.get("native15_from") and not native15_from:
             native15_from = old.attrs["native15_from"]
     meta = CATS[cat]
-    rf = rnd2 if meta["unit"] == "€/MWh" else rnd
+    rf = rnd2 if (meta["unit"] == "€/MWh" or meta.get("prec") == 2) else rnd
     obj = {"schema": SCHEMA, "zone": zone, "cat": cat, "year": year, "t0": int(grid[0].timestamp()), "step": step, "n": len(grid),
            "unit": meta["unit"], "agg": meta["agg"], "source": meta["src"], "quality": meta["kind"],
            "series": {c: [rf(v) for v in new[c].to_numpy()] for c in new.columns}}

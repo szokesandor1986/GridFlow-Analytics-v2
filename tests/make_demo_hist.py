@@ -1,5 +1,7 @@
 """A demo-hist/ mappa előállítása (kitalált adat, NEM valós mérés): a Historikus adatok és a publikációk előnézetéhez.
 Kicsi: 10 zóna napi/heti/havi/éves összesítője 2024–2026-ra, és csak a magyar 2026-os évnek van óránkénti és negyedórás partíciója.
+A forgó tömeg oldalhoz a 20 CE-törzszóna és az északi szinkronterület zónái is kapnak kitalált termelést (csak inertia/inv_gen kategória), a CE és NORD terület óránkénti 2026-os partíciója megmarad,
+és a NORD zónához kitalált „Fingrid” referencia tartozik (fake_fingrid_client.ref_value; NEM a valódi Fingrid-adat).
 A zónák méretükben és összetételükben eltérnek (kitalált arányok), Ukrajnáról csak a fogyasztás van meg, mint a valós ENTSO-E közlésben: így a hiányzó adat kezelése is látszik.
 Futtatás:  python -I tests/make_demo_hist.py"""
 import json
@@ -18,7 +20,11 @@ import backfill as bf  # noqa: E402
 import collector as col  # noqa: E402
 import hist_store as hs  # noqa: E402
 from entsoe.exceptions import NoMatchingDataError  # noqa: E402
+from fake_fine_client import PROFILE, FineClient  # noqa: E402
+from fake_fingrid_client import ref_value  # noqa: E402
 from fake_history_client import FakeHistoryClient  # noqa: E402
+import fingrid  # noqa: E402
+import inertia  # noqa: E402
 
 NOW = pd.Timestamp("2026-11-23 13:20", tz="UTC")
 OUT = ROOT / "demo-hist"
@@ -33,6 +39,10 @@ ZF = {"HU": (1.0, 1.0, 1.0, 1900, 1.0), "AT": (1.3, 1.2, 2.0, 0, 0.0), "SK": (0.
 class DemoClient(FakeHistoryClient):
     """A HU-modell zónánként átméretezve; Ukrajnáról csak fogyasztás van (nincs termelés és ár)."""
 
+    def __init__(self, now):
+        super().__init__(now)
+        self.fine = FineClient(now)
+
     def query_load(self, zone, start, end, **kw):
         return super().query_load("HU", start, end, **kw) * ZF[zone][0]
 
@@ -41,6 +51,10 @@ class DemoClient(FakeHistoryClient):
 
     def query_generation(self, zone, start, end, nett=False, **kw):
         if zone == "UA":
+            raise NoMatchingDataError
+        if not nett:                          # finom típusbontás (forgó tömeg): a FineClient zónaprofiljai
+            return self.fine.query_generation(zone, start, end, nett=False, **kw)
+        if zone not in ZF:                    # a csak forgó tömeghez gyűjtött zónáknak nincs csoportos termelése
             raise NoMatchingDataError
         ls, ss, ws, nuc, coal = ZF[zone]
         df = super().query_generation("HU", start, end, nett=nett, **kw) * ls
@@ -70,13 +84,17 @@ def main():
     shutil.rmtree(tmp, ignore_errors=True)
     client = col.GroupClient(DemoClient(NOW))
     ranges = [bf.year_range(y, NOW) for y in (2026, 2025, 2024)]
-    bf.collect(client, ZONES, ranges, NOW, str(tmp), workers=8, budget_s=600, q_years={2026})
+    zones = ZONES + [z for z in PROFILE if z not in ZONES]          # + a többi CE-törzszóna és az északi zónák (csak forgó tömeg)
+    bf.collect(client, zones, ranges, NOW, str(tmp), workers=8, budget_s=600, q_years={2026})
+    idx = pd.date_range(pd.Timestamp("2024-01-01", tz="UTC"), NOW.floor("h"), freq="15min")                     # kitalált „Fingrid” referencia (negyedórás -> órás)
+    ref = pd.Series(2.0 * ref_value(idx), index=idx)      # a kitalált NORD-becslés fölött marad (a valódi összevetés a Fingrid-kulcs után jön)
+    fingrid.store(str(tmp), fingrid.hourly(ref))
     ag.run(str(tmp), now=NOW)
     # a kis demóban csak a magyar 2026-os óránkénti és negyedórás partíció marad meg
     for tier in ("h", "q"):
         for z in os.listdir(tmp / tier):
             for y in os.listdir(tmp / tier / z):
-                if not (z == "HU" and y == "2026"):
+                if not (z in ("HU", *inertia.AREAS) and y == "2026"):
                     shutil.rmtree(tmp / tier / z / y)
             if not os.listdir(tmp / tier / z):
                 shutil.rmtree(tmp / tier / z)

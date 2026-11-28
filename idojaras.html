@@ -9,6 +9,9 @@
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfday.js"></script>
+<script src="assets/gfwx.js"></script>
+<script src="assets/gfwxchart.js"></script>
 <style>
 .card h3{font-size:14px;margin:18px 0 6px;color:var(--ink2);font-weight:650}
 .card .note{margin:10px 0 0;color:var(--muted);font-size:12.5px;max-width:90ch}
@@ -37,7 +40,7 @@ details.alt summary{cursor:pointer}
 </style>
 </head>
 <body data-section="adatok" data-page="idojaras.html">
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main>
   <div id="banners"></div>
   <header>
@@ -97,6 +100,14 @@ details.alt summary{cursor:pointer}
     <div class="tbl" id="placeTable"></div>
     <h3>Napi összesítés (Magyarország, helyi nap)</h3>
     <div class="tbl" id="dayTable"></div>
+  </section>
+
+  <section class="card" id="cRel" aria-labelledby="h-rel" data-src="ENTSO-E Transparency Platform – termelés (16.1.B&C) és fogyasztás (6.1.A); Open-Meteo.com (CC BY 4.0) – ERA5-alapú modell-újraelemzés">
+    <h2 id="h-rel">Időjárás és villamosenergia-rendszer: összefüggések</h2>
+    <p class="hint">Óránkénti és napi párok egy kiválasztott évre. A pontok a tényleges párok, a pont-szaggatott vonal a sávonkénti medián, a halvány sáv az első és harmadik kvartilis közötti tartomány. Sávot csak legalább 30 pontból számolunk; kevesebből a görbe megszakad.</p>
+    <div class="chips" id="relYears" role="group" aria-label="Év az összefüggésekhez"></div>
+    <div id="relBody"><p class="hint">Az összefüggések betöltése…</p></div>
+    <div class="corr" role="note"><div><b>Összefüggés, nem bizonyított ok</b>A mennyiségek együtt mozognak, de ebből nem következik, hogy az egyik okozza a másikat. A termelést a telepített kapacitás, a hálózati korlátozások és a piaci helyzet is alakítja, az időjárás mellett.</div></div>
   </section>
 
   <footer id="foot"></footer>
@@ -374,7 +385,70 @@ function foot(){
     '<p><b>Hogyan olvasd.</b> A múltbeli időszak az Open-Meteo modell-elemzése (nem helyszíni mérés), a jövőbeli az előrejelzés, ezért a két rész pontossága eltér. A magyar átlag hat település egyszerű átlaga, nem termeléssúlyozott: a napelemek és szélerőművek tényleges eloszlása más. A tényleges termelés (ENTSO-E) és az időjárás kapcsolatát a beépített kapacitás, a leállások és a korlátozások is alakítják.</p>' +
     '<p>Időjárási adatok: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. Az Open-Meteo ingyenes API-ja nem kereskedelmi célú felhasználásra szól. Nap- és szél-termelés: ENTSO-E Transparency Platform.</p>';
 }
-load();
+
+// ---------- Időjárás–energia összefüggések (assets/gfwx.js számol, assets/gfwxchart.js rajzol)
+const REL = {cache: {}, years: [], year: null, ctl: []};
+async function relFetch(url){ const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status + " " + url); return r.json(); }
+async function relPart(root, man, rel, fallback){ const h = man.files && man.files[rel]; try{ return await relFetch(root + rel + (h ? "?v=" + h : "")); }catch(e){ return fallback === undefined ? null : fallback; } }
+async function relInit(demo){
+  const body = $("relBody"), hr = demo ? "demo-hist/" : "hist/", wr = demo ? "demo-wx/" : "wx/";
+  let HM = null, WM = null;
+  try{ [HM, WM] = await Promise.all([relFetch(hr + "manifest.json"), relFetch(wr + "manifest.json")]); }
+  catch(e){
+    body.innerHTML = '<p class="nodata">Az összefüggések az ENTSO-E óránkénti történeti adattárból és az időjárási múlt-adattárból épülnek. Az időjárási múlt-adattár az első visszatöltés (Időjárási múlt-adattár visszatöltése) után jelenik meg; addig csak a fenti jelenlegi időjárási nézetek érhetők el.</p>';
+    return;
+  }
+  const hc = HM.zones && HM.zones.HU && HM.zones.HU.cats || {};
+  const hy = new Set([...(hc.generation && hc.generation.years || []), ...(hc.load && hc.load.years || [])]);
+  REL.man = {HM, WM, hr, wr};
+  REL.years = (WM.years || []).filter(y => hy.has(y)).sort();
+  if (!REL.years.length){ body.innerHTML = '<p class="nodata">Nincs olyan év, amelyre az ENTSO-E óránkénti adat és az időjárási múlt-adat egyaránt megvan.</p>'; return; }
+  REL.year = REL.years[REL.years.length - 1];
+  const box = $("relYears"); box.textContent = "";
+  REL.years.forEach(y => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = String(y); b.setAttribute("aria-pressed", String(y === REL.year));
+    b.addEventListener("click", () => { REL.year = y; [...box.children].forEach(x => x.setAttribute("aria-pressed", String(x.textContent === String(y)))); relDraw(); }); box.appendChild(b); });
+  await relDraw();
+}
+async function relYear(y){
+  if (REL.cache[y]) return REL.cache[y];
+  const {HM, WM, hr, wr} = REL.man;
+  const [gen, load, wx] = await Promise.all([relPart(hr, HM, "h/HU/" + y + "/generation.json"), relPart(hr, HM, "h/HU/" + y + "/load.json"), relPart(wr, WM, "h/" + y + ".json")]);
+  const days = [], src = wx || gen || load;
+  if (src) for (let i = 0; i < src.n; i++) days.push(fDay.format(new Date((src.t0 + i * src.step) * 1000)));
+  const out = {rel: GFWx.relations({gen, load}, wx, days), prelim: gen && gen.quality, partial: null};
+  REL.cache[y] = out; return out;
+}
+function relChips(){ return '<div class="gqrow">' + GFQ.chipHTML("measured", "ENTSO-E", "") + GFQ.chipHTML("estimated", "Open-Meteo (ERA5-alapú modell)", "") + GFQ.chipHTML("calculated", "sávmedián", "") + '</div>'; }
+async function relDraw(){
+  const body = $("relBody"), y = REL.year;
+  body.innerHTML = '<p class="hint">Számítás…</p>';
+  const R = await relYear(y), rel = R.rel;
+  body.textContent = "";
+  const add = (h, hint, note) => { const d = document.createElement("div"); d.className = "relfig"; d.innerHTML = "<h3>" + esc(h) + "</h3>" + relChips() + '<p class="hint">' + hint + '</p><div class="chart"></div>' + (note ? '<div class="note" role="note">' + note + "</div>" : ""); body.appendChild(d); return d.querySelector(".chart"); };
+  const none = (h, why) => { const d = document.createElement("div"); d.className = "relfig"; d.innerHTML = "<h3>" + esc(h) + '</h3><p class="nodata">' + esc(why) + "</p>"; body.appendChild(d); };
+  REL.ctl = [];
+  const grp = (id, label, color, pts, bins, dec, marker) => ({id, label, color, points: pts, bins, dec, marker});
+  if (rel.solar && rel.solar.nAll){
+    const c = add("Napsugárzás és a jelentett nap-termelés", esc(y) + ", órák, ahol a sugárzás nagyobb nullánál (" + nf0.format(rel.solar.nAll) + " óra).",
+      "<b>Mit nem mutat.</b> A háztartási méretű kiserőművek (HMKE) termelése a rendszerirányítói adatokban nem vagy csak részben látszik, ezért a görbe a jelentett termelést írja le, nem a teljes magyar napelem-parkot. A telepített kapacitás az év során nő, ez a sávok szórását is növeli.");
+    REL.ctl.push(GFWxChart.draw(c, {title: "Jelentett nap-termelés a globális sugárzás függvényében, " + y, summary: "Pontfelhő és sávmedián; a medián a sugárzással emelkedik.", xLabel: "Globális sugárzás", xUnit: "W/m²", yLabel: "Jelentett nap-termelés", yUnit: "MW", xDomain: [0, 1000],
+      groups: [grp("solar", "Napenergia (jelentett)", css("--s-solar"), rel.solar.points, rel.solar.bins, 0)], tableNote: "A sáv szélessége 50 W/m². A „kevés adat” sávban 30-nál kevesebb óra van."}));
+  } else none("Napsugárzás és a jelentett nap-termelés", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+  if (rel.wind && rel.wind.nAll){
+    const c = add("Szélsebesség és a jelentett szélerőművi termelés", esc(y) + ", összes óra (" + nf0.format(rel.wind.nAll) + " óra).",
+      "<b>Mit nem mutat.</b> Az országos szélsebesség a hat magyar hely (Budapest, Győr, Pécs, Szeged, Debrecen, Miskolc) 100 m-es átlaga, nem a szélerőművek tényleges helyéé: az erőmű-nyilvántartásban szélerőmű még nincs. A kapcsolat ezért lazább, mint a szélerőművek tényleges teljesítménygörbéje, és az ábra nem a gyártói görbe.");
+    REL.ctl.push(GFWxChart.draw(c, {title: "Jelentett szélerőművi termelés a 100 m-es szélsebesség függvényében, " + y, summary: "Pontfelhő és sávmedián; a medián nagyobb szélnél emelkedik.", xLabel: "Szélsebesség (100 m)", xUnit: "m/s", yLabel: "Jelentett szélerőművi termelés", yUnit: "MW", xDomain: [0, 16],
+      groups: [grp("wind", "Szél (jelentett)", css("--s-wind"), rel.wind.points, rel.wind.bins, 0)], tableNote: "A sáv szélessége 1 m/s."}));
+  } else none("Szélsebesség és a jelentett szélerőművi termelés", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+  if (rel.temp && rel.temp.nAll){
+    const c = add("Napi átlaghőmérséklet és a napi átlagos fogyasztás", esc(y) + ", napok, ahol legalább 20 órában mindkét érték megvan (" + nf0.format(rel.temp.nAll) + " nap).",
+      "<b>Mit nem mutat.</b> A hőmérséklet a hat hely egyszerű átlaga, nem népességgel súlyozott. A munkaszüneti napok nincsenek külön kezelve: a hétköznapra eső ünnepnap a hétvégi mintához áll közelebb.");
+    REL.ctl.push(GFWxChart.draw(c, {title: "Napi átlagos fogyasztás a napi átlaghőmérséklet függvényében, " + y, summary: "Hétköznapok és hétvégék külön; a fogyasztás hidegben és melegben is megnőhet.", xLabel: "Napi átlaghőmérséklet", xUnit: "°C", yLabel: "Napi átlagos fogyasztás", yUnit: "MW", xDomain: [-10, 32],
+      groups: [grp("wd", "Hétköznap", css("--ink"), rel.temp.workday.points, rel.temp.workday.bins, 0, "circle"), grp("we", "Hétvége", css("--muted"), rel.temp.weekend.points, rel.temp.weekend.bins, 0, "square")], tableNote: "A sáv szélessége 2 °C; hétköznapra legalább 8, hétvégére legalább 4 nap kell."}));
+  } else none("Napi átlaghőmérséklet és a napi átlagos fogyasztás", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+}
+load().then(() => relInit(new URLSearchParams(location.search).get("demo")).catch(e => { $("relBody").innerHTML = '<p class="nodata">Az összefüggések nem jeleníthetők meg: ' + esc(e.message) + '</p>'; }));
+document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw(); });
 </script>
 
 <script>

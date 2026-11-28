@@ -10,8 +10,8 @@ Minden sor egy commit-méretű részfeladat. A „Commit” oszlop a javasolt co
 | CI | Gyors push-mód, helyi gyorsteszt | `CI: gyors közzététel pushnál, gyorsteszt-szkript` | kész |
 | 2a | Elemzések: hat kategória, kategóriánként csoportosított kártyák | `Elemzések: hat kategória, csoportosított kártyák` | kész |
 | 2b | A `GF.q` (Végleges/Előzetes) összevonása a `.gq` jelölésekkel | `Minőség-jelölések egységesítése (GF.q → GFQ)` | kész |
-| 3 | Időjárás–energia modul | `Időjárás–energia: szél, napsugárzás, hőmérséklet a termeléssel` | |
-| 4a | Forgó tömeg (szinkron részarány, csak közelítésként) | `Forgó tömeg: szinkron részarány közelítés` | |
+| 3 | Időjárás–energia modul (múlt-adattár, három összefüggés-ábra, workflow) | `Időjárás–energia: múlt-adattár és három összefüggés-ábra` | kész |
+| 4a | Forgó tömeg (szinkron részarány, csak közelítésként) | `Forgó tömeg: szinkron részarány közelítés` | kész |
 | 4b | Stresszradar (ENTSO-E kiegyenlítő energia) | `Stresszradar: kiegyenlítő energia` | |
 | 5a | Négy víz: típusok, átfolyásos és tározós, e-flow | `Négy víz: típusok és ökológiai minimum vízhozam` | |
 | 5b | Négy víz: szivattyús tározó körfolyamat-hatásfoka | `Négy víz: szivattyús tározó hatásfok` | |

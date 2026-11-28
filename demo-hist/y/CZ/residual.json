@@ -1,0 +1,1 @@
+{"schema":1,"zone":"CZ","cat":"residual","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"residual":{"avg":[8600.8,8628.1,8523.8],"min":[4982,4708,4319],"max":[12624,12717,12799],"n":[8784,8760,7839]}}}

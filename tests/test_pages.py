@@ -37,14 +37,14 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "eromuvek"]
+PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "foldgaz", "eromuvek"]
 SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
-DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
+DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
 SUBMENU = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]      # az aktuális rendszerkép nézetei
-NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok",
+NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Forgó tömeg",
           "Földgáz és tárolók", "Nemzetközi összehasonlítás", "Módszertan és adatforrások", "Rólunk"]
 VIEW = [("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})]
 FAIL = []
@@ -153,7 +153,7 @@ def test_all_pages(browser, base):
                             check(not crumb and not sel and not views, "%s: a belépőoldalon nincs morzsasor, modulváltó és nézetválasztó (csempék vannak)" % name)
                         else:
                             check(crumb == ["adatok.html"] and crumbcur != "", "%s: morzsasor: Adatok › %s" % (name, crumbcur))
-                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó hét modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
+                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó nyolc modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
                             if own in SUBMENU:
                                 check(views == SUBMENU and viewcur == [own], "%s: a nézetválasztó négy nézet, a jelenlegi jelölt %s" % (name, viewcur))
                             else:
@@ -223,9 +223,134 @@ def test_idojaras(browser, base):
     tip = pg.evaluate("document.querySelector('#tempChart .tip').innerText")
     check("°C" in tip, "Időjárás: billentyűzettel bejárható az ábra, a tooltip mértékegységet ír")
     check(pg.evaluate("document.querySelectorAll('#placeTable tbody tr').length") >= 10, "Időjárás: a helyek táblázata kitöltött")
+    # ---- összefüggés-ábrák (Időjárás–energia)
+    pg.wait_for_selector("#relBody .relfig .chart svg", timeout=8000)
+    check(pg.evaluate("document.querySelectorAll('#relBody .relfig').length") == 3, "Összefüggések: három ábra (nap, szél, hőmérséklet)")
+    check(pg.evaluate("document.querySelectorAll('#relBody .relfig .chart svg[role=img]').length") == 3, "Összefüggések: mindhárom ábra kirajzolódik, képernyőolvasónak szóló leírással")
+    check(pg.evaluate("[...document.querySelectorAll('#relBody .relfig')].every(f => f.querySelector('.gq-measured') && f.querySelector('.gq-estimated') && f.querySelector('.gq-calculated'))"),
+          "Összefüggések: minden ábra mellett MÉRT (ENTSO-E), BECSÜLT (időjárás) és SZÁMÍTOTT (sávmedián) címke van")
+    check(pg.evaluate("document.querySelector('#cRel .corr').innerText").startswith("Összefüggés, nem bizonyított ok"), "Összefüggések: kötelező „összefüggés, nem bizonyított ok” jelölés")
+    check(pg.evaluate("document.querySelectorAll('#relBody .note').length") == 3, "Összefüggések: minden ábránál ott a „Mit nem mutat” megjegyzés")
+    check("HMKE" in pg.evaluate("document.querySelector('#relBody .note').innerText"), "Összefüggések: a nap-ábránál a HMKE-megjegyzés")
+    check(pg.evaluate("document.querySelectorAll('#relYears button').length") >= 1, "Összefüggések: évválasztó")
+    pg.focus("#relBody .relfig .chart svg")
+    pg.keyboard.press("ArrowRight"); pg.keyboard.press("ArrowRight"); pg.keyboard.press("End")
+    tip = pg.evaluate("document.querySelector('#relBody .relfig .tip').innerText")
+    check("W/m²" in tip and ("medián" in tip or "nincs adat" in tip or "kevés adat" in tip), "Összefüggések: billentyűzettel bejárható, a tooltip mértékegységet és állapotot ír (%s)" % tip.replace("\n", " ")[:60])
+    pg.keyboard.press("Escape")
+    check(pg.evaluate("document.querySelector('#relBody .relfig .tip').hidden"), "Összefüggések: az Escape elrejti a tooltipet")
+    pg.evaluate("document.querySelector('#relBody details.tview').open = true")
+    check(pg.evaluate("document.querySelectorAll('#relBody details.tview[open] tbody tr').length") >= 10 and pg.evaluate("document.querySelectorAll('#relBody details.tview[open] thead th[scope=col]').length") >= 3,
+          "Összefüggések: a táblázatnézet kitöltött")
+    check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.getElementById('cRel').innerText")), "Összefüggések: nincs NaN/undefined a szövegben")
     foot = pg.evaluate("document.getElementById('foot').innerText")
     check("Open-Meteo" in foot and "CC BY 4.0" in foot, "Időjárás: a forrásmegjelölés (Open-Meteo, CC BY 4.0) a lábléc része")
     check(not errs, "Időjárás: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+
+def test_forgotomeg(browser, base):
+    """Forgó tömeg: a megjelenített érték egyezik a demo adattár partíciójával, az érzékenységi sáv és a RoCoF a képletből jön, a terület- és ablakváltás, a CSV, a hiány-kezelés."""
+    import math
+    def part(zone, cat, year=2026):
+        return json.load(open(os.path.join(ROOT, "demo-hist", "h", zone, str(year), cat + ".json"), encoding="utf-8"))
+    p = part("CE", "inertia")
+    tot = p["series"]["total"]
+    li = max(i for i, v in enumerate(tot) if v is not None)
+    e = tot[li]
+    errs = []
+    pg = open_page(browser, base, "forgotomeg", {"width": 1280, "height": 900}, "light", errs, wait=1500)
+    pg.wait_for_selector("#chE svg", timeout=10000)
+    pg.wait_for_selector("#zoneBody .zr", timeout=10000)
+    check(pg.evaluate("document.querySelector('#banners .banner.demo') !== null"), "Forgó tömeg: a demo adat jelölt")
+    tiles = pg.evaluate("[...document.querySelectorAll('#cNow .tile .n')].map(n => n.textContent.replace(/\\s+/g, ' ').trim())")
+    check(tiles[0].startswith("%d" % round(e)) and "GWs" in tiles[0], "Forgó tömeg: a legutóbbi érvényes érték egyezik az adattárral (%s, várt %.1f)" % (tiles[0], e))
+    r = 3.0 * 50 / (2 * e)
+    check(tiles[1].replace(",", ".").startswith("%.3f" % r), "Forgó tömeg: a kezdeti RoCoF = ΔP·f0/(2E) (%s, várt %.3f)" % (tiles[1], r))
+    sub = pg.evaluate("document.querySelector('#cNow .tile .s').textContent")
+    lo, hi = e * 0.9 / 1.1, e * 1.1 / 0.9
+    check(("%d" % round(lo)) in sub and ("%d" % round(hi)) in sub, "Forgó tömeg: az alapértelmezett ±10 %% sáv a képletből jön (%s)" % sub)
+    check(pg.evaluate("document.querySelectorAll('#cNow .gq-estimated').length") >= 1 and pg.evaluate("document.querySelectorAll('#cE .gq-estimated, #cE .corr').length") >= 0, "Forgó tömeg: a megjelenített érték BECSÜLT címkét kap")
+    check("nem konfidencia-intervallum" in pg.evaluate("document.getElementById('cE').innerText"), "Forgó tömeg: a sáv paraméteres forgatókönyvként van jelölve")
+    # érzékenység
+    pg.evaluate("const s = document.getElementById('sens'); s.value = 20; s.dispatchEvent(new Event('input', {bubbles: true})); s.dispatchEvent(new Event('change', {bubbles: true}))")
+    pg.wait_for_timeout(500)
+    sub = pg.evaluate("document.querySelector('#cNow .tile .s').textContent")
+    check(("%d" % round(e * 0.8 / 1.2)) in sub and ("%d" % round(e * 1.2 / 0.8)) in sub and "±20" in pg.evaluate("document.getElementById('sensOut').textContent"), "Forgó tömeg: az érzékenység állításra a sáv újraszámolódik (%s)" % sub)
+    check("sens=20" in pg.url, "Forgó tömeg: az állapot a hivatkozásban van")
+    pg.evaluate("const s = document.getElementById('sens'); s.value = 99; s.dispatchEvent(new Event('input', {bubbles: true}))")
+    check(pg.evaluate("document.getElementById('sens').max") == "30", "Forgó tömeg: a csúszka legfeljebb 30 %")
+    # példa-kiesés
+    pg.click("#dpChips button:has-text('1500')")
+    pg.wait_for_timeout(300)
+    t1 = pg.evaluate("document.querySelectorAll('#cNow .tile .n')[1].textContent").replace(",", ".")
+    check(t1.startswith("%.3f" % (1.5 * 50 / (2 * e))), "Forgó tömeg: a kiesés mérete átváltva újraszámol (%s)" % t1)
+    # ábrák
+    for cid in ("chE", "chMix", "chRoc", "chInv", "chLong", "chHeat", "chRef"):
+        check(pg.evaluate("document.querySelectorAll('#%s svg').length" % cid) >= 1, "Forgó tömeg: %s kirajzolódik" % cid)
+    check(pg.evaluate("document.querySelectorAll('#chE svg path[style*=\"fill-opacity\"]').length") >= 1, "Forgó tömeg: a sáv látszik a becslés körül")
+    check(pg.evaluate("document.querySelectorAll('#chMix svg pattern').length") >= 3, "Forgó tömeg: az osztályok „becsült” mintát kapnak")
+    pg.focus("#chE"); pg.keyboard.press("End")
+    tip = pg.evaluate("document.querySelector('#chE .tip').innerText")
+    check("GWs" in tip, "Forgó tömeg: billentyűzettel bejárható, a tooltip mértékegységet ír (%s)" % tip.replace("\n", " ")[:50])
+    check(pg.evaluate("document.querySelectorAll('#zoneBody .zr').length") == 20 or pg.evaluate("document.querySelectorAll('#zoneBody .zr').length") >= 9, "Forgó tömeg: a zónák hozzájárulása kitöltött (%d sor)" % pg.evaluate("document.querySelectorAll('#zoneBody .zr').length"))
+    check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.querySelector('main').innerText")), "Forgó tömeg: nincs NaN/undefined a szövegben")
+    # ablakváltás: 24 óra -> 24 pont
+    pg.click("#winChips button:has-text('24 óra')")
+    pg.wait_for_timeout(800)
+    check("win=24h" in pg.url and pg.evaluate("document.querySelector('#winChips button[aria-pressed=true]').textContent") == "24 óra", "Forgó tömeg: az időablak átvált")
+    # CSV
+    with pg.expect_download() as dl:
+        pg.click("#csv")
+    txt = open(dl.value.path(), encoding="utf-8-sig").read().splitlines()
+    check(len(txt) == 25 and txt[0].startswith("idő (UTC);"), "Forgó tömeg: a CSV a 24 órát tartalmazza, pontosvesszős fejléccel (%d sor)" % len(txt))
+    # NORD és a referencia
+    pg.click("#areaChips button:has-text('NORD')")
+    pg.wait_for_timeout(2500)
+    pn = part("NORD", "inertia")
+    tn = pn["series"]["total"]; en = tn[max(i for i, v in enumerate(tn) if v is not None)]
+    check(pg.evaluate("document.querySelectorAll('#cNow .tile .n')[0].textContent").startswith("%d" % round(en)), "Forgó tömeg: az északi terület értéke egyezik az adattárral (%.1f)" % en)
+    ref = pg.evaluate("document.getElementById('refBody').innerText")
+    check("DEMO" in ref and "Fingrid" in ref and "közös óra" in ref, "Forgó tömeg: a Fingrid-összevetés látszik, a demo referencia jelölt")
+    check("kvartilis" in ref, "Forgó tömeg: az összevetés medián és kvartilis arányt ad")
+    foot = pg.evaluate("document.querySelector('footer.site').innerText")
+    check("ENTSO-E" in foot and "Módszertan" in foot, "Forgó tömeg: forrás és módszertan-hivatkozás a láblécben")
+    check(not errs, "Forgó tömeg: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+    # mobil: nincs túlcsordulás, a vezérlők elférnek
+    errs = []
+    pg = open_page(browser, base, "forgotomeg", {"width": 390, "height": 800}, "dark", errs, wait=2500)
+    check(overflow(pg) <= 0 and not errs, "Forgó tömeg / mobil: nincs túlcsordulás és JS-hiba %s" % errs[:2])
+    pg.close()
+
+
+def test_forgotomeg_nincs_adat(browser, base):
+    """Hist nélkül (nincs hist/ és nincs demo): érthető üzenet, JS-hiba nélkül; nem nulla és nem kitalált érték."""
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.goto(base + "/forgotomeg.html")
+    pg.wait_for_timeout(2500)
+    txt = pg.evaluate("document.getElementById('cNow').innerText")
+    check("még nem érhető el" in txt, "Forgó tömeg: adat nélkül érthető üzenet (%s)" % txt[:50])
+    check(pg.evaluate("document.querySelectorAll('#chE svg').length") == 0, "Forgó tömeg: adat nélkül nincs kitalált ábra")
+    check(pg.evaluate("document.getElementById('cHow').style.display") != "none", "Forgó tömeg: a módszertani rész adat nélkül is olvasható")
+    check(not errs, "Forgó tömeg: adat nélkül sincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+
+def test_idojaras_nincs_wx(browser, base):
+    """Ha az időjárási múlt-adattár még nincs meg, az összefüggés-szekció érthető üzenetet ad, az oldal többi része működik."""
+    errs = []
+    pg = browser.new_page(viewport={"width": 1000, "height": 800})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-wx/**", lambda r: r.abort())
+    pg.goto(base + "/idojaras.html?demo=1")
+    pg.wait_for_timeout(2500)
+    msg = pg.evaluate("document.getElementById('relBody').innerText")
+    check("visszatöltés" in msg and "nem" not in msg.split()[0:1], "Összefüggések: hiányzó időjárási adattárnál érthető üzenet (%s)" % msg[:50])
+    check(pg.evaluate("document.querySelectorAll('#placeTable tbody tr').length") >= 10, "Összefüggések: a hiányzó múlt-adat az oldal többi részét nem rontja el")
+    check(not errs, "Összefüggések: nincs kezeletlen JS-hiba %s" % errs[:2])
     pg.close()
 
 
@@ -759,7 +884,7 @@ def test_nemzetkozi(browser, base):
 
 
 def test_static_pages(browser, base):
-    for name, anchors in (("modszertan", ["alapelvek", "forrasok", "minoseg", "idokezeles", "kepletek", "publikaciok", "nemzetkozi", "eromuvek", "korlatok", "frissites"]),
+    for name, anchors in (("modszertan", ["alapelvek", "forrasok", "minoseg", "idokezeles", "kepletek", "publikaciok", "nemzetkozi", "eromuvek", "idojaras-energia", "forgo-tomeg", "korlatok", "frissites"]),
                           ("rolunk", ["celok", "kinalat", "fuggetlenseg", "adatvedelem", "kapcsolat", "hivatkozas"])):
         for label, vp in VIEW:
             errs = []
@@ -776,7 +901,7 @@ def test_static_pages(browser, base):
             if name == "modszertan":
                 check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
-                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 10, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
+                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 12, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
@@ -1081,7 +1206,7 @@ def test_adatok(browser, base):
         tag = "adatok / %s" % label
         check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
         check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
-        check(pg.evaluate("document.querySelectorAll('.tile').length") == 7, "%s: hét csempe" % tag)
+        check(pg.evaluate("document.querySelectorAll('.tile').length") == 8, "%s: nyolc csempe" % tag)
         check(pg.query_selector(".loading") is None, "%s: nincs betöltésjelző (statikus oldal)" % tag)
         hs = pg.evaluate("[...document.querySelectorAll('.tile h2 a')].map(a=>a.getAttribute('href'))")
         check(hs == DATAMENU, "%s: a csempék sorrendje a modulsorrend" % tag)
@@ -1123,8 +1248,8 @@ def test_adatok(browser, base):
     ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})
     pg = ctx.new_page()
     pg.goto("%s/adatok.html" % base)
-    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 7 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
-          "JavaScript nélkül: a hét modul és a négy nézet linkje megvan")
+    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 8 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
+          "JavaScript nélkül: a nyolc modul és a négy nézet linkje megvan")
     ctx.close()
 
 
@@ -1134,7 +1259,7 @@ def main():
         try:
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_publication_pages, test_rendszerkep, test_nemzetkozi,
-                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_missing_data,
+                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_missing_data,
                        test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)

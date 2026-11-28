@@ -1,0 +1,1 @@
+{"schema":1,"zone":"AT","cat":"residual","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"residual":{"avg":[6231.8,6241.3,6143.1],"min":[2642,2668,2119],"max":[9582,9661,9734],"n":[8784,8760,7839]}}}

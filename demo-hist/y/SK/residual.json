@@ -1,0 +1,1 @@
+{"schema":1,"zone":"SK","cat":"residual","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"residual":{"avg":[2999.8,3002.4,2955],"min":[1384,1191,979],"max":[4455,4487,4516],"n":[8784,8760,7839]}}}

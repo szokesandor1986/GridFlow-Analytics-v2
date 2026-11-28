@@ -2,7 +2,7 @@
 
 Jóváhagyott kiindulás: a v2 repó továbbfejlesztése, két ág párhuzamosan (új oldalszerkezet + visszatöltő). A meglévő, működő V1 diagramok és a V2 térkép megmaradnak; az új szerkezet köréjük épül.
 
-## 1. Szerkezet (három főmenüpont, az Adatok alatt hét modul)
+## 1. Szerkezet (három főmenüpont, az Adatok alatt nyolc modul)
 
 > **Változás (V2 átalakítás, 1. szakasz).** A korábbi hét menüpontot három főmenüpont váltotta: **Főoldal – Elemzések – Adatok**. Az **Adatok** a belépőoldalra (`adatok.html`) visz: hét nagy csempe a modulokra (a Rendszerkép csempéjén a négy nézet közvetlen linkjei is). A modulokon a két menüsor helyett **morzsasor** (`nav.crumb`: Adatok › modul) és **modulváltó** (`select`) van; a Rendszerkép négy nézetét a `nav.views` szegmentált választó adja (az oldal fejlécében, nem külön menüsor). A négy nézet külön fájl marad (az URL-ek és a tartalom változatlan); a valódi egyesítés külön szeletben, később. A Rólunk oldal a láblécben van. A menüt egyetlen helyen, a `gf.js` MENU/DATA/SUB tömbjei határozzák meg; a JavaScript nélküli tartalék menü (noscript) mind a tíz hivatkozást adja.
 
@@ -10,7 +10,7 @@ Jóváhagyott kiindulás: a v2 repó továbbfejlesztése, két ág párhuzamosan
 |---|---|---|
 | Főoldal | `index.html` | főcím és alcím, kiemelt elemzés, legfrissebb publikációk, a rendszer jelenlegi képe (élő számok), történeti trendek (havi adatból), kiemelt témák, módszertan és források |
 | Elemzések | `elemzesek.html`, `elemzesek/<téma>.html` | a tíz téma publikációi rögzített szerkezetben; témaszűrő |
-| Adatok (belépő) | `adatok.html` | hét csempe a modulokra, statikus HTML (JavaScript nélkül is működik); a csempe egész felülete kattintható |
+| Adatok (belépő) | `adatok.html` | nyolc csempe a modulokra, statikus HTML (JavaScript nélkül is működik); a csempe egész felülete kattintható |
 | Adatok → Aktuális rendszerkép | `rendszerkep.html` + nézetei | A–G szekciók élő összefoglalóval; nézetei (`nav.views`): Áttekintés, `hatarok.html`, `muszaki.html`, `europa.html` |
 | Adatok → Historikus adatok | `historikus.html` | ország, kategória, időszak, felbontás, összehasonlítás; letölthető adat |
 | Adatok → Erőművek és termelőegységek | `eromuvek.html` | magyar erőművi térkép: jel = erőmű, szűrők, nagyítás, oldalpanel; tényleges termelés csak ellenőrzött ENTSO-E egységadatból |
@@ -56,7 +56,7 @@ A régi „Határok" oldal (`index.html`) tartalma `hatarok.html` néven él tov
 
 ## 3. Közös komponensek
 
-1. **Fejléc és navigáció** (`GF.shell`): márkanév, jelmondat, három főmenüpont, téma-váltó; az aktuális menüpont `aria-current`. Az Adatok részen második sor a hét modullal, az aktuális rendszerkép nézetein harmadik sor: Áttekintés · Határok és árak · Rendszerállapot · Európai piac. Mobilon a két sor vízszintesen görgethető.
+1. **Fejléc és navigáció** (`GF.shell`): márkanév, jelmondat, három főmenüpont, téma-váltó; az aktuális menüpont `aria-current`. Az Adatok részen második sor a nyolc modullal, az aktuális rendszerkép nézetein harmadik sor: Áttekintés · Határok és árak · Rendszerállapot · Európai piac. Mobilon a két sor vízszintesen görgethető.
 2. **Adatminőségi címke** (`GF.q`): Végleges · Előzetes · Becsült · Számított · Hiányzó. Jel + szöveg, soha nem csak szín. Meghatározása a Módszertanban; a címke a Módszertan megfelelő pontjára mutat.
 3. **Forrássor** minden kártyán (`data-src`), és a hist adatnál a minőségi címke + utolsó adat időpontja.
 4. **Adatállapot** (valós / demo / elavult / hiányos): ugyanaz, mint a v2-ben.
@@ -101,3 +101,13 @@ Egyetlen jelölési nyelv van: `.gq` (mért, számított, becsült, előrejelzet
 - Az elemzések számított értékek: „SZÁMÍTOTT · előzetes / végleges” (az alapadat állapotát öröklik).
 - Kulcsok: `GF.q("final"|"prelim"|"calc"|"est"|"miss"|"measured"|"forecast")`, `GF.qrev(osztály, "final"|"prelim")`.
 - A Módszertan „Adatminőségi címkék” fejezete az öt osztályt és a két revíziós állapotot magyarázza. A régi `.q` stílusszabályok megszűntek; az erőművek üzemanyag-címkéje külön `.tagfuel`.
+
+## Időjárás–energia összefüggések (3. részfeladat)
+
+Az Időjárás oldal „Összefüggések” szekciója három ábra: sugárzás ↔ jelentett nap-termelés, 100 m-es szél ↔ jelentett szélerőművi termelés, napi átlaghőmérséklet ↔ napi fogyasztás (hétköznap és hétvége külön). Pontfelhő és sávmedián (SZÁMÍTOTT: pont-szaggatott vonal, kvartilis-sáv), évválasztó, tooltip, billentyűzet, táblázatnézet. Az ENTSO-E oldal MÉRT, az időjárás BECSÜLT (modell-újraelemzés, nem mérés). Kötelező kísérők: „összefüggés, nem bizonyított ok” és ábránként a „Mit nem mutat” megjegyzés (HMKE, a szélerőművek helyének hiánya, a súlyozatlan hőmérséklet, a munkaszüneti napok). Sáv csak legalább 30 pontból; kevesebből a görbe megszakad.
+
+## Forgó tömeg (4a)
+
+- **Oldal:** `forgotomeg.html` (Adatok › Forgó tömeg). Fent ragadós vezérlősáv: terület (CE / NORD), óránkénti időablak (24 óra, 7 nap, 30 nap), példa-kiesés, érzékenységi csúszka (0–30 %). Alatta: legutóbbi érvényes óra (csempék), becsült forgó tömeg sávval, osztályonkénti halmozás, kezdeti RoCoF, inverteres részarány szórása, hosszabb táv, napszak–hónap hőtérkép, zónák hozzájárulása, ellenőrzés a Fingrid becslésével, módszer és korlátok.
+- **Hitelesség:** minden szám BECSÜLT címkét kap; a vonal pontozott (becsült vonalstílus), a területek „becsült” mintával (GFQ). A sáv felirata „paraméteres forgatókönyv, nem konfidencia-intervallum”. A hiányzó óra megszakítja a vonalat és a területet (nem nulla). A tengely nullától indul. A RoCoF „csillapítatlan, kezdeti” érték; az ENTSO-E jelentés küszöbei jelentés-megállapításként szerepelnek, nem saját határértékként. A szórásnál „összefüggés, nem bizonyított ok” jelölés és a beépített kapcsolat megjegyzése.
+- **Diagramkönyvtár:** `GFChart.line` új `ranges` opciója (sorozat körüli sáv, hiánynál megszakad, a tooltip kiírja a határokat), `GFChart.stack` új `quality` opciója (GFQ-minta) és a hiányzó óra megszakítja a területet.

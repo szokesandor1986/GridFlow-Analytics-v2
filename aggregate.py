@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 import hist_store as hs
+import inertia
 from hist_store import BUD, CATS, MIN_COV, ZONES, rnd, rnd1, rnd2
 
 try:
@@ -176,13 +177,13 @@ def _pack(full, tier, unit, avg, mn, mx, n, neg=None, rf=rnd):
     return out, [int(s) for s in spans]
 
 
-def rollup(df, tier, unit="h", price=False):
-    """df: óránkénti (vagy napi, unit="d") DataFrame UTC indexszel -> {"keys", "h", "series"}."""
+def rollup(df, tier, unit="h", price=False, fine=False):
+    """df: óránkénti (vagy napi, unit="d") DataFrame UTC indexszel -> {"keys", "h", "series"}. fine: két tizedes (kis értékű, összegzendő mennyiség)."""
     keys = keys_for(df.index, tier)
     full = all_keys(list(keys), tier)
     g = df.groupby(keys)
     mean, mn, mx, cnt = g.mean(), g.min(), g.max(), g.count()
-    rf = rnd2 if price else rnd
+    rf = rnd2 if (price or fine) else rnd
     series, hh = {}, None
     for c in df.columns:
         neg = (df[c] < 0).groupby(keys).sum().reindex(full).fillna(0) if price else None
@@ -249,7 +250,7 @@ def aggregate_zone(root, zone, now, derive_years=None):
         years = hs.partition_years(root, zone, cat)
         gen = hs.load_all(root, zone, "generation") if cat == "co2" else None
         for t in hs.TIERS:
-            r = rollup_co2(gen, t) if cat == "co2" else rollup(df, t, price=(cat == "price_da"))
+            r = rollup_co2(gen, t) if cat == "co2" else rollup(df, t, price=(cat == "price_da"), fine=(meta.get("prec") == 2))
             _write_tier(root, zone, cat, t, meta, r, _last_epoch(df))
         ix = df.dropna(how="all").index
         cats[cat] = {"years": years, "series": list(df.columns), "cov": {str(y): coverage(df, y, now) for y in years},
@@ -298,8 +299,9 @@ def build_manifest(root, zones_info, now):
     return hs.write_if_changed(os.path.join(root, "manifest.json"), obj)
 
 
-def run(root, zones=None, now=None, derive_years=None):
+def run(root, zones=None, now=None, derive_years=None, areas=None):
     now = now or pd.Timestamp.now(tz="UTC")
+    inertia.derive_areas(root, derive_years, areas)           # a CE és a NORD összevont terület óránkénti partíciói a tagzónákból
     zs = [z for z in (zones or ZONES) if z in ZONES]
     present = [z for z in zs if os.path.isdir(os.path.join(root, "h", z))]
     info = {z: aggregate_zone(root, z, now, derive_years) for z in present}

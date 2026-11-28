@@ -1,0 +1,1 @@
+{"schema":1,"zone":"RS","cat":"load_forecast","tier":"y","unit":"MW","agg":"mean","quality":"published","per":"h","last":1795438800,"keys":["2024","2025","2026"],"h":[8784,8760,8760],"series":{"load_forecast":{"avg":[4725.5,4759.6,4733.1],"min":[3220,3244,3270],"max":[6826,6879,6931],"n":[8784,8760,7839]}}}

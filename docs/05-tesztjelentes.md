@@ -6,9 +6,12 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 
 | Teszt | Mit fed le | Eredmény |
 |---|---|---|
-| `tests/test_site.py` | mind a 14 oldal szerkezete: cím, nyelv, menü, belső hivatkozások és horgonyok, noscript tartalék, kiegyensúlyozott HTML, nincs külső szkript vagy stíluslap, szóhasználat (nincs „áram” az energia értelmében) | 250 ellenőrzés, hibátlan |
+| `tests/test_site.py` | mind a 15 oldal szerkezete: cím, nyelv, menü, belső hivatkozások és horgonyok, noscript tartalék, kiegyensúlyozott HTML, nincs külső szkript vagy stíluslap, szóhasználat (nincs „áram” az energia értelmében) | 313 ellenőrzés, hibátlan |
 | `tests/test_publish.py` | az elemzés-generátor: tízrészes szerkezet mind a 10 témánál, a közölt számok újraszámolása a `history.json`-ból, hiányzó adat, determinizmus (két futás azonos bájtokat ad), noscript táblázatok | 140 ellenőrzés, hibátlan |
 | `tests/test_gfhist.js` | a Historikus adatréteg: óra/negyedóra/nap/hét/hónap/év rács, DST-napok (23 és 25 órás napok), szökőév, súlyozás, folyó időszak, havi tartalék, adat nélküli állapot | 8 próbacsoport, hibátlan |
+| `tests/test_inertia.py` | a forgó tömeg becslése: a képlet és a H/LF táblázat egyezése a gyűjtő csoportjaival, érvényes óra és hiány (nem nulla), finom bontású bemenet, RoCoF és sáv, területi összeg és az időben változó tagság (UA, MD, EE, LV, LT), gyűjtés és összesítés végig kitalált klienssel, a közzétételi metszés, 41 gyűjtött zóna (108 ellenőrzés) | rendben |
+| `tests/test_fingrid.py` | a Fingrid-letöltő: lapozott és listaválasz, hiányzó negyedórák (óra csak ≥ 3 negyedórából), megszakadás, kulcs nélküli kilépés (19 ellenőrzés) | rendben |
+| `tests/test_gfinertia.js` | a megjelenítési réteg számításai: RoCoF és küszöb-E, érzékenységi sáv (azonos az `inertia.py`-val), partíció-szeletelés, hiány = null, összevetés a Fingrid-becsléssel, jellemző sáv, zónasorrend | rendben |
 | `tests/test_hist.py` | a visszatöltés és az összesítők: rács, hiány = üres (nem nulla), 70 %-os lefedettségi szabály, CO₂ termeléssel súlyozva, nettó import, maradék terhelés és rámpa-mutatók, manifest hash, újrafuttatás változatlan fájlokat ad, a tár nem tartalmaz kulcsot | 13 próbacsoport, hibátlan |
 | `tests/test_historikus.py` | a Historikus adatok oldal böngészőben: időszak és felbontás, évek összevetése, CSV, hiány kezelése | 91 ellenőrzés, hibátlan |
 | `tests/test_gfplants.js` | az erőművi modul logikája böngésző nélkül: vetítés (hat város a határon belül), minden erőmű a magyar határon belül, névpárosítás és kétértelműség, legutóbbi érték, 24 órás energia (≥ 20 érvényes óra), állapotok (termel / 0 MW / nem friss / nincs adat), kiesés, terhelés %, lefedettség, jelalakok | 57 ellenőrzés, hibátlan |
@@ -16,7 +19,9 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 | `tests/test_gfquality.js` | az adatminőség-jelölések logikája böngésző nélkül: öt minőség, négy különböző vonalstílus, terület-kitöltés, hiányzó adat nem nulla (megszakadó útvonal, tagok összege), budapesti idő CET/CEST a március 29-i és október 25-i átállásnál (23 és 25 órás nap), címke és HTML-szűrés, mozgásgörbék | 40 ellenőrzés, hibátlan |
 | `tests/test_tokens.py` | a v3 tokenek: sorozatszínek rögzített sorrendben (világos és sötét), a nyolc erőforrás-típus aliasa, a színpad megegyezik a sötét témával, kontraszt (szöveg ≥ 4,5:1; sötét sorozat ≥ 3:1; világos felületen pontosan a sárga, aqua, magenta van 3:1 alatt), minőség-osztályok, mozgás és csökkentett mozgás, skálák | minden ellenőrzés rendben |
 | `tests/test_gfday.js` | „A nap alakja” számításai: helyi nap 23/24/25 órával, nettó terhelés (mért → számított, előrejelzés → előrejelzett, különben nincs adat), esti rámpa, negyedórás árak órás átlaga, megfigyelési szabályok | 43 ellenőrzés, hibátlan |
-| `tests/test_pages.py` | mind a 14 oldal Chrome-ban (Playwright): lásd 3. pont | 854 ellenőrzés, hibátlan |
+| `tests/test_wxhist.py` | az időjárási múlt-adattár: kérés (GMT, unix idő, m/s, 100 m-es szél), országos átlag legalább 4 helyből, hiányzó érték null, szökőév (8784 óra), budapesti évhatár, determinisztikus fájl, manifest | 21 ellenőrzés, hibátlan |
+| `tests/test_gfwx.js` | az összefüggések számításai: kvantilis, párok, sávmedián és kvartilis, kevés pontú sáv (null), napi párok, hétvége, eltérő rács | 22 ellenőrzés, hibátlan |
+| `tests/test_pages.py` | mind a 15 oldal Chrome-ban (Playwright): lásd 3. pont | 926 ellenőrzés, hibátlan |
 | `test_collector/freq/hupx/jao/weather/gas/history.py` | az élő gyűjtők (változatlanok): hibatűrés, a hibás forrás nem rontja a meglévő fájlt | mind átment |
 
 Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélküli teszteket (gyűjtők, `test_publish`, `test_site`, `test_plants`, `test_gfplants`, `test_gfhist`) minden közzététel előtt lefuttatja; a böngészős próbák kézzel futtatandók, mert a böngésző letöltése lassítaná a 20 percenkénti frissítést.
@@ -40,9 +45,9 @@ Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélkül
 
 ## 3. Böngészős teljes oldalteszt
 
-A `test_pages.py` mind a 14 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
+A `test_pages.py` mind a 15 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
 
-Eredmény: **854 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
+Eredmény: **868 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 - minden oldal: nincs JS-hiba, nincs konzolhiba, nincs vízszintes túlcsordulás, a fő tartalom megjelent (asztali és mobil, világos és sötét);
 - a hárompontos főmenü, az Adatok hétmodulos sora és az aktuális rendszerkép négynézetes sora, a jelenlegi oldal jelölése, JavaScript nélkül a tíz hivatkozásos tartalék menü;
@@ -69,10 +74,17 @@ Eredmény: **854 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 ## 5. A csomag tartalma
 
-- Oldalak (13): `index`, `elemzesek`, `rendszerkep`, `historikus`, `nemzetkozi`, `modszertan`, `rolunk`, `hatarok`, `muszaki`, `europa`, `idojaras`, `foldgaz`, `eromuvek` (`.html`).
+- Oldalak (14): `index`, `elemzesek`, `rendszerkep`, `historikus`, `nemzetkozi`, `modszertan`, `rolunk`, `hatarok`, `muszaki`, `europa`, `idojaras`, `forgotomeg`, `foldgaz`, `eromuvek` (`.html`).
 - Közös kód: `assets/` (`gf.js`, `gf.css`, `gfchart.js`, `gfhist.js`, `gfpub.js`, `gfplants.js`, ikonok).
 - Adatgyűjtés és feldolgozás: `collector.py`, `freq.py`, `weather.py`, `gas.py`, `hupx.py`, `jao.py`, `history.py`, `backfill.py`, `hist_store.py`, `aggregate.py`, `publish.py`, `build_plants.py` (az erőművi nyilvántartás, `plants.json`).
 - Workflow-k: `.github/workflows/` (`update`, `history`, `hist-backfill`, `hist-update`, `gas` és társaik), `deploy/` (saját szerveres és tárhelyes változatok).
 - Demo adat: `demo-*.json`, `demo-hist/`, `demo-elemzesek/` (kitalált értékek, `?demo=1`).
 - Tesztek: `tests/`.
 - Dokumentáció: `README.md`, `docs/01–05`.
+
+## Forgó tömeg (4a)
+
+- **Böngészős próba (`test_forgotomeg`, `test_forgotomeg_nincs_adat`):** a megjelenített legutóbbi érték egyezik a demo adattár partíciójával; a RoCoF = ΔP·f0/(2E) és a ±10 %, majd ±20 % sáv a képletből jön; a csúszka felső határa 30 %; a példa-kiesés váltása újraszámol; minden ábra kirajzolódik (sáv, „becsült” minta); billentyűzetes bejárás; időablak-váltás és a CSV tartalma (24 óra = 25 sor); NORD értéke egyezik az adattárral; a Fingrid-összevetés látszik és a demo referencia jelölt; mobil és sötét téma; adat nélkül érthető üzenet és kitalált ábra nélkül.
+- **Amit nem tudtunk ellenőrizni (nincs hálózat a fejlesztői környezetben):** (1) az ENTSO-E zónánkénti elérhetősége a 31 új zónára (AL, BA, ME, MK, XK, MD, EE, LV, LT stb. közlése hiányos vagy nincs; ezeknél az óra hiányzik, nem nulla); (2) a Fingrid végpont útvonala, paraméterei és lapozása (a letöltő tűrő, de az első éles futás naplóját meg kell nézni); (3) a 41 zónás visszatöltés futásideje (kb. 4200 havi lekérdezés, `max-parallel: 8`). A demo adatok (termelés, forgó tömeg, „Fingrid” referencia) kitaláltak, a számértékek nem valósak.
+- **Módszertani korlát:** a becslés alsó becslés (fogyasztók és nem közölt egységek nélkül), a H és LF típusátlag; a sáv nem konfidencia-intervallum.
+- **Javított mellékhatás:** a Nemzetközi összehasonlítás oldal a manifest minden zónáját átvette volna; mostantól csak azokat, amelyeknek van a forgó tömegen kívüli kategóriájuk (a 10 ajánlati zóna).

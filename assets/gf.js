@@ -37,6 +37,7 @@
     { href: "historikus.html", t: "Historikus adatok" },
     { href: "eromuvek.html", t: "Erőművek és termelőegységek" },
     { href: "idojaras.html", t: "Időjárási adatok" },
+    { href: "forgotomeg.html", t: "Forgó tömeg (becslés)" },
     { href: "foldgaz.html", t: "Földgáz és tárolók" },
     { href: "nemzetkozi.html", t: "Nemzetközi összehasonlítás" },
     { href: "modszertan.html", t: "Módszertan és adatforrások", also: ["stilus.html"] }
