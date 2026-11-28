@@ -148,6 +148,8 @@ def main():
         check(ns[:len(NSMENU)] == [rootp + m for m in NSMENU], "%s: a JavaScript nélküli tartalék menü a tíz pontot tartalmazza" % name)
         gf = [s for s in P.scripts if s.endswith("gf.js")]
         check(len(gf) == 1 and P.scripts[0] == gf[0], "%s: a gf.js az első szkript" % name)
+        gq = [x for x in P.scripts if x.endswith("gfquality.js")]
+        check(len(gq) == 1 and P.scripts.index(gq[0]) == 1, "%s: a gfquality.js közvetlenül a gf.js után töltődik (a GF.q ezt használja)" % name)
         bad_ext = [s for s in P.scripts + P.styles if re.match(r"(https?:)?//", s)]
         check(not bad_ext, "%s: nincs külső szkript vagy stíluslap %s" % (name, bad_ext))
         miss = [s for s in P.scripts + P.styles if not re.match(r"(https?:)?//", s) and not os.path.exists(os.path.join(base, s.split("?")[0]))]

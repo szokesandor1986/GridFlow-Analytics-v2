@@ -884,6 +884,7 @@ def render_page(pub, hist, demo):
 <meta name="description" content="{esc(pub['summary'][0] if pub['summary'] else pub['question'])}">
 <link rel="stylesheet" href="../assets/gf.css">
 <script src="../assets/gf.js"></script>
+<script src="../assets/gfquality.js"></script>
 <script src="../assets/gfchart.js" defer></script>
 <script src="../assets/gfpub.js" defer></script>
 </head>

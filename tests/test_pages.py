@@ -479,7 +479,7 @@ def test_publication_pages(browser, base):
             check(len(figs) == p["figures"] and all(f["svg"] or f["nodata"] for f in figs), "%s: minden ábra kirajzolódott (%d)" % (tag, len(figs)))
             check(all(f["tv"] for f in figs if f["svg"]), "%s: minden ábrához van táblázatnézet" % tag)
             check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
-            slot = pg.evaluate("[...document.querySelectorAll('.q-slot')].every(e=>e.querySelector('.q'))")
+            slot = pg.evaluate("[...document.querySelectorAll('.q-slot')].every(e=>e.querySelector('.gq'))")
             check(slot, "%s: a minőségi címke kirajzolódott" % tag)
             check(pg.evaluate("document.querySelector('header.site') !== null && document.querySelectorAll('header.site nav.mainnav a').length") == 3, "%s: a főmenü a gyökérre mutató relatív hivatkozásokkal megvan" % tag)
             check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
@@ -658,7 +658,7 @@ def test_nemzetkozi(browser, base):
     check(all(len(r["cells"]) == 6 for r in rows), "Nemzetközi: hat mutatóoszlop")
     head = pg.evaluate("[...document.querySelectorAll('#tbl thead th')].map(t=>t.innerText.replace(/\\n+/g,' | '))")
     check(len(head) == 7 and all("|" in h for h in head[1:]), "Nemzetközi: minden oszlopfejléc mértékegységet és minőségi címkét hordoz")
-    check(pg.evaluate("document.querySelectorAll('#tbl thead .q').length") == 6, "Nemzetközi: hat minőségi címke a fejlécben")
+    check(pg.evaluate("document.querySelectorAll('#tbl thead .gq').length") == 6, "Nemzetközi: hat minőségi címke a fejlécben")
     ua = next(r for r in rows if r["code"].startswith("UA"))
     check(all("nincs adat" in c for c in ua["cells"]), "Nemzetközi: Ukrajna minden cellája „nincs adat” (nem nulla)")
     check("2022" in ua["code"], "Nemzetközi: az ukrán közlési hiány megjegyzése látszik")
@@ -774,15 +774,14 @@ def test_static_pages(browser, base):
             check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
             check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
             if name == "modszertan":
-                check(pg.evaluate("document.querySelectorAll('#minoseg .q').length") == 5, "%s: az öt adatminőségi címke megvan" % tag)
+                check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
                 check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 10, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
     pg = open_page(browser, base, "nemzetkozi", {"width": 1280, "height": 900}, "light", errs, wait=3500)
-    pg.click("#cTable thead .q") if pg.query_selector("#cTable thead a.q") else None
-    href = pg.evaluate("(document.querySelector('a.q')||{getAttribute:()=>null}).getAttribute('href')")
+    href = pg.evaluate("(document.querySelector('a.gq')||{getAttribute:()=>null}).getAttribute('href')")
     check(href is None or href.endswith("modszertan.html#minoseg"), "a minőségi címke a Módszertan #minoseg pontjára mutat (%s)" % href)
     pg.close()
 
@@ -1049,12 +1048,24 @@ def test_stilus(browser, base):
     check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationPlayState") == "running", "látható állapotban a nyíl fut")
     check(pg.evaluate("getComputedStyle(document.querySelector('.flow')).animationName") == "gf-flow", "a folyó nyíl a gf-flow animációt használja")
     pg.close()
-    # a meglévő GF.q címkék stílusa nem változott (a .gq nem írja felül)
+    # a GF.q és a GF.qrev az egyetlen minőségi nyelvet (.gq) rajzolja: régi kulcsok -> új osztályok + revíziós szó
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.goto("%s/modszertan.html" % base)
     pg.wait_for_timeout(600)
-    tt = pg.evaluate("(()=>{const e=document.querySelector('#minoseg .q');const s=getComputedStyle(e);return [s.textTransform,s.fontWeight]})()")
-    check(tt[0] == "none" and tt[1] == "650", "a meglévő .q címkék változatlanok (%s)" % tt)
+    r = pg.evaluate("""(()=>{const t=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstChild};
+      const o={};for(const k of ['final','prelim','calc','est','miss','measured','forecast']){const e=t(GF.q(k));o[k]=[e.tagName,e.className,e.textContent.trim()]}
+      const p=t(GF.q('prelim','',true));o.plain=[p.tagName];
+      const c=t(GF.qrev('calculated','final'));o.rev=[c.className,c.textContent.trim()];
+      o.href=t(GF.q('calc','')).getAttribute('href');return o})()""")
+    check(r["final"][1] == "gq gq-measured" and "végleges" in r["final"][2] and r["final"][2].startswith("MÉRT"), "GF.q(final) = MÉRT · végleges (%s)" % r["final"][2])
+    check(r["prelim"][1] == "gq gq-measured" and "előzetes" in r["prelim"][2], "GF.q(prelim) = MÉRT · előzetes (%s)" % r["prelim"][2])
+    check(r["calc"][1] == "gq gq-calculated" and r["calc"][2] == "SZÁMÍTOTT", "GF.q(calc) = SZÁMÍTOTT")
+    check(r["est"][1] == "gq gq-estimated" and r["est"][2] == "BECSÜLT", "GF.q(est) = BECSÜLT")
+    check(r["miss"][1] == "gq gq-missing" and r["miss"][2] == "NINCS ADAT", "GF.q(miss) = NINCS ADAT")
+    check(r["forecast"][1] == "gq gq-forecast" and r["measured"][1] == "gq gq-measured", "az új kulcsok (measured, forecast) is működnek")
+    check(r["plain"][0] == "SPAN" and r["final"][0] == "A", "a plain változat nem hivatkozás, a normál igen")
+    check(r["rev"][0] == "gq gq-calculated" and r["rev"][1].startswith("SZÁMÍTOTT") and "végleges" in r["rev"][1], "GF.qrev(calculated, final) = SZÁMÍTOTT · végleges")
+    check(r["href"].endswith("modszertan.html#minoseg"), "a címke a Módszertan #minoseg pontjára mutat")
     pg.close()
 
 

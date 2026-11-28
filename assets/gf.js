@@ -123,21 +123,32 @@
   var tz = "Europe/Budapest";
   var fStamp = new Intl.DateTimeFormat("hu-HU", { timeZone: tz, year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   GF.nf = function (v, d) { if (v == null || Number.isNaN(v)) return "–"; return new Intl.NumberFormat("hu-HU", { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 2 : d }).format(v).replace(/^-/, "−"); };
-  // Adatminőségi címke: jel + szöveg (nem csak szín). A magyarázat a Módszertan "minőség" pontján van.
-  var Q = {
-    final: ["●", "Végleges", "Az ENTSO-E közlése, 90 napnál régebbi: a GridFlow konvenciója szerint végleges."],
-    prelim: ["◐", "Előzetes", "Az ENTSO-E közlése az utolsó 90 napból: később még módosulhat."],
-    est: ["≈", "Becsült", "Becsült tényezőt vagy feltevést tartalmazó számítás."],
-    calc: ["ƒ", "Számított", "A GridFlow számolta közölt adatokból; a képlet a Módszertanban van."],
-    miss: ["○", "Hiányzó", "Nincs közölt adat; az érték üres, nem nulla."]
+  // Adatminőségi címke. Egyetlen nyelv van (assets/gfquality.js): mért, számított, becsült, előrejelzett, hiányzik.
+  // A régi „végleges / előzetes” nem külön minőségi osztály, hanem az ENTSO-E mért adat revíziós állapota: a MÉRT címke mellett
+  // kis szóként jelenik meg („MÉRT · végleges”). A régi kulcsok (final, prelim, calc, est, miss) továbbra is használhatók.
+  var KIND = { final: ["measured", "final"], prelim: ["measured", "prelim"], calc: ["calculated"], est: ["estimated"], miss: ["missing"],
+               measured: ["measured"], calculated: ["calculated"], estimated: ["estimated"], forecast: ["forecast"], missing: ["missing"] };
+  var REV = {
+    final: ["végleges", "Az ENTSO-E közlése, 90 napnál régebbi: a GridFlow konvenciója szerint végleges (az ENTSO-E nem jelöli a véglegességet)."],
+    prelim: ["előzetes", "Az ENTSO-E közlése az utolsó 90 napból: később még módosulhat, ezért a belőle számolt értékek is változhatnak."]
   };
-  // Minőségi címke. plain=true: nem hivatkozás (másik hivatkozáson, pl. kártyán belül nem lehet beágyazott link).
+  // Címke. plain=true: nem hivatkozás (másik hivatkozáson, pl. kártyán belül nem lehet beágyazott link).
+  // rev: "final" vagy "prelim" – a revíziós állapot szava a címkén belül.
+  function chip(base, rev, root, plain) {
+    var Q = window.GFQ;
+    if (!Q) throw new Error("A gfquality.js nincs betöltve");
+    var d = Q.describe(base), r = rev ? REV[rev] : null;
+    var inner = '<span class="sw" aria-hidden="true"></span>' + GF.esc(d.label) + (r ? '<span class="gqrev">· ' + GF.esc(r[0]) + "</span>" : "");
+    var title = GF.esc(d.desc + (r ? ". " + r[1] : ""));
+    if (plain) return '<span class="gq gq-' + d.id + '" title="' + title + '">' + inner + "</span>";
+    return '<a class="gq gq-' + d.id + '" href="' + (root || document.body.getAttribute("data-root") || "") + 'modszertan.html#minoseg" title="' + title + '">' + inner + "</a>";
+  }
   GF.q = function (kind, root, plain) {
-    var q = Q[kind] || Q.miss, inner = '<span aria-hidden="true">' + q[0] + "</span> " + q[1];
-    if (plain) return '<span class="q q-' + kind + '" title="' + GF.esc(q[2]) + '">' + inner + "</span>";
-    return '<a class="q q-' + kind + '" href="' + (root || document.body.getAttribute("data-root") || "") + 'modszertan.html#minoseg" title="' + GF.esc(q[2]) + '">' + inner + "</a>";
+    var k = KIND[kind] || KIND.missing;
+    return chip(k[0], k[1] || null, root, plain);
   };
-  GF.QUALITY = Q;
+  // Számított érték előzetes/végleges adatból: GF.qrev("calculated", "prelim")
+  GF.qrev = function (base, rev, root, plain) { return chip(base, rev, root, plain); };
   GF.stamp = function (d) { return fStamp.format(d instanceof Date ? d : new Date(d)); };
 
   // ---------------------------------------------------------------- adatállapot (valós / demo / elavult / hiányos)

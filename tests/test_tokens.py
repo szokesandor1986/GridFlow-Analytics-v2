@@ -101,7 +101,8 @@ for w in ("MÉRT", "SZÁMÍTOTT", "BECSÜLT", "ELŐREJELZETT", "NINCS ADAT"):
 page = open(os.path.join(ROOT, "stilus.html"), encoding="utf-8").read()
 for w in ("MÉRT", "SZÁMÍTOTT", "BECSÜLT", "ELŐREJELZETT", "NINCS ADAT"):
     check(w in page, "stilus.html: a %s szó a táblázatban is szerepel (JavaScript nélkül is)" % w)
-check(".q{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650" in CSS, "a meglévő GF.q címkék (.q) szabálya érintetlen")
+check(not re.search(r"(^|\n)\.q[{:-]", CSS) and ".q-final" not in CSS, "a régi .q címkeszabályok megszűntek (egy nyelv van: .gq)")
+check(".tagfuel{" in CSS and ".gqrev{" in CSS and "a.gq{" in CSS, "az erőmű-üzemanyag címke, a revíziós szó és a hivatkozásként használt .gq stílusa megvan")
 
 print("[mozgás]")
 check("@keyframes gf-flow" in CSS and "@keyframes gf-draw" in CSS, "a folyó nyíl és a kirajzolás animációja megvan")

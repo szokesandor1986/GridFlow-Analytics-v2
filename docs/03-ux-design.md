@@ -92,3 +92,12 @@ Valós idejű jelzés; kereskedelmi funkciók; külső betűtípus, analitika va
 - Az ábra egy helyi napot (Europe/Budapest, 23/24/25 órás napok) mutat: típusonkénti termelés, fogyasztás (mért/előrejelzett), nettó terhelés (számított/előrejelzett), esti rámpa, órás day-ahead ár (negatív ár külön jelölve), „most” jelölés. Hat lépés emeli ki a rétegeket; billentyűzettel és táblázatos nézettel is használható. Számítások: `assets/gfday.js`, megjelenítés: `assets/gfstage.js`.
 - „A nap megfigyelése” csak akkor jelenik meg, ha számított alapja van (negatív ár; rekord esti rámpa vagy napenergia-részarány legalább 5 teljes referencianaphoz képest; import-irányváltás). A HMKE-megjegyzés a nettó terhelés mellett kötelező.
 - Alatta: kiemelt elemzés + 3 legutóbbi, kapcsolódó nézetek (határáramlás, erőművek, időjárás), trendek, témák, módszertan.
+
+## Egységes minőség-jelölés (2b)
+
+Egyetlen jelölési nyelv van: `.gq` (mért, számított, becsült, előrejelzett, nincs adat). A régi `GF.q` ugyanezt rajzolja, a `gfquality.js` leírásaiból; a `gfquality.js` ezért minden oldalon közvetlenül a `gf.js` után töltődik (a `test_site.py` ellenőrzi).
+
+- A „végleges” és az „előzetes” **nem külön minőségi osztály**, hanem az ENTSO-E mért adat revíziós állapota (90 napos konvenció): a MÉRT címke mellett kis szóként látszik („MÉRT · előzetes”).
+- Az elemzések számított értékek: „SZÁMÍTOTT · előzetes / végleges” (az alapadat állapotát öröklik).
+- Kulcsok: `GF.q("final"|"prelim"|"calc"|"est"|"miss"|"measured"|"forecast")`, `GF.qrev(osztály, "final"|"prelim")`.
+- A Módszertan „Adatminőségi címkék” fejezete az öt osztályt és a két revíziós állapotot magyarázza. A régi `.q` stílusszabályok megszűntek; az erőművek üzemanyag-címkéje külön `.tagfuel`.

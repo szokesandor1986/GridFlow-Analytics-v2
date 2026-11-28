@@ -106,9 +106,8 @@ footer.site .gfin{max-width:1100px;margin:0 auto;padding:18px 16px 26px}
 footer.site p{margin:0 0 8px;max-width:95ch}
 footer.site a{color:var(--hdr-ink)}
 footer.site i{color:var(--hdr-ink)}
-.q{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;line-height:1.5;border:1px solid var(--grid);border-radius:999px;padding:0 9px;background:var(--surface);color:var(--ink);white-space:nowrap;text-decoration:none}
-.q:hover{border-color:var(--ink2)}
-.q-final{border-color:var(--bgreen)}.q-prelim{border-color:var(--borange)}.q-est{border-color:var(--borange);border-style:dashed}.q-calc{border-color:var(--navy)}.q-miss{color:var(--muted);border-style:dotted}
+/* Erőmű-üzemanyag címke (nem adatminőség; az adatminőséget a .gq jelöli) */
+.tagfuel{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;line-height:1.5;border:1px solid var(--grid);border-radius:999px;padding:0 9px;background:var(--surface);color:var(--ink);white-space:nowrap}
 .eyebrow{margin:0 0 6px;color:var(--ink2);font-size:13px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
 .lead{font-size:clamp(17px,2.2vw,20px);line-height:1.5;color:var(--ink2);max-width:62ch;margin:6px 0 0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
@@ -268,7 +267,7 @@ svg.pmap.grab{cursor:grabbing}
 .stage h1,.stage h2{color:var(--ink)}
 .stage .eyebrow{color:var(--turq)}
 
-/* Adatminőség-címke (.gq; a meglévő .q a GF.q végleges/előzetes/… címkéié, a 1b szeletben egységesítjük):  szó + glifa + a keret stílusa is a jelölést idézi, tehát nem csak színnel/mintával jelöl. */
+/* Adatminőség-címke (.gq; a GF.q is ezt rajzolja – egyetlen nyelv): szó + glifa + a keret stílusa is a jelölést idézi, tehát nem csak színnel/mintával jelöl. */
 .gq{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;
    line-height:1.2;color:var(--ink);background:transparent;border:1.5px solid var(--ink2);border-radius:var(--r-pill);padding:2px 9px;white-space:nowrap}
 .gq .sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid currentColor;flex:none}
@@ -413,3 +412,9 @@ nav.views a[aria-current="page"]{background:var(--navy-deep);color:var(--hdr-ink
 .catgrp:first-child{margin-top:0}
 .catgrp h3{font-size:var(--fs-xl);margin:0 0 var(--sp-1)}
 .catgrp>.hint{margin:0 0 var(--sp-3);max-width:70ch}
+
+/* A .gq hivatkozásként (a Módszertan #minoseg pontjára) és a revíziós szóval (végleges / előzetes) */
+a.gq{text-decoration:none;color:var(--ink)}
+a.gq:hover{border-color:var(--ink);background:var(--neutral)}
+.gqrev{text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink2)}
+.gq-missing .gqrev{color:var(--muted)}

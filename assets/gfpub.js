@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   var QK = { "végleges": "final", "előzetes": "prelim", "hiányzik": "miss", "számított": "calc", "becsült": "est" };
+  // Az elemzések számított értékek (a lezárt hónapok ENTSO-E adataiból); a „végleges / előzetes” az alapadat revíziós állapota.
+  function qchip(k, root, plain) { return k === "miss" ? GF.q("miss", root, plain) : GF.qrev("calculated", k, root, plain); }
   function draw(fig) {
     var host = fig.querySelector(".chart"), js = fig.querySelector('script[type="application/json"]');
     if (!host || !js || !window.GFChart) return;
@@ -19,7 +21,7 @@
     if (window.GF && GF.loaded) GF.loaded();
     Array.prototype.forEach.call(document.querySelectorAll("figure.fig"), draw);
     Array.prototype.forEach.call(document.querySelectorAll(".q-slot[data-q]"), function (el) {
-      if (window.GF && GF.q) el.innerHTML = "Minőség: " + GF.q(el.getAttribute("data-q"), document.body.getAttribute("data-root") || "");
+      if (window.GF && GF.qrev) el.innerHTML = "Minőség: " + qchip(el.getAttribute("data-q"), document.body.getAttribute("data-root") || "", false);
     });
   }
   // ---- listázás (Kezdőlap, Elemzések): a publish.py által írt index.json betöltése és kártyák
@@ -46,7 +48,7 @@
     var a = document.createElement("a"); a.className = "card pubcard" + (opt.big ? " big" : ""); a.href = dir + p.slug + ".html";
     var q = QK[p.quality] || "final";
     a.innerHTML = '<span class="tag-topic">' + GF.esc(p.topic) + "</span><h3>" + GF.esc(p.title) + "</h3><p>" + GF.esc(opt.big ? (p.question + " ") : "") + GF.esc(p.summary) + "</p>" +
-      '<div class="meta2"><span>Adatok állása: ' + GF.esc(GFPub.monthLong(p.data_through)) + "</span>" + (p.status === "adatra vár" ? "" : GF.q(q, "", true)) +
+      '<div class="meta2"><span>Adatok állása: ' + GF.esc(GFPub.monthLong(p.data_through)) + "</span>" + (p.status === "adatra vár" ? "" : qchip(q, "", true)) +
       (p.status === "teljes" ? "" : '<span class="tag-topic" title="' + GF.esc(STATUS_TXT[p.status] || p.status) + '">' + GF.esc(p.status) + "</span>") + "</div>";
     return a;
   };

@@ -8,6 +8,7 @@
 <meta name="description" content="Interaktív térkép a magyarországi erőművekről: atom-, gáz-, szén-, nap- és vízerőművek, beépített teljesítmény nyílt adatbázisból, tényleges termelés csak ellenőrzött ENTSO-E egységadatból.">
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
 <script src="assets/gfchart.js" defer></script>
 <script src="assets/gfplants.js" defer></script>
 <style>
@@ -169,7 +170,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
     var tag = STATE_TXT[st.state], line = tag[0] + " " + tag[1];
     if (st.state === "producing") line = "● Termel: " + nf(st.mw, 0) + " MW";
     if (st.state === "idle") line = "○ 0 MW az utolsó közölt órában";
-    var h = "<h3>" + esc(p.name) + '</h3><span class="q q-final" style="border-color:var(--f-' + p.fuel + ')">' + icon(p.fuel, 14) + esc(fl) + "</span>" +
+    var h = "<h3>" + esc(p.name) + '</h3><span class="tagfuel" style="border-color:var(--f-' + p.fuel + ')">' + icon(p.fuel, 14) + esc(fl) + "</span>" +
       '<div class="pstate ' + st.state + '">' + esc(line) + (st.t ? ' <span class="hint" style="margin:0">(' + esc(tShort(st.t)) + ")</span>" : "") + "</div>";
     if (st.outageNow) h += '<div class="pstate"><span style="color:var(--borange)" aria-hidden="true">▲</span> Bejelentett kiesés van érvényben</div>';
     var capTxt = st.capKnown != null ? nf(st.capKnown, 0) + " MW" : null;

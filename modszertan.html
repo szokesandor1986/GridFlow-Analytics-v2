@@ -8,6 +8,7 @@
 <meta name="description" content="A GridFlow Analytics módszertana: adatforrások, az adatminőségi címkék jelentése, az időkezelés és az összesítés szabályai, a számított mutatók képletei, a publikációk készítése és az ismert korlátok.">
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
 <style>
 .doc{max-width:960px}
 .doc h2{font-size:22px;margin:0 0 8px}
@@ -73,17 +74,27 @@ nav.hubjump{margin:14px 0 18px}
 
   <section class="card sec" id="minoseg" aria-labelledby="h-min">
     <h2 id="h-min">Adatminőségi címkék</h2>
-    <p>Az értékek mellett jel és szöveg is mutatja a minőségüket, nem csak szín. A címke az értékre vonatkozik, nem a forrásra általában.</p>
+    <p>Az értékek mellett szó és jel is mutatja a minőségüket, nem csak szín vagy minta. A címke az értékre vonatkozik, nem a forrásra általában.</p>
+<div class="tbl"><table class="mt">
+      <thead><tr><th scope="col">Címke</th><th scope="col">Jelentése</th></tr></thead>
+      <tbody>
+        <tr><td><span class="gq gq-measured"><span class="sw" aria-hidden="true"></span>MÉRT</span></td><td>Közvetlenül mért vagy hivatalosan közölt érték, például az ENTSO-E tény-termelés és -fogyasztás, vagy a day-ahead zónaár.</td></tr>
+        <tr><td><span class="gq gq-calculated"><span class="sw" aria-hidden="true"></span>SZÁMÍTOTT</span></td><td>A GridFlow számolta a közölt adatokból, például a nettó importot, a nettó terhelést vagy az esti rámpát. A képlet a <a href="#kepletek">Képletek</a> fejezetben van.</td></tr>
+        <tr><td><span class="gq gq-estimated"><span class="sw" aria-hidden="true"></span>BECSÜLT</span></td><td>Becsült tényezőt vagy feltevést tartalmazó számítás, például a termelés-alapú CO₂-intenzitás. A feltevések közölve vannak.</td></tr>
+        <tr><td><span class="gq gq-forecast"><span class="sw" aria-hidden="true"></span>ELŐREJELZETT</span></td><td>Még be nem következett időszakra szóló előrejelzés, például az ENTSO-E day-ahead terhelés- és termelés-előrejelzése. Az ábrákon szaggatott, a jövő árnyékolt.</td></tr>
+        <tr><td><span class="gq gq-missing"><span class="sw" aria-hidden="true"></span>NINCS ADAT</span></td><td>Nincs közölt adat. Az érték üres, <b>nem nulla</b>, és nem is becsült; a görbe megszakad, az összegekben nullaként nem szerepel.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Végleges és előzetes: az ENTSO-E adat revíziós állapota</h3>
+    <p>Ez nem külön minőségi osztály, hanem a MÉRT adat mellett álló szó. Az ENTSO-E nem jelöli a véglegességet, ezért ez a GridFlow konvenciója.</p>
     <div class="tbl"><table class="mt">
       <thead><tr><th scope="col">Címke</th><th scope="col">Jelentése</th></tr></thead>
       <tbody>
-        <tr><td><span class="q q-final"><span aria-hidden="true">●</span> Végleges</span></td><td>Az ENTSO-E közlése, amely 90 napnál régebbi. Az ENTSO-E nem jelöli a véglegességet, ezért ez a GridFlow konvenciója: ennyi idő után az utólagos módosítás már ritka.</td></tr>
-        <tr><td><span class="q q-prelim"><span aria-hidden="true">◐</span> Előzetes</span></td><td>Az ENTSO-E közlése az utolsó 90 napból. Később még módosulhat, ezért a belőle számolt értékek is változhatnak.</td></tr>
-        <tr><td><span class="q q-calc"><span aria-hidden="true">ƒ</span> Számított</span></td><td>A GridFlow számolta a közölt adatokból, például a nettó importot, a maradék terhelést vagy az esti rámpát. A képlet az <a href="#kepletek">Képletek</a> fejezetben van.</td></tr>
-        <tr><td><span class="q q-est"><span aria-hidden="true">≈</span> Becsült</span></td><td>Becsült tényezőt vagy feltevést tartalmazó számítás, például a termelés-alapú CO₂-intenzitás.</td></tr>
-        <tr><td><span class="q q-miss"><span aria-hidden="true">○</span> Hiányzó</span></td><td>Nincs közölt adat. Az érték üres, nem nulla, és nem is becsült.</td></tr>
+        <tr><td><span class="gq gq-measured"><span class="sw" aria-hidden="true"></span>MÉRT<span class="gqrev">· végleges</span></span></td><td>Az ENTSO-E közlése, amely 90 napnál régebbi. Ennyi idő után az utólagos módosítás már ritka.</td></tr>
+        <tr><td><span class="gq gq-measured"><span class="sw" aria-hidden="true"></span>MÉRT<span class="gqrev">· előzetes</span></span></td><td>Az ENTSO-E közlése az utolsó 90 napból. Később még módosulhat, ezért a belőle számolt értékek is változhatnak.</td></tr>
       </tbody>
     </table></div>
+    <p>A számított értékek (például az elemzések) a revíziós állapotot az alapadatukból öröklik: „SZÁMÍTOTT · előzetes” azt jelenti, hogy a számítás előzetes adatokból készült.</p>
     <p>A diagramokban a minőséget a kitöltés és a vonal stílusa is jelzi: a mért tömör, a számított vonalkázott, a becsült pontozott, az előrejelzett szaggatott kontúrú, a hiányzó adat megszakítja a görbét. A színek, a jelölések és a mozgás szabályait a <a href="stilus.html">Vizuális nyelv</a> oldal rögzíti.</p>
     <h3>Adatállapot az oldalak tetején</h3>
     <ul>
