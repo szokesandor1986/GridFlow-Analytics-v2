@@ -26,11 +26,11 @@
 
   // ---------------------------------------------------------------- oldalváz: fejléc, főmenü, almenü, lábléc
   // A <body data-section="..." data-page="..." data-root="../"> attribútumaiból épül; az útvonalak relatívak (alkönyvtárban is működnek).
-  // Három főmenüpont; az Adatok alatt a modulok egy második sorban (nav.subnav) érhetők el, a Rendszerkép nézeteinek külön sora van (subnav2).
+  // Három főmenüpont; az Adatok a belépőoldalra (adatok.html, csempék) visz. A modulokon morzsasor (nav.crumb) és modulváltó (select) van, a Rendszerkép nézeteit a nav.views választó adja.
   var MENU = [
     { id: "kezdolap", href: "index.html", t: "Főoldal" },
     { id: "elemzesek", href: "elemzesek.html", t: "Elemzések" },
-    { id: "adatok", href: "rendszerkep.html", t: "Adatok" }
+    { id: "adatok", href: "adatok.html", t: "Adatok" }
   ];
   var DATA = [
     { href: "rendszerkep.html", t: "Aktuális rendszerkép", also: ["hatarok.html", "muszaki.html", "europa.html"] },
@@ -39,7 +39,7 @@
     { href: "idojaras.html", t: "Időjárási adatok" },
     { href: "foldgaz.html", t: "Földgáz és tárolók" },
     { href: "nemzetkozi.html", t: "Nemzetközi összehasonlítás" },
-    { href: "modszertan.html", t: "Módszertan és adatforrások" }
+    { href: "modszertan.html", t: "Módszertan és adatforrások", also: ["stilus.html"] }
   ];
   var SUB = [
     { href: "rendszerkep.html", t: "Áttekintés" }, { href: "hatarok.html", t: "Határok és árak" }, { href: "muszaki.html", t: "Rendszerállapot" },
@@ -65,18 +65,18 @@
     tg.addEventListener("click", function () { var o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); menu.classList.toggle("open", !o); });
     menu.addEventListener("keydown", function (e) { if (e.key === "Escape") { tg.setAttribute("aria-expanded", "false"); menu.classList.remove("open"); tg.focus(); } });
     themeButton(h.querySelector(".gftools"));
-    if (sec === "adatok") {
-      var ds = document.createElement("nav"); ds.className = "tabs subnav"; ds.setAttribute("aria-label", "Adatok");
-      ds.innerHTML = DATA.map(function (m) {
-        var exact = m.href === page, inside = !exact && m.also && m.also.indexOf(page) >= 0;
-        return '<a href="' + root + m.href + '"' + (exact ? ' aria-current="page"' : inside ? ' aria-current="true"' : "") + ">" + GF.esc(m.t) + "</a>";
-      }).join("");
-      main.insertBefore(ds, main.firstChild);
-      var cur = ds.querySelector("[aria-current]"); if (cur && ds.scrollWidth > ds.clientWidth) ds.scrollLeft = Math.max(0, cur.offsetLeft - 16);
+    if (sec === "adatok" && page !== "adatok.html") {
+      var cur = DATA.filter(function (m) { return m.href === page || (m.also && m.also.indexOf(page) >= 0); })[0] || null;
+      var cr = document.createElement("nav"); cr.className = "crumb"; cr.setAttribute("aria-label", "Adatok");
+      cr.innerHTML = '<a href="' + root + 'adatok.html">Adatok</a><span class="sep" aria-hidden="true">›</span><b aria-current="page">' + GF.esc(cur ? cur.t : "") + "</b>" +
+        '<label class="modsel"><span>Másik modul</span><select aria-label="Ugrás másik adatmodulra">' +
+        DATA.map(function (m) { return '<option value="' + root + m.href + '"' + (cur && m.href === cur.href ? " selected" : "") + ">" + GF.esc(m.t) + "</option>"; }).join("") + "</select></label>";
+      cr.querySelector("select").addEventListener("change", function (e) { if (e.target.value) location.href = e.target.value; });
+      main.insertBefore(cr, main.firstChild);
       if (SUB.some(function (m) { return m.href === page; })) {
-        var sub = document.createElement("nav"); sub.className = "tabs subnav2"; sub.setAttribute("aria-label", "Az aktuális rendszerkép nézetei");
-        sub.innerHTML = SUB.map(function (m) { return '<a href="' + root + m.href + '"' + (m.href === page ? ' aria-current="page"' : "") + ">" + GF.esc(m.t) + "</a>"; }).join("");
-        main.insertBefore(sub, ds.nextSibling);
+        var vw = document.createElement("nav"); vw.className = "views"; vw.setAttribute("aria-label", "Az aktuális rendszerkép nézetei");
+        vw.innerHTML = SUB.map(function (m) { return '<a href="' + root + m.href + '"' + (m.href === page ? ' aria-current="page"' : "") + ">" + GF.esc(m.t) + "</a>"; }).join("");
+        main.insertBefore(vw, cr.nextSibling);
       }
     }
     if (!body.querySelector("footer.site")) {
@@ -98,7 +98,7 @@
     shell();
     if (!document.body.hasAttribute("data-static") && (pending > 0 || !seen)) {      // data-static: az oldal nem tölt adatot (Módszertan, Rólunk), nincs betöltésjelző
       loadingEl = document.createElement("div"); loadingEl.className = "loading"; loadingEl.setAttribute("role", "status"); loadingEl.textContent = "Adatok betöltése…";
-      var nav = main.querySelector("nav.subnav2") || main.querySelector("nav.subnav"); if (nav && nav.nextSibling) main.insertBefore(loadingEl, nav.nextSibling); else main.insertBefore(loadingEl, main.firstChild);
+      var nav = main.querySelector("nav.views") || main.querySelector("nav.crumb"); if (nav && nav.nextSibling) main.insertBefore(loadingEl, nav.nextSibling); else main.insertBefore(loadingEl, main.firstChild);
       setTimeout(function () { if (pending === 0) GF.loaded(); }, 6000);   // biztonsági lezárás, ha semmi sem kért adatot
     }
   }

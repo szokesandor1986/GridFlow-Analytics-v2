@@ -21,13 +21,13 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAIL = []
 SECTIONS = {"kezdolap", "elemzesek", "adatok", "rolunk"}
-MENU = ["index.html", "elemzesek.html", "rendszerkep.html"]                      # a három főmenüpont (Főoldal, Elemzések, Adatok)
+MENU = ["index.html", "elemzesek.html", "adatok.html"]                      # a három főmenüpont (Főoldal, Elemzések, Adatok)
 DATA = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]   # az Adatok modulsora
 SUB = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]       # az aktuális rendszerkép nézetei
 NSMENU = ["index.html", "elemzesek.html", "rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "foldgaz.html", "nemzetkozi.html",
           "modszertan.html", "rolunk.html"]                                      # a JavaScript nélküli tartalék menü
 SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 BAD_WORDS = ("áramrendszer", "áramtermel", "áramot termel", "áramár", "áramfogyaszt", "áramimport", "áramexport")
 VOID = {"meta", "link", "br", "hr", "img", "input", "source", "area", "base", "col", "embed", "param", "track", "wbr"}
@@ -186,6 +186,15 @@ def main():
     check(all("sz" + c in P.ids and "k" + c in P.ids for c in letters), "az A–G szekciók és mutatósoraik megvannak")
     jumps = [l for l in P.links if l.startswith("#sz")]
     check(sorted(jumps) == sorted("#sz" + c for c in letters), "hét ugrólink, mind az A–G szekcióra mutat %s" % jumps)
+
+    print("[Adatok belépőoldal]")
+    A = parse(os.path.join(ROOT, "adatok.html"))
+    araw = open(os.path.join(ROOT, "adatok.html"), encoding="utf-8").read()
+    tile_links = re.findall(r'<h2><a href="([a-z]+\.html)">', araw)
+    check(tile_links == DATA, "a belépőoldal hét csempéje a hét modulra mutat, a megállapodott sorrendben %s" % tile_links)
+    check(all(v in A.links for v in SUB), "az aktuális rendszerkép négy nézete közvetlenül is elérhető a csempéről")
+    check(len(re.findall(r'<article class="tile', araw)) == 7, "pontosan hét csempe van")
+    check(not [w for w in BAD_WORDS if w in araw], "a belépőoldalon nincs hibás szóhasználat")
 
     print("[Menü: három főmenüpont, az Adatok alatt modulsor]")
     js = open(os.path.join(ROOT, "assets", "gf.js"), encoding="utf-8").read()

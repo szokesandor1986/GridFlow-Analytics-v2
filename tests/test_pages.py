@@ -37,11 +37,11 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index", "elemzesek", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "eromuvek"]
+PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "eromuvek"]
 SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
-MENU = ["index.html", "elemzesek.html", "rendszerkep.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
+MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
 DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
 SUBMENU = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]      # az aktuális rendszerkép nézetei
 NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok",
@@ -136,23 +136,30 @@ def test_all_pages(browser, base):
                 if scheme == "light" and label == "asztali":
                     menu = pg.evaluate("[...document.querySelectorAll('header.site nav.mainnav a')].map(a=>a.getAttribute('href'))")
                     cur = pg.evaluate("[...document.querySelectorAll('header.site nav.mainnav a[aria-current]')].map(a=>a.getAttribute('href'))")
-                    sec_href = {"kezdolap": "index.html", "elemzesek": "elemzesek.html", "adatok": "rendszerkep.html", "rolunk": None}[SECTION_OF[name]]
+                    sec_href = {"kezdolap": "index.html", "elemzesek": "elemzesek.html", "adatok": "adatok.html", "rolunk": None}[SECTION_OF[name]]
                     check(menu == MENU and all(os.path.exists(os.path.join(ROOT, h)) for h in menu), "%s: hárompontos főmenü (Főoldal, Elemzések, Adatok), mind létező oldalra mutat" % name)
                     check(cur == ([sec_href] if sec_href else []), "%s: a főmenüben a jelenlegi rész jelölt (%s)" % (name, cur))
-                    sub = pg.evaluate("[...document.querySelectorAll('nav.subnav a')].map(a=>a.getAttribute('href'))")
-                    subcur = pg.evaluate("[...document.querySelectorAll('nav.subnav a[aria-current]')].map(a=>a.getAttribute('href'))")
-                    sub2 = pg.evaluate("[...document.querySelectorAll('nav.subnav2 a')].map(a=>a.getAttribute('href'))")
-                    sub2cur = pg.evaluate("[...document.querySelectorAll('nav.subnav2 a[aria-current=page]')].map(a=>a.getAttribute('href'))")
+                    crumb = pg.evaluate("[...document.querySelectorAll('nav.crumb > a')].map(a=>a.getAttribute('href'))")
+                    crumbcur = pg.evaluate("(document.querySelector('nav.crumb b[aria-current=page]')||{textContent:''}).textContent")
+                    sel = pg.evaluate("[...document.querySelectorAll('nav.crumb select option')].map(o=>o.value)")
+                    selcur = pg.evaluate("(document.querySelector('nav.crumb select')||{value:null}).value")
+                    views = pg.evaluate("[...document.querySelectorAll('nav.views a')].map(a=>a.getAttribute('href'))")
+                    viewcur = pg.evaluate("[...document.querySelectorAll('nav.views a[aria-current=page]')].map(a=>a.getAttribute('href'))")
+                    check(pg.evaluate("document.querySelectorAll('nav.subnav, nav.subnav2').length") == 0, "%s: a régi menüsorok (subnav) megszűntek" % name)
                     if SECTION_OF[name] == "adatok":
                         own = name + ".html"
                         want = "rendszerkep.html" if own in SUBMENU else own          # a rendszerkép-család nézetei az „Aktuális rendszerkép” modult jelölik
-                        check(sub == DATAMENU and subcur == [want], "%s: az Adatok modulsora hét modul, a jelenlegi jelölt %s" % (name, subcur))
-                        if own in SUBMENU:
-                            check(sub2 == SUBMENU and sub2cur == [own], "%s: a rendszerkép nézetsora négy nézet, a jelenlegi jelölt %s" % (name, sub2cur))
+                        if own == "adatok.html":
+                            check(not crumb and not sel and not views, "%s: a belépőoldalon nincs morzsasor, modulváltó és nézetválasztó (csempék vannak)" % name)
                         else:
-                            check(not sub2, "%s: nézetsor csak a rendszerkép-családban van" % name)
+                            check(crumb == ["adatok.html"] and crumbcur != "", "%s: morzsasor: Adatok › %s" % (name, crumbcur))
+                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó hét modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
+                            if own in SUBMENU:
+                                check(views == SUBMENU and viewcur == [own], "%s: a nézetválasztó négy nézet, a jelenlegi jelölt %s" % (name, viewcur))
+                            else:
+                                check(not views, "%s: nézetválasztó csak a rendszerkép-családban van" % name)
                     else:
-                        check(not sub and not sub2, "%s: modulsor csak az Adatok részen van" % name)
+                        check(not crumb and not sel and not views, "%s: morzsasor és modulváltó csak az Adatok részen van" % name)
                 if scheme == "light" and label == "mobil":
                     tg = pg.query_selector("header.site .menu-toggle")
                     check(tg is not None and tg.is_visible(), "%s: mobilon van menügomb" % name)
@@ -1037,13 +1044,72 @@ def test_stilus(browser, base):
     pg.close()
 
 
+def test_adatok(browser, base):
+    """Adatok belépőoldal: csempék, valódi kattintás, modulváltó, billentyűzet, mobil."""
+    for label, vp in VIEW:
+        errs = []
+        pg = browser.new_page(viewport=vp)
+        pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+        pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)
+        pg.goto("%s/adatok.html" % base)
+        pg.wait_for_timeout(600)
+        tag = "adatok / %s" % label
+        check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
+        check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
+        check(pg.evaluate("document.querySelectorAll('.tile').length") == 7, "%s: hét csempe" % tag)
+        check(pg.query_selector(".loading") is None, "%s: nincs betöltésjelző (statikus oldal)" % tag)
+        hs = pg.evaluate("[...document.querySelectorAll('.tile h2 a')].map(a=>a.getAttribute('href'))")
+        check(hs == DATAMENU, "%s: a csempék sorrendje a modulsorrend" % tag)
+        # a csempe egész felülete kattintható: valódi kattintás a csempe üres részére
+        pg.query_selector(".tile:nth-child(3) p").scroll_into_view_if_needed()
+        bb = pg.query_selector(".tile:nth-child(3) p").bounding_box()          # valódi egérkattintás a szövegre (a kiterjesztett hivatkozás fogadja)
+        pg.mouse.click(bb["x"] + 20, bb["y"] + 8)
+        pg.wait_for_timeout(500)
+        check(pg.url.endswith("/eromuvek.html"), "%s: a csempe szövegére kattintva a modul nyílik (%s)" % (tag, pg.url[-16:]))
+        pg.wait_for_selector("nav.crumb b")
+        check(pg.evaluate("document.querySelector('nav.crumb b').textContent") == "Erőművek és termelőegységek", "%s: a modulon a morzsasor a modult mutatja" % tag)
+        # modulváltó: kiválasztás után másik modulra visz
+        pg.select_option("nav.crumb select", label="Időjárási adatok")
+        pg.wait_for_url("**/idojaras.html")
+        check(pg.url.endswith("/idojaras.html"), "%s: a modulváltó az Időjárási adatokra visz (%s)" % (tag, pg.url[-14:]))
+        pg.wait_for_selector("nav.crumb > a")
+        pg.click("nav.crumb > a")
+        pg.wait_for_url("**/adatok.html")
+        check(pg.url.endswith("/adatok.html"), "%s: a morzsasor „Adatok” pontja a belépőoldalra visz" % tag)
+        # nézetek közvetlenül a csempéről
+        pg.click(".tile .views2 a[href='europa.html']")
+        pg.wait_for_url("**/europa.html")
+        pg.wait_for_selector("nav.views a[aria-current=page]")
+        check(pg.url.endswith("/europa.html") and pg.evaluate("document.querySelector('nav.views a[aria-current=page]').getAttribute('href')") == "europa.html",
+              "%s: az Európai piac nézet a csempéről közvetlenül elérhető, és a nézetválasztó jelöli" % tag)
+        pg.close()
+    # billentyűzet: a csempe hivatkozása Tab-bal elérhető, a fókusz látszik, Enterre nyílik
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto("%s/adatok.html" % base)
+    pg.wait_for_timeout(500)
+    pg.focus(".tile:nth-child(2) h2 a")
+    ring = pg.evaluate("getComputedStyle(document.querySelector('.tile:nth-child(2)')).outlineStyle")
+    check(ring == "solid", "billentyűzet: a fókuszált csempe kerete látszik (%s)" % ring)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(600)
+    check(pg.url.endswith("/historikus.html"), "billentyűzet: Enterre a Historikus adatok nyílik")
+    pg.close()
+    # JavaScript nélkül a csempék és a nézetek elérhetők
+    ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})
+    pg = ctx.new_page()
+    pg.goto("%s/adatok.html" % base)
+    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 7 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
+          "JavaScript nélkül: a hét modul és a négy nézet linkje megvan")
+    ctx.close()
+
+
 def main():
     with serve() as base, sync_playwright() as pw:
         browser = launch(pw)
         try:
             for fn in (test_all_pages, test_index_page, test_elemzesek_page, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus):
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok):
                 print(fn.__name__)
                 fn(browser, base)
             print("test_subpath")

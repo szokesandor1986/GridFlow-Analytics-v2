@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir -p dist
           # oldalak: a hét főmenüpont és a Rendszerkép részletes nézetei (hatarok, muszaki, europa, idojaras, foldgaz)
-          cp index.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html dist/
+          cp index.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html adatok.html dist/
           cp hatarok.html muszaki.html europa.html foldgaz.html idojaras.html europe-geo.json hu-geo.json plants.json dist/
           cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json dist/
           cp -r assets dist/assets

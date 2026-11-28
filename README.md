@@ -6,12 +6,13 @@ Ez a repó (javasolt név: `GridFlow-Analytics-v2`) a korábbi két oldalcsalád
 
 ## Oldaltérkép
 
-Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok alatt egy második sorban a hét adatmodul érhető el; az Aktuális rendszerkép négy nézete külön, harmadik sorban.
+Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belépőoldala (`adatok.html`) hét csempén mutatja a modulokat; a modulokon morzsasor és modulváltó van, az Aktuális rendszerkép négy nézetét szegmentált választó adja.
 
 | Hely a menüben | Fájl | Mit ad |
 |---|---|---|
 | Főoldal | `index.html` | kiemelt elemzés, legutóbbi publikációk, a rendszer jelenlegi képe, 36 hónapos trendek, kiemelt témák |
 | Elemzések | `elemzesek.html` | tíz téma, rögzített tízrészes szerkezet, szűrés témára |
+| **Adatok (belépő)** | `adatok.html` | hét csempe a hét modulra (statikus, JavaScript nélkül is működik), a rendszerkép négy nézete közvetlen linkkel |
 | Adatok → Aktuális rendszerkép | `rendszerkep.html` | A–G szakasz élő mutatókkal; nézetei: `hatarok.html` (Határok és árak), `muszaki.html` (Rendszerállapot), `europa.html` (Európai piac) |
 | Adatok → Historikus adatok | `historikus.html` | több év, tetszőleges időszak és felbontás, évek összevetése, CSV (tizedesvessző és tizedespont) |
 | Adatok → **Erőművek és termelőegységek** | `eromuvek.html` | **magyar erőművi térkép**: jel = erőmű (alak és szín az energiaforrás, méret a beépített teljesítmény), oldalpanel, szűrők, nagyítás; tényleges termelés csak ellenőrzött ENTSO-E egységadatból |

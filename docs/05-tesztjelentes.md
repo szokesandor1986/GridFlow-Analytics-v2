@@ -6,7 +6,7 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 
 | Teszt | Mit fed le | Eredmény |
 |---|---|---|
-| `tests/test_site.py` | mind a 13 oldal szerkezete: cím, nyelv, menü, belső hivatkozások és horgonyok, noscript tartalék, kiegyensúlyozott HTML, nincs külső szkript vagy stíluslap, szóhasználat (nincs „áram” az energia értelmében) | 250 ellenőrzés, hibátlan |
+| `tests/test_site.py` | mind a 14 oldal szerkezete: cím, nyelv, menü, belső hivatkozások és horgonyok, noscript tartalék, kiegyensúlyozott HTML, nincs külső szkript vagy stíluslap, szóhasználat (nincs „áram” az energia értelmében) | 250 ellenőrzés, hibátlan |
 | `tests/test_publish.py` | az elemzés-generátor: tízrészes szerkezet mind a 10 témánál, a közölt számok újraszámolása a `history.json`-ból, hiányzó adat, determinizmus (két futás azonos bájtokat ad), noscript táblázatok | 140 ellenőrzés, hibátlan |
 | `tests/test_gfhist.js` | a Historikus adatréteg: óra/negyedóra/nap/hét/hónap/év rács, DST-napok (23 és 25 órás napok), szökőév, súlyozás, folyó időszak, havi tartalék, adat nélküli állapot | 8 próbacsoport, hibátlan |
 | `tests/test_hist.py` | a visszatöltés és az összesítők: rács, hiány = üres (nem nulla), 70 %-os lefedettségi szabály, CO₂ termeléssel súlyozva, nettó import, maradék terhelés és rámpa-mutatók, manifest hash, újrafuttatás változatlan fájlokat ad, a tár nem tartalmaz kulcsot | 13 próbacsoport, hibátlan |
@@ -15,7 +15,7 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 | `tests/test_plants.py` | a `plants.json` integritása (egyedi azonosítók, magyarországi koordináták, források sha256-tal, ASCII tövek, nincs szélerőmű) és a `build_plants.py` szűrése szintetikus CSV-kkel | 22 ellenőrzés, hibátlan |
 | `tests/test_gfquality.js` | az adatminőség-jelölések logikája böngésző nélkül: öt minőség, négy különböző vonalstílus, terület-kitöltés, hiányzó adat nem nulla (megszakadó útvonal, tagok összege), budapesti idő CET/CEST a március 29-i és október 25-i átállásnál (23 és 25 órás nap), címke és HTML-szűrés, mozgásgörbék | 40 ellenőrzés, hibátlan |
 | `tests/test_tokens.py` | a v3 tokenek: sorozatszínek rögzített sorrendben (világos és sötét), a nyolc erőforrás-típus aliasa, a színpad megegyezik a sötét témával, kontraszt (szöveg ≥ 4,5:1; sötét sorozat ≥ 3:1; világos felületen pontosan a sárga, aqua, magenta van 3:1 alatt), minőség-osztályok, mozgás és csökkentett mozgás, skálák | minden ellenőrzés rendben |
-| `tests/test_pages.py` | mind a 13 oldal Chrome-ban (Playwright): lásd 3. pont | 767 ellenőrzés, hibátlan |
+| `tests/test_pages.py` | mind a 14 oldal Chrome-ban (Playwright): lásd 3. pont | 835 ellenőrzés, hibátlan |
 | `test_collector/freq/hupx/jao/weather/gas/history.py` | az élő gyűjtők (változatlanok): hibatűrés, a hibás forrás nem rontja a meglévő fájlt | mind átment |
 
 Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélküli teszteket (gyűjtők, `test_publish`, `test_site`, `test_plants`, `test_gfplants`, `test_gfhist`) minden közzététel előtt lefuttatja; a böngészős próbák kézzel futtatandók, mert a böngésző letöltése lassítaná a 20 percenkénti frissítést.
@@ -39,9 +39,9 @@ Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélkül
 
 ## 3. Böngészős teljes oldalteszt
 
-A `test_pages.py` mind a 13 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
+A `test_pages.py` mind a 14 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
 
-Eredmény: **767 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
+Eredmény: **835 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 - minden oldal: nincs JS-hiba, nincs konzolhiba, nincs vízszintes túlcsordulás, a fő tartalom megjelent (asztali és mobil, világos és sötét);
 - a hárompontos főmenü, az Adatok hétmodulos sora és az aktuális rendszerkép négynézetes sora, a jelenlegi oldal jelölése, JavaScript nélkül a tíz hivatkozásos tartalék menü;
@@ -50,6 +50,7 @@ Eredmény: **767 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 - Európai piac (csúszka), Rendszerállapot (országsáv), Időjárás (legfeljebb négy település), Földgáz (térkép);
 - téma (automatikus / világos / sötét, megmarad újratöltés után), billentyűzet és fókusz, ábra-összefoglalók és táblázatnézetek;
 - adatállapotok (friss, elavult, hiányzó fájl, demo) és az alútvonal (`/GridFlow-Analytics-v2/`);
+- Adatok belépőoldal (`adatok.html`): hét csempe a megállapodott sorrendben, a csempe szövegére kattintva (valódi egérkattintás, asztali és mobil) a modul nyílik, a morzsasor és a modulváltó működik, az Európai piac nézet közvetlenül elérhető a csempéről, billentyűzet (Tab, látható fókusz, Enter), JavaScript nélkül is megvan a hét modul és a négy nézet linkje; a régi `subnav` sorok megszűntek; a modulokon morzsasor, hétmodulos modulváltó, a rendszerkép-családban négynézetes választó;
 - Vizuális nyelv (`stilus.html`, 51 ellenőrzés): öt minőség soronként terület- és vonalmintával, a címkék szavai, a színpad sötét háttere és sötét sorozatlépései világos témában is, mind a nyolc típus jelmagyarázata, a hiányos görbe megszakadása, csökkentett mozgás (a nyíl áll, a számláló azonnal a végértéket mutatja), a képernyőn kívüli animáció szünetel, a meglévő `.q` címkék változatlanok.
 
 ## 4. Ami nem ellenőrzött (őszintén)

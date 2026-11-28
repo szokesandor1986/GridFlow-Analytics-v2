@@ -4,13 +4,14 @@ Jóváhagyott kiindulás: a v2 repó továbbfejlesztése, két ág párhuzamosan
 
 ## 1. Szerkezet (három főmenüpont, az Adatok alatt hét modul)
 
-> **Változás (V2 átalakítás, 1. szakasz).** A korábbi hét menüpontot három főmenüpont váltotta: **Főoldal – Elemzések – Adatok**. Az Adatok alatt a modulok egy második sorban (`nav.subnav`) érhetők el; az aktuális rendszerkép négy nézete külön, harmadik sorban (`nav.subnav2`). A Rólunk oldal a láblécben van. A menüt egyetlen helyen, a `gf.js` MENU/DATA/SUB tömbjei határozzák meg; a JavaScript nélküli tartalék menü (noscript) mind a tíz hivatkozást adja.
+> **Változás (V2 átalakítás, 1. szakasz).** A korábbi hét menüpontot három főmenüpont váltotta: **Főoldal – Elemzések – Adatok**. Az **Adatok** a belépőoldalra (`adatok.html`) visz: hét nagy csempe a modulokra (a Rendszerkép csempéjén a négy nézet közvetlen linkjei is). A modulokon a két menüsor helyett **morzsasor** (`nav.crumb`: Adatok › modul) és **modulváltó** (`select`) van; a Rendszerkép négy nézetét a `nav.views` szegmentált választó adja (az oldal fejlécében, nem külön menüsor). A négy nézet külön fájl marad (az URL-ek és a tartalom változatlan); a valódi egyesítés külön szeletben, később. A Rólunk oldal a láblécben van. A menüt egyetlen helyen, a `gf.js` MENU/DATA/SUB tömbjei határozzák meg; a JavaScript nélküli tartalék menü (noscript) mind a tíz hivatkozást adja.
 
 | Hely | Fájl | Tartalom |
 |---|---|---|
 | Főoldal | `index.html` | főcím és alcím, kiemelt elemzés, legfrissebb publikációk, a rendszer jelenlegi képe (élő számok), történeti trendek (havi adatból), kiemelt témák, módszertan és források |
 | Elemzések | `elemzesek.html`, `elemzesek/<téma>.html` | a tíz téma publikációi rögzített szerkezetben; témaszűrő |
-| Adatok → Aktuális rendszerkép | `rendszerkep.html` + nézetei | A–G szekciók élő összefoglalóval; nézetei (`subnav2`): Áttekintés, `hatarok.html`, `muszaki.html`, `europa.html` |
+| Adatok (belépő) | `adatok.html` | hét csempe a modulokra, statikus HTML (JavaScript nélkül is működik); a csempe egész felülete kattintható |
+| Adatok → Aktuális rendszerkép | `rendszerkep.html` + nézetei | A–G szekciók élő összefoglalóval; nézetei (`nav.views`): Áttekintés, `hatarok.html`, `muszaki.html`, `europa.html` |
 | Adatok → Historikus adatok | `historikus.html` | ország, kategória, időszak, felbontás, összehasonlítás; letölthető adat |
 | Adatok → Erőművek és termelőegységek | `eromuvek.html` | magyar erőművi térkép: jel = erőmű, szűrők, nagyítás, oldalpanel; tényleges termelés csak ellenőrzött ENTSO-E egységadatból |
 | Adatok → Időjárási adatok | `idojaras.html` | óránkénti időjárás, település-összevetés |

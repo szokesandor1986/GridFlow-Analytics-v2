@@ -100,7 +100,6 @@ header.site :where(a,button):focus-visible{outline-color:#ffffff}
   header.site nav.mainnav ul{flex-direction:column}
   header.site nav.mainnav a[aria-current]{box-shadow:inset 3px 0 0 var(--turq)}
 }
-nav.subnav{margin:0 0 14px}
 nav.tabs a:hover{border-color:var(--ink2)}
 footer.site{margin-top:32px;background:var(--navy-deep);color:var(--hdr-ink2);font-size:13px;line-height:1.5}
 footer.site .gfin{max-width:1100px;margin:0 auto;padding:18px 16px 26px}
@@ -199,16 +198,6 @@ nav.nsnav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 16px;background:
 nav.nsnav a{color:var(--hdr-ink);font-weight:650;text-decoration:none;padding:4px 2px}
 nav.nsnav a:hover{text-decoration:underline}
 
-/* ---- három főmenü: az Adatok alatti modulsor (subnav) és a rendszerkép-nézetek sora (subnav2) */
-nav.tabs.subnav a{font-weight:600}
-nav.tabs.subnav a[aria-current="true"]{color:var(--ink);border-color:var(--ink2)}
-nav.tabs.subnav2{margin:-6px 0 14px;padding-left:2px}
-nav.tabs.subnav2 a{padding:4px 11px;font-size:13px;border-style:dashed}
-nav.tabs.subnav2 a[aria-current="page"]{border-style:solid}
-@media (max-width:700px){
-  nav.tabs.subnav,nav.tabs.subnav2{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:thin}
-  nav.tabs.subnav a,nav.tabs.subnav2 a{flex:none;white-space:nowrap;scroll-snap-align:start}
-}
 header.site nav.mainnav a{font-weight:600}
 @media (min-width:1101px){header.site nav.mainnav a{padding:8px 16px;font-size:15.5px}}
 
@@ -248,7 +237,6 @@ svg.pmap.grab{cursor:grabbing}
 .pmaphint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:1px 8px;border-radius:999px;pointer-events:none}
 @media (forced-colors:active){.pm-body{stroke:CanvasText}.pm-in{fill:CanvasText}}
 @media (prefers-reduced-motion:no-preference){.pm-body,.pm-in{transition:stroke-width .12s}}
-nav.tabs.subnav a{padding:6px 11px;font-size:13.5px}
 
 /* ======================================================================================================
    v3 – vizuális nyelv (1a szelet): tokenek, színpad, adatminőség-jelölők, mozgás.
@@ -320,3 +308,38 @@ nav.tabs.subnav a{padding:6px 11px;font-size:13.5px}
 .t-label{font-size:var(--fs-sm);color:var(--ink2)}
 :lang(hu) .hy{hyphens:auto;-webkit-hyphens:auto}
 .tbl{overflow-x:auto;max-width:100%}
+
+/* ---- 1b: morzsasor + modulváltó az Adatok moduljain, nézetválasztó a Rendszerképen, belépőoldal csempéi */
+nav.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);font-size:var(--fs-md);color:var(--ink2)}
+nav.crumb a{color:var(--link);text-decoration:none;font-weight:650}
+nav.crumb a:hover{text-decoration:underline}
+nav.crumb b{color:var(--ink);font-weight:650}
+nav.crumb .sep{color:var(--muted)}
+nav.crumb .modsel{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--muted)}
+nav.crumb select{font:inherit;font-size:var(--fs-sm);color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:var(--r-pill);padding:5px 28px 5px 12px;max-width:60vw;cursor:pointer}
+nav.crumb select:hover{border-color:var(--ink2)}
+nav.views{display:inline-flex;max-width:100%;overflow-x:auto;gap:2px;margin:0 0 var(--sp-4);padding:3px;border:1px solid var(--grid);border-radius:var(--r-pill);background:var(--surface);scrollbar-width:thin}
+nav.views a{flex:none;white-space:nowrap;padding:6px 14px;border-radius:var(--r-pill);color:var(--ink2);text-decoration:none;font-size:var(--fs-md);font-weight:600}
+nav.views a:hover{color:var(--ink);background:var(--neutral)}
+nav.views a[aria-current="page"]{background:var(--navy-deep);color:var(--hdr-ink)}
+@media (forced-colors:active){nav.views a[aria-current="page"]{outline:2px solid CanvasText}}
+@media (max-width:560px){nav.crumb .modsel{margin-left:0;width:100%}nav.crumb select{max-width:100%;flex:1}}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--sp-4);margin:var(--sp-5) 0 0}
+.tile{position:relative;display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5);margin:0;color:var(--ink);text-decoration:none;
+      background:var(--surface);border:1px solid var(--grid);border-radius:var(--r-card)}
+.tile:hover{border-color:var(--ink2)}
+.tile .ico{width:44px;height:44px;color:var(--turq);flex:none}
+.tile h2{font-size:var(--fs-lg);margin:var(--sp-2) 0 0;line-height:1.25}
+.tile h2 a{color:var(--ink);text-decoration:none}
+.tile h2 a::after{content:"";position:absolute;inset:0;border-radius:var(--r-card)}   /* az egész csempe kattintható, de egyetlen hivatkozás marad */
+.tile h2 a:focus-visible{outline:none}
+.tile:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.tile p{margin:0;color:var(--ink2);font-size:var(--fs-md);line-height:1.5}
+.tile .src{margin-top:auto;padding-top:var(--sp-2);font-size:var(--fs-xs);color:var(--muted)}
+.tile.wide{grid-column:span 2}
+.tile .views2{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--sp-2)}
+.tile .views2 a{padding:4px 11px;border:1px solid var(--grid);border-radius:var(--r-pill);font-size:var(--fs-sm);color:var(--link);text-decoration:none;font-weight:600;background:var(--surface)}
+.tile .views2 a:hover{border-color:var(--ink2);text-decoration:underline}
+@media (max-width:640px){.tile.wide{grid-column:auto}}
+@media (prefers-reduced-motion:no-preference){.tile{transition:transform .15s var(--ease-out),border-color .15s}.tile:hover{transform:translateY(-2px)}}
