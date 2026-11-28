@@ -49,6 +49,7 @@ jobs:
         run: |
           python -I tests/test_collector.py
           python -I tests/test_freq.py
+          python -I tests/test_energycharts.py
           python -I tests/test_hupx.py
           python -I tests/test_jao.py
           python -I tests/test_weather.py
@@ -79,7 +80,7 @@ jobs:
           # oldalak: a hét főmenüpont és a Rendszerkép részletes nézetei (hatarok, muszaki, europa, idojaras, foldgaz)
           cp index.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html adatok.html dist/
           cp hatarok.html muszaki.html europa.html foldgaz.html idojaras.html forgotomeg.html stresszradar.html europe-geo.json hu-geo.json plants.json dist/
-          cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json dist/
+          cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json demo-installed.json dist/
           cp -r assets dist/assets
           cp -r demo-elemzesek dist/ 2>/dev/null || true
           cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
@@ -127,6 +128,18 @@ jobs:
           mkdir -p dist
           curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/frequency.json" -o dist/frequency.json || rm -f dist/frequency.json
           python freq.py --out dist/frequency.json --max-fetch 3
+
+      # Beépített teljesítmény (Energy-Charts, kulcs nélkül, CC BY 4.0). Az előző állapotot az élő oldalról töltjük le;
+      # hiba esetén a fájl nem íródik felül. A frekvencia-lépés kérései után kell várni (2 kérés/perc korlát).
+      - name: Beépített teljesítmény (Energy-Charts)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          mkdir -p dist
+          curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/installed-hu.json" -o dist/installed-hu.json || rm -f dist/installed-hu.json
+          sleep 60
+          python energycharts.py --out dist/installed-hu.json
 
       # Időjárás (Open-Meteo, kulcs nélkül, nem kereskedelmi használat, CC BY 4.0). Hiba esetén az előző fájl marad az élő oldalról.
       - name: Időjárás (Open-Meteo)

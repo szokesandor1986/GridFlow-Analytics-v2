@@ -391,6 +391,22 @@ def test_stresszradar_nincs_adat(browser, base):
     pg.close()
 
 
+def test_eromuvek_installed(browser, base):
+    """Erőművek: az Energy-Charts beépített teljesítmény kártya a demo adatból, GW -> MW átváltással és az ENTSO-E értékkel való összevetéssel."""
+    errs = []
+    pg = open_page(browser, base, "eromuvek", {"width": 1280, "height": 900}, "light", errs, wait=2500)
+    check(pg.evaluate("!document.getElementById('cInst').hidden"), "Erőművek: a beépített teljesítmény kártya látszik")
+    rows = pg.evaluate("[...document.querySelectorAll('#instTbl tbody tr')].map(r => [...r.children].map(c => c.textContent.trim()))")
+    sol = [r for r in rows if r[0] == "Solar"]
+    check(sol and sol[0][1].replace("\u00a0", " ").replace(" ", "").startswith("9100MW"), "Erőművek: a 9,1 GW napenergia 9100 MW-ra váltva (%s)" % (sol[:1],))
+    check(sol and sol[0][3].replace(" ", "").startswith("8500MW") and "%" in sol[0][4], "Erőművek: az ENTSO-E 8500 MW és az eltérés látszik (%s)" % (sol[:1],))
+    check(any(r[0] == "Fossil gas" and r[3] != "–" for r in rows) and any(r[0] == "Hydro Run-of-River" and r[3] == "–" for r in rows), "Erőművek: csak az egyértelműen megfeleltethető típusok vethetők össze")
+    check(pg.evaluate("document.querySelectorAll('#instChart svg').length") == 1, "Erőművek: az idősor-ábra megvan")
+    check("nem mutatja meg, melyik forrás a pontosabb" in pg.evaluate("document.getElementById('instNote').textContent"), "Erőművek: az eltérés értelmezési korlátja kimondva")
+    check(overflow(pg) <= 1 and not errs, "Erőművek: nincs túlcsordulás és JS-hiba %s" % errs[:2])
+    pg.close()
+
+
 def test_idojaras_nincs_wx(browser, base):
     """Ha az időjárási múlt-adattár még nincs meg, az összefüggés-szekció érthető üzenetet ad, az oldal többi része működik."""
     errs = []
@@ -1311,7 +1327,7 @@ def main():
         try:
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_publication_pages, test_rendszerkep, test_nemzetkozi,
-                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_missing_data,
+                       test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
                        test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)

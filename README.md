@@ -294,3 +294,9 @@ A `jao.py` az első futáskor egy órányi `finalComputation`, `netPos` és `max
 - **Adat:** csak HU, 2024-től a `hist/` tárban, új kategóriák: `imb_price` (eltérési ár: long/short), `imb_volume`, `bal_afrr`, `bal_mfrr` (felfelé/lefelé aktivált és ajánlott MW), `bal_price` (aktivált energia ára). Letöltés: `backfill.collect` (HOME-ágon), feldolgozás: `balancing.py`. Forrás: ENTSO-E 17.1.F/G/H, 12.3.E; ugyanazok a lekérdezések, mint a `collector.py`-ban.
 - **Számítás:** `assets/gfstress.js` (tiszta függvények, `tests/test_gfstress.js`). 12 külön mutató, mindegyik a saját napi történetéhez mért percentilissel (középrang, legalább 30 korábbi nap); nincs összetett index és nincs súly. A „emelkedett” (≥80.) és „kiugró” (≥95.) jelölés megjelenítési jelölés, nem határérték.
 - **Ellenőrzendő az első éles futáson:** az ENTSO-E oszlopnevek (long/short, Up/Down, Offered/Activated) és az eltérés-mennyiség mértékegysége (MW).
+
+## Energy-Charts: beépített teljesítmény (`energycharts.py`, Erőművek oldal)
+
+- **Adat:** Energy-Charts API `/v2/installed_power` (HU, havi lépés; tartalék: v1, majd éves), CC BY 4.0. Kimenet: `installed-hu.json` (az `update.yml` ütemezett futása készíti, az előző állapotot az élő oldalról tölti le; hiba esetén nem íródik felül). Korlát: 2 kérés/perc.
+- **Megjelenítés:** az Erőművek oldal „Beépített teljesítmény két független forrásból” kártyája: típusonként az Energy-Charts értéke (a közölt egységből MW-ra váltva), az ENTSO-E országos értékével csak az egyértelműen megfeleltethető típusokra (atom, gáz, szén, nap, szél). Az eltérés nem mondja meg, melyik forrás pontosabb.
+- **Ellenőrzendő az első éles futáson:** a v2 válasz szerkezete (`series`, `data`, `unit`) és a típusnevek; ismeretlen egységnél az oldal nem vált át és nem vet össze.

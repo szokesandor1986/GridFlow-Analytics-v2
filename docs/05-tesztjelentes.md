@@ -94,3 +94,8 @@ Eredmény: **868 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 - **Python (`tests/test_balancing.py`):** az ENTSO-E oszlopok feldolgozása (long/short, több termékidősor összeadása, üres bemenet), a `backfill.collect` bekötése HU-ra (öt új kategória, csak HU).
 - **JS (`tests/test_gfstress.js`):** percentilis (középrang, kevés előzmény → null, hiány kezelése), irány (alacsony = feszesebb), állapot-küszöbök, napi értékek, percentilis-sor.
 - **Böngészős (`test_stresszradar`, `test_stresszradar_nincs_adat`):** a kártya értéke és percentilise egyezik a demo adattárral, kártyaválasztás, nincs összetett index, kevés előzmény → nincs adat, mobil/sötét téma, adat nélküli oldal.
+
+## Energy-Charts beépített teljesítmény
+
+- **Python (`tests/test_energycharts.py`):** v2 és v1 válasz feldolgozása, hiány = null, csupa-null típus kimarad, v2 → v1 tartalék, hiba esetén üres kimenet, 429 és Retry-After.
+- **Böngészős (`test_eromuvek_installed`):** a demo adatból a 9,1 GW napenergia 9100 MW-ra váltva, az ENTSO-E értékkel való összevetés, a nem megfeleltethető típus „–”, idősor-ábra, értelmezési korlát kimondva.

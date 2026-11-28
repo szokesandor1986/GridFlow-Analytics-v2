@@ -40,6 +40,10 @@ table.pt th:first-child,table.pt td:first-child{text-align:left}
 table.pt td{padding:8px 9px;border-bottom:1px solid var(--grid)}
 table.pt td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 table.pt .nodata{font-size:12.5px;color:var(--muted)}
+#instTbl{margin-bottom:14px}
+.itbl{border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.itbl th,.itbl td{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--grid)}
+.itbl td.num,.itbl th.num{text-align:right;font-variant-numeric:tabular-nums}
 .cov{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,3fr) minmax(90px,.9fr);gap:8px 14px;align-items:center;font-size:14px}
 .cov .bar{height:12px;border-radius:6px;background:var(--neutral);overflow:hidden}
 .cov .bar i{display:block;height:100%;background:var(--fc);min-width:2px}
@@ -83,6 +87,14 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
     <p class="hint" id="covHint"></p>
     <div class="cov" id="cov"></div>
     <p class="note" id="covNote"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-inst" id="cInst" hidden>
+    <h2 id="h-inst">Beépített teljesítmény két független forrásból</h2>
+    <p class="hint" id="instHint"></p>
+    <div class="tbl" id="instTbl"></div>
+    <div class="chart" id="instChart" role="img" aria-label="Beépített teljesítmény alakulása típusonként, MW"></div>
+    <p class="note" id="instNote"></p>
   </section>
 
   <section class="card" aria-labelledby="h-un">
@@ -257,9 +269,47 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
       "<p><b>Mit nem tudunk.</b> A szél- és a legtöbb naperőműhöz nincs hiteles, koordinátás nyílt forrásunk; kisebb (100 MW alatti) egységek termelése nem közölt az ENTSO-E blokkszintű adatában; a termelés nem valós idejű, az utolsó közölt óra látszik; az üzemállapotot nem következtetjük, csak az adatból olvassuk ki. A módszer részletei a <a href=\"modszertan.html\">Módszertanban</a> olvashatók.</p>";
   }
 
+  // ------------------------------------------------------------------ beépített teljesítmény: Energy-Charts és ENTSO-E
+  var IMAP = [["nuclear", "Atomerőmű", function (n) { return n === "nuclear"; }], ["gas", "Földgáz", function (n) { return n === "fossil gas"; }],
+    ["coal", "Szén", function (n) { return n.indexOf("fossil brown coal") === 0 || n.indexOf("fossil hard coal") === 0; }],
+    ["solar", "Napenergia", function (n) { return n === "solar"; }], ["wind", "Szél", function (n) { return n === "wind onshore"; }]];
+  function toMW(v, unit) {
+    var u = String(unit || "").trim().toLowerCase();
+    if (v == null) return null;
+    return u === "gw" ? v * 1000 : u === "mw" ? v : u === "kw" ? v / 1000 : null;
+  }
+  function installed() {
+    var I = S.I, box = $("cInst");
+    if (!I || !I.series || !I.series.length || !I.periods || !I.periods.length) { box.hidden = true; return; }
+    var u = I.unit, ok = ["gw", "mw", "kw"].indexOf(String(u || "").trim().toLowerCase()) >= 0;
+    box.hidden = false;
+    var last = function (v) { for (var i = v.length - 1; i >= 0; i--) if (v[i] != null) return i; return -1; };
+    var ser = I.series.map(function (x) { var li = last(x.values); return { name: x.name, id: x.id, values: x.values, li: li, mw: li >= 0 ? toMW(x.values[li], u) : null, raw: li >= 0 ? x.values[li] : null }; });
+    $("instHint").innerHTML = GFQ.chipHTML("measured", "Energy-Charts (Fraunhofer ISE), CC BY 4.0", "időszak: " + esc(I.periods[0]) + " – " + esc(I.periods[I.periods.length - 1])) +
+      " Az Energy-Charts által közölt beépített teljesítmény típusonként, mellette az ENTSO-E országos értéke ott, ahol a két típus egyértelműen megfeleltethető.";
+    if (!ok) { $("instTbl").innerHTML = '<p class="hint">A közölt mértékegység („' + esc(u || "nincs") + '”) nem ismert, ezért az értékeket nem váltjuk át és nem vetjük össze.</p>'; }
+    var E = S.E && S.E.installed_mw, rows = "";
+    ser.slice().sort(function (a, b) { return (b.mw || 0) - (a.mw || 0); }).forEach(function (x) {
+      var nm = x.name.toLowerCase(), cls = IMAP.filter(function (m) { return m[2](nm); })[0];
+      var en = null;
+      if (cls && E && E[cls[0]] != null) {
+        var sum = ser.filter(function (y) { return cls[2](y.name.toLowerCase()) && y.mw != null; }).reduce(function (a, y) { return a + y.mw; }, 0);
+        en = E[cls[0]]; x.sum = sum;
+      }
+      var cmp = ok && en != null && x.sum ? nf((x.sum / en - 1) * 100, 0) + " %" : "–";
+      rows += "<tr><td>" + esc(x.name) + '</td><td class="num">' + (x.mw != null ? nf(x.mw, 0) + " MW" : (x.raw != null ? nf(x.raw, 1) + " " + esc(u || "") : "–")) + "</td><td>" + (x.li >= 0 ? esc(I.periods[x.li]) : "–") + '</td><td class="num">' + (ok && en != null ? nf(en, 0) + " MW" : "–") + '</td><td class="num">' + cmp + "</td></tr>";
+    });
+    if (ok) $("instTbl").innerHTML = '<table class="itbl"><thead><tr><th>Típus (Energy-Charts)</th><th class="num">Energy-Charts</th><th>Időszak</th><th class="num">ENTSO-E országos</th><th class="num">Eltérés</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    var top = ser.filter(function (x) { return x.mw != null; }).sort(function (a, b) { return b.mw - a.mw; }).slice(0, 6);
+    if (ok && top.length && I.periods.length > 1 && window.GFChart) {
+      GFChart.line($("instChart"), { labels: I.periods, series: top.map(function (x) { return { id: x.id, label: x.name, values: x.values.map(function (v) { return toMW(v, u); }) }; }), unit: "MW", dec: 0, height: 260, zero: true, title: "Beépített teljesítmény, MW (Energy-Charts)" });
+    } else $("instChart").innerHTML = "";
+    $("instNote").textContent = "Az eltérés nem mutatja meg, melyik forrás a pontosabb: a két adatbázis lefedettsége és definíciója eltérhet (például a kisebb napelemes erőművek közlése). Az időbélyeg az időszakot jelöli, az érték a végén érvényes beépített teljesítmény. A hiányzó érték üres marad, nem nulla.";
+  }
+
   // ------------------------------------------------------------------ indulás
   function start() {
-    Promise.all([j("plants.json", { static: true }), j(demo ? "demo-engineer.json" : "engineer.json"), j("hu-geo.json", { static: true })]).then(function (r) {
+    Promise.all([j("plants.json", { static: true }), j(demo ? "demo-engineer.json" : "engineer.json"), j("hu-geo.json", { static: true }), j(demo ? "demo-installed.json" : "installed-hu.json")]).then(function (r) {
       var PL = r[0], E = r[1], G = r[2];
       GF.loaded();
       var miss = [];
@@ -267,7 +317,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
       var st0 = GF.banners($("banners"), { demo: demo || !!(E && E.demo), generatedUtc: E && E.generated_utc, staleHours: 3, missing: miss, what: "az egységszintű adatok", demoText: "A kitalált minta csak az oldal működését mutatja; az egységek és értékek nem valósak." });
       $("meta").innerHTML = GF.stateTag(st0) + (E && E.generated_utc ? "<span>Egységadat generálva: " + esc(GF.stamp(E.generated_utc)) + "</span>" : "");
       if (!PL || !G) { $("map").innerHTML = '<p class="hint" style="padding:16px">Az erőművi nyilvántartás vagy a térképgeometria nem tölthető be, ezért a térkép nem jelenik meg.</p>'; return; }
-      S.plants = PL.plants; S.fuels = PL.fuels; S.srcMeta = PL.sources; S.E = E; S.visible = {};
+      S.plants = PL.plants; S.fuels = PL.fuels; S.srcMeta = PL.sources; S.E = E; S.I = r[3]; S.visible = {};
       S.now = demo && E && E.generated_utc ? +new Date(E.generated_utc) : Date.now();
       S.pst = GFPlants.plantStates(S.plants, E, { now: S.now }); S.states = S.pst.states;
       $("sub").textContent = "A térkép " + S.plants.length + " erőművet mutat (" + nf(S.plants.reduce(function (a, p) { return a + p.capacity_mw; }, 0), 0) + " MW beépített teljesítmény a nyílt adatbázisok szerint); tényleges termelést csak az ellenőrzött ENTSO-E egységadatból jelez.";
@@ -288,7 +338,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
       });
       ctl.appendChild(bp); wrap.appendChild(ctl);
       var hint = document.createElement("div"); hint.className = "pmaphint"; hint.textContent = "Ctrl + görgő: nagyítás"; wrap.appendChild(hint);
-      allSummary(); coverage(); unmatched(); allTable(); sources();
+      allSummary(); coverage(); installed(); unmatched(); allTable(); sources();
       var q = new URLSearchParams(location.search).get("p"); if (q && plantById(q)) S.map.select(q, false);
     });
   }
