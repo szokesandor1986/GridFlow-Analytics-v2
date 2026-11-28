@@ -15,7 +15,8 @@ Ez a jelentés azt rögzíti, mit ellenőriztünk, mivel és milyen eredménnyel
 | `tests/test_plants.py` | a `plants.json` integritása (egyedi azonosítók, magyarországi koordináták, források sha256-tal, ASCII tövek, nincs szélerőmű) és a `build_plants.py` szűrése szintetikus CSV-kkel | 22 ellenőrzés, hibátlan |
 | `tests/test_gfquality.js` | az adatminőség-jelölések logikája böngésző nélkül: öt minőség, négy különböző vonalstílus, terület-kitöltés, hiányzó adat nem nulla (megszakadó útvonal, tagok összege), budapesti idő CET/CEST a március 29-i és október 25-i átállásnál (23 és 25 órás nap), címke és HTML-szűrés, mozgásgörbék | 40 ellenőrzés, hibátlan |
 | `tests/test_tokens.py` | a v3 tokenek: sorozatszínek rögzített sorrendben (világos és sötét), a nyolc erőforrás-típus aliasa, a színpad megegyezik a sötét témával, kontraszt (szöveg ≥ 4,5:1; sötét sorozat ≥ 3:1; világos felületen pontosan a sárga, aqua, magenta van 3:1 alatt), minőség-osztályok, mozgás és csökkentett mozgás, skálák | minden ellenőrzés rendben |
-| `tests/test_pages.py` | mind a 14 oldal Chrome-ban (Playwright): lásd 3. pont | 835 ellenőrzés, hibátlan |
+| `tests/test_gfday.js` | „A nap alakja” számításai: helyi nap 23/24/25 órával, nettó terhelés (mért → számított, előrejelzés → előrejelzett, különben nincs adat), esti rámpa, negyedórás árak órás átlaga, megfigyelési szabályok | 43 ellenőrzés, hibátlan |
+| `tests/test_pages.py` | mind a 14 oldal Chrome-ban (Playwright): lásd 3. pont | 841 ellenőrzés, hibátlan |
 | `test_collector/freq/hupx/jao/weather/gas/history.py` | az élő gyűjtők (változatlanok): hibatűrés, a hibás forrás nem rontja a meglévő fájlt | mind átment |
 
 Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélküli teszteket (gyűjtők, `test_publish`, `test_site`, `test_plants`, `test_gfplants`, `test_gfhist`) minden közzététel előtt lefuttatja; a böngészős próbák kézzel futtatandók, mert a böngésző letöltése lassítaná a 20 percenkénti frissítést.
@@ -41,7 +42,7 @@ Futtatás: README, „Tesztek” szakasz. Az `update.yml` a böngésző nélkül
 
 A `test_pages.py` mind a 14 oldalt megnyitja a demo adattal asztali és mobil méretben, világos és sötét módban. A futás során egy hibát találtunk, ami teszt-oldali volt (az ugrólink Enter-je a `#main` horgonyt írta a címbe, és az újratöltés onnan folytatta a Tab-bejárást); a tesztet javítottuk, a lap hibátlan.
 
-Eredmény: **835 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
+Eredmény: **841 ellenőrzés, hibátlan** (`MINDEN OK`). Lefedett területek:
 
 - minden oldal: nincs JS-hiba, nincs konzolhiba, nincs vízszintes túlcsordulás, a fő tartalom megjelent (asztali és mobil, világos és sötét);
 - a hárompontos főmenü, az Adatok hétmodulos sora és az aktuális rendszerkép négynézetes sora, a jelenlegi oldal jelölése, JavaScript nélkül a tíz hivatkozásos tartalék menü;

@@ -85,3 +85,10 @@ Valós idejű jelzés; kereskedelmi funkciók; külső betűtípus, analitika va
 - **Állapot a kitöltésen és a körvonalon:** teli korong, amelynek területe a terheléssel arányos = termel; tömör, üres jel = csak beépített teljesítmény ismert („nincs adat”, nem „áll”); szaggatott körvonal és vízszintes vonás = 0 MW az utolsó közölt órában; pontozott körvonal = nem friss egységadat; narancs háromság = bejelentett kiesés. A kijelölés tömör, sötét keret (nem szaggatott, hogy ne keveredjen az „áll” jelzéssel).
 - **Színek:** a hét energiaforrás színe a `dataviz` ellenőrzőn futott (világos módban megfelelt; sötét módban a figyelmeztetés a második kódolás — az alak — miatt elfogadott).
 - **Mozgás:** húzás, + / − / alapnézet / BP gomb, Ctrl + görgő, két ujjas csípés; a sima görgetés az oldalt görgeti, mobilon az alapnézet nem fogja meg az érintést.
+
+## Főoldal (1c) – „A nap alakja”
+
+- Sötét színpad: h1, élő sáv (fogyasztás, jelentett termelés, nettó import, day-ahead ár, hálózati frekvencia – mindegyik minőségjelzéssel, forrással és helyi idővel), majd „A nap alakja” ábra.
+- Az ábra egy helyi napot (Europe/Budapest, 23/24/25 órás napok) mutat: típusonkénti termelés, fogyasztás (mért/előrejelzett), nettó terhelés (számított/előrejelzett), esti rámpa, órás day-ahead ár (negatív ár külön jelölve), „most” jelölés. Hat lépés emeli ki a rétegeket; billentyűzettel és táblázatos nézettel is használható. Számítások: `assets/gfday.js`, megjelenítés: `assets/gfstage.js`.
+- „A nap megfigyelése” csak akkor jelenik meg, ha számított alapja van (negatív ár; rekord esti rámpa vagy napenergia-részarány legalább 5 teljes referencianaphoz képest; import-irányváltás). A HMKE-megjegyzés a nettó terhelés mellett kötelező.
+- Alatta: kiemelt elemzés + 3 legutóbbi, kapcsolódó nézetek (határáramlás, erőművek, időjárás), trendek, témák, módszertan.

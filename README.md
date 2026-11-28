@@ -66,6 +66,7 @@ node tests/test_gfhist.js           # a historikus adatréteg (hist és havi tar
 node tests/test_gfplants.js         # az erőművi modul logikája: vetítés, névpárosítás, állapotok, 24 órás energia, lefedettség
 python -I tests/test_plants.py      # a plants.json integritása és a build_plants.py szűrése (szintetikus CSV-kkel)
 python -I tests/test_tokens.py      # a v3 vizuális nyelv tokenjei: sorozatszínek, színpad, kontraszt, minőség-osztályok, mozgás
+node tests/test_gfday.js            # „A nap alakja” számításai: helyi nap (23/24/25 óra), nettó terhelés, esti rámpa, órás ár, megfigyelési szabályok
 node tests/test_gfquality.js        # az adatminőség-jelölések logikája: vonal- és területstílus, hiányzó adat nem nulla, budapesti idő (DST), címke
 python -I tests/test_hist.py        # visszatöltés, összesítés, tár (kitalált klienssel, hálózat nélkül; lassabb)
 python -I tests/test_historikus.py  # a Historikus adatok oldal böngészős próbája (Playwright)

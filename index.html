@@ -10,18 +10,24 @@
 <script src="assets/gf.js"></script>
 <script src="assets/gfchart.js" defer></script>
 <script src="assets/gfpub.js" defer></script>
+<script src="assets/gfquality.js" defer></script>
+<script src="assets/gfday.js" defer></script>
+<script src="assets/gfstage.js" defer></script>
 </head>
 <body data-section="kezdolap" data-page="index.html">
 <noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main>
   <div id="banners"></div>
-  <header class="hero2">
-    <p class="eyebrow">GridFlow Analytics</p>
-    <h1>Értsük meg, mi történik a magyar villamosenergia-rendszerben.</h1>
-    <p class="lead">Független, adatvezérelt elemzések a villamosenergia-termelésről, a piacról és a hálózat működéséről.</p>
-    <p class="slogan">Safety first. Power always.</p>
-    <p class="cta"><a class="primary" href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">A rendszer jelenlegi képe</a><a href="historikus.html">Historikus adatok</a></p>
-  </header>
+  <section class="stage home-stage" aria-labelledby="h-title">
+    <p class="eyebrow">GridFlow Analytics · Safety first. Power always.</p>
+    <h1 id="h-title">Értsük meg, mi történik a magyar villamosenergia-rendszerben.</h1>
+    <p class="lead">Független, adatvezérelt elemzések a villamosenergia-termelésről, a piacról és a hálózat működéséről. Minden érték mellett látszik, mért, számított, becsült vagy előrejelzett.</p>
+    <div class="kpis" id="kpis" aria-label="A rendszer jelenlegi képe"></div>
+    <p class="hint" id="nowhint">Az utolsó közölt érték látszik. A közlés késik, ezért az „utolsó adat” nem a pillanatnyi állapot. <a href="rendszerkep.html">Teljes rendszerkép</a></p>
+    <h2 id="h-day">A nap alakja</h2>
+    <div id="stage"><p class="hint">A napi nézet betöltése…</p></div>
+    <div id="obs"></div>
+  </section>
 
   <section class="sec" aria-labelledby="h-feat">
     <h2 id="h-feat">Kiemelt elemzés</h2>
@@ -34,11 +40,13 @@
     <div class="grid3 pubs" id="latest"></div>
   </section>
 
-  <section class="sec" aria-labelledby="h-now">
-    <h2 id="h-now">A rendszer jelenlegi képe</h2>
-    <p class="hint" id="nowhint">Az utolsó közölt óra értékei. A közlés késik, ezért az „utolsó adat” nem a pillanatnyi állapot.</p>
-    <div class="card"><div class="kpis" id="kpis"></div></div>
-    <p class="hint"><a href="rendszerkep.html">Teljes rendszerkép: termelés, fogyasztás, határkeresztező áramlások, árak, műszaki és rendszerüzemi adatok</a></p>
+  <section class="sec" aria-labelledby="h-rel">
+    <h2 id="h-rel">Kapcsolódó nézetek</h2>
+    <div class="related" id="related">
+      <a class="card" href="hatarok.html"><svg class="ico" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 14h26l-5-5M34 26H8l5 5"/></svg><h3>Határáramlás és árak</h3><p class="hint">Fizikai áramlások és zónaárak a határokon, mozgó áramlási irányokkal.</p></a>
+      <a class="card" href="eromuvek.html"><svg class="ico" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 34V16l8 5v-5l8 5v-5l8 5v13zM12 34v-5M20 34v-5"/></svg><h3>Erőművek</h3><p class="hint">Termelőegységek térképen és a jelentett termelés típusonként.</p></a>
+      <a class="card" href="idojaras.html"><svg class="ico" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="14" cy="14" r="5"/><path d="M10 30a6 6 0 0 1 1-12 8 8 0 0 1 15 2 5 5 0 0 1 0 10z"/></svg><h3>Időjárás</h3><p class="hint">A szél, a napsugárzás és a hőmérséklet a termeléssel és a fogyasztással együtt.</p></a>
+    </div>
   </section>
 
   <section class="sec" aria-labelledby="h-trend">
@@ -74,38 +82,61 @@
     var dir = GFPub.dir(demo), list = idx.publications.slice(), f = list.filter(function (p) { return p.featured; })[0] || list[0];
     $("featured").textContent = ""; if (f) $("featured").appendChild(GFPub.card(f, dir, { big: true }));
     var lat = $("latest"); lat.textContent = "";
-    list.filter(function (p) { return p !== f && p.status !== "adatra vár"; }).slice(0, 6).forEach(function (p) { lat.appendChild(GFPub.card(p, dir)); });
+    list.filter(function (p) { return p !== f && p.status !== "adatra vár"; }).slice(0, 3).forEach(function (p) { lat.appendChild(GFPub.card(p, dir)); });
     var t = $("topics"); t.textContent = "";
     list.forEach(function (p) { var a = document.createElement("a"); a.href = dir + p.slug + ".html"; a.textContent = p.topic; t.appendChild(a); });
   }
 
-  // ---- jelenlegi kép (engineer.json: termelés és fogyasztás; data.json: nettó import és day-ahead ár)
-  function kpi(k, v, u, s) { return '<div class="kpi"><div class="k">' + GF.esc(k) + '</div><div class="n">' + (v == null ? '<span class="nodata">nincs adat</span>' : GF.esc(GF.nf(v, 0)) + "<small>" + GF.esc(u) + "</small>") + '</div><div class="s">' + s + "</div></div>"; }
-  function now(E, D) {
-    var cells = [], q = " " + GF.q("prelim");
-    if (E && E.load && E.load.actual) {
-      var li = lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; });
-      cells.push(li < 0 ? kpi("Fogyasztás", null, "MW", "") : kpi("Fogyasztás", E.load.actual[li], "MW", GF.esc(lt(E.hourly_ts[li])) + q));
-      var gi = lastIdx(E.hourly_ts, function (i) { return GROUPS.filter(function (g) { return E.generation[g] && E.generation[g][i] != null; }).length >= 5; });
-      if (gi < 0) cells.push(kpi("Termelés", null, "MW", ""), kpi("Napenergia részaránya", null, "%", ""));
-      else {
-        var tot = 0, sol = (E.generation.solar || [])[gi];
-        GROUPS.forEach(function (g) { var v = E.generation[g] && E.generation[g][gi]; if (v != null) tot += v; });
-        cells.push(kpi("Termelés (jelentett csoportok)", tot, "MW", GF.esc(lt(E.hourly_ts[gi])) + q),
-                   kpi("Napenergia részaránya", sol != null && tot > 0 ? 100 * sol / tot : null, "%", GF.esc(lt(E.hourly_ts[gi])) + q));
-      }
-    } else cells.push(kpi("Fogyasztás", null, "MW", ""), kpi("Termelés", null, "MW", ""), kpi("Napenergia részaránya", null, "%", ""));
-    if (D && D.hourly_ts && D.last_complete_ts) {
-      var ni = D.hourly_ts.indexOf(D.last_complete_ts), v = ni >= 0 ? D.net_import_mw[ni] : null;
-      cells.push(kpi("Nettó import (fizikai áramlás)", v, "MW", ni >= 0 ? GF.esc(lt(D.last_complete_ts)) + q + " · pozitív: import" : ""));
-      var P = D.prices && D.prices.zones && D.prices.zones.HU;
-      if (P) {
-        var ref = D.generated_utc, pi = -1;
-        for (var i = D.prices.ts.length - 1; i >= 0; i--) if (D.prices.ts[i] <= ref) { pi = i; break; }
-        cells.push(kpi("Day-ahead ár (Magyarország)", pi >= 0 ? P[pi] : null, "€/MWh", pi >= 0 ? GF.esc(lt(D.prices.ts[pi])) + q : ""));
-      }
+  // ---- élő sáv: öt érték, mindegyik minőségjelzővel, forrással és helyi idővel
+  var Q = null;
+  function cell(k, v, u, dec, q, src, when, extra) {
+    var n = v == null ? '<span class="nodata">nincs adat</span>' : '<span class="cnt" data-v="' + v + '" data-d="' + dec + '">' + GF.esc(GF.nf(v, dec)) + "</span><small>" + GF.esc(u) + "</small>";
+    var s = v == null ? Q.chipHTML("missing", src, "") : Q.chipHTML(q, src, when) + (extra ? " " + GF.esc(extra) : "");
+    return '<div class="kpi"><div class="k">' + GF.esc(k) + '</div><div class="n">' + n + '</div><div class="s">' + s + "</div></div>";
+  }
+  function hhmm(iso) { return Q.localTime(iso).slice(11); }
+  function now(E, D, F) {
+    var c = [], li = -1, gi = -1;
+    if (E && E.load && E.load.actual && E.hourly_ts) {
+      li = lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; });
+      gi = lastIdx(E.hourly_ts, function (i) { return GROUPS.filter(function (g) { return E.generation && E.generation[g] && E.generation[g][i] != null; }).length >= 5; });
     }
-    $("kpis").innerHTML = cells.join("");
+    c.push(li < 0 ? cell("Fogyasztás", null, "MW", 0, "measured", "ENTSO-E") : cell("Fogyasztás", E.load.actual[li], "MW", 0, "measured", "ENTSO-E", hhmm(E.hourly_ts[li]), "előzetes"));
+    if (gi < 0) c.push(cell("Termelés (jelentett csoportok)", null, "MW", 0, "measured", "ENTSO-E"));
+    else {
+      var tot = 0; GROUPS.forEach(function (g) { var v = E.generation[g] && E.generation[g][gi]; if (v != null) tot += v; });
+      c.push(cell("Termelés (jelentett csoportok)", tot, "MW", 0, "measured", "ENTSO-E", hhmm(E.hourly_ts[gi]), "előzetes"));
+    }
+    var ni = D && D.hourly_ts && D.last_complete_ts ? D.hourly_ts.indexOf(D.last_complete_ts) : -1, nv = ni >= 0 && D.net_import_mw ? D.net_import_mw[ni] : null;
+    c.push(cell("Nettó import (pozitív: import)", nv, "MW", 0, "calculated", "ENTSO-E", ni >= 0 ? hhmm(D.last_complete_ts) : "", "határkeresztező mért áramlásokból"));
+    var P = D && D.prices && D.prices.zones && D.prices.zones.HU, pi = -1;
+    if (P) for (var i = D.prices.ts.length - 1; i >= 0; i--) if (D.prices.ts[i] <= D.generated_utc && P[i] != null) { pi = i; break; }
+    c.push(cell("Day-ahead ár, HU", pi >= 0 ? P[pi] : null, "€/MWh", 1, "measured", "ENTSO-E", pi >= 0 ? hhmm(D.prices.ts[pi]) : ""));
+    var fv = null, ft = "", m = F && F.minute;
+    if (m && m.mean && m.t0) { var k = lastIdx(m.mean, function (x) { return m.mean[x] != null; }); if (k >= 0) { fv = m.mean[k]; ft = hhmm(new Date(Date.parse(m.t0) + k * (m.step || 60) * 1000).toISOString()); } }
+    c.push(cell("Hálózati frekvencia", fv, "Hz", 3, "measured", "Energy-Charts", ft));
+    var host = $("kpis"); host.innerHTML = c.join("");
+    host.querySelectorAll(".cnt").forEach(function (el) {
+      var v = +el.getAttribute("data-v"), d = +el.getAttribute("data-d");
+      if (!Q.countUp) return;
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); Q.countUp(el, v, function (x) { return GF.nf(x, d); }); } });
+      io.observe(el);
+    });
+  }
+
+  // ---- A nap megfigyelése: csak akkor jelenik meg, ha van számított alapja
+  function hh(h) { return String(h).padStart ? String(h).padStart(2, "0") + ":00" : h + ":00"; }
+  function observation(o) {
+    var host = $("obs"); host.textContent = "";
+    if (!o) return;
+    var t, c = GF.nf;
+    if (o.id === "negativ-ar") t = "A kiválasztott napon " + o.count + " órában negatív a day-ahead ár (" + hh(o.first) + "–" + hh(o.last % 24) + "), a legalacsonyabb " + c(o.min, 1) + " €/MWh " + hh(o.minHour) + "-kor. A negatív ár a piaci egyensúlyról szól, nem a villamosenergia-rendszer állapotáról.";
+    else if (o.id === "rampa-max") t = "Az esti nettó terhelés-emelkedés " + c(o.delta, 0) + " MW " + hh(o.from) + " és " + hh(o.to) + " között (átlag " + c(o.avg, 0) + " MW/h), nagyobb, mint az előző " + o.n + " teljes nap bármelyikén.";
+    else if (o.id === "nap-reszarany") t = "A napenergia részaránya " + hh(o.hour) + "-kor " + c(o.pct, 0) + " % a jelentett termelésben, ez magasabb, mint az előző " + o.n + " napon.";
+    else t = "A nettó import iránya " + o.count + " alkalommal vált; " + hh(o.hour) + "-tól " + (o.toImport ? "import" : "export") + " irányú.";
+    var d = document.createElement("div"); d.className = "card obs";
+    d.innerHTML = '<div><h2>A nap megfigyelése</h2><p>' + GF.esc(t) + '</p><p class="gqrow">' + Q.chipHTML(o.quality, "", "") + "</p></div>";
+    host.appendChild(d);
   }
 
   // ---- havi trendek (history.json)
@@ -129,13 +160,22 @@
   }
 
   function start() {
-    if (!window.GFPub || !window.GFChart) { setTimeout(start, 20); return; }
-    Promise.all([GFPub.load(demo).catch(function () { return null; }), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-history.json" : "history.json")]).then(function (r) {
+    if (!window.GFPub || !window.GFChart || !window.GFQ || !window.GFDay || !window.GFStage) { setTimeout(start, 20); return; }
+    Q = window.GFQ;
+    Promise.all([GFPub.load(demo).catch(function () { return null; }), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
       GF.loaded();
-      var idx = r[0], E = r[1], D = r[2], H = r[3], ref = (E && E.generated_utc) || (D && D.generated_utc);
+      var idx = r[0], E = r[1], D = r[2], H = r[3], F = r[4], ref = (E && E.generated_utc) || (D && D.generated_utc);
       GF.banners($("banners"), { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja." });
       if (idx) pubs(idx); else $("featured").innerHTML = '<div class="card plain"><p>Az elemzések az első teljes adatfrissítés után jelennek meg. Addig a <a href="rendszerkep.html">Rendszerkép</a> és a <a href="historikus.html">Historikus adatok</a> oldal használható.</p></div>';
-      now(E, D); trends(H);
+      now(E, D, F); trends(H);
+      var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
+      $("stage").textContent = "";
+      var st = null;
+      try { st = GFStage.mount($("stage"), { E: E, D: D, nowMs: nowMs }); } catch (e) { $("stage").innerHTML = '<p class="nodata">A napi nézet nem jeleníthető meg.</p>'; }
+      if (st) {
+        observation(st.observation());
+        $("stage").addEventListener("click", function () { setTimeout(function () { observation(st.observation()); }, 0); });
+      }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

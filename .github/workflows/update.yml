@@ -56,6 +56,7 @@ jobs:
           python -I tests/test_tokens.py
           node tests/test_gfplants.js
           node tests/test_gfquality.js
+          node tests/test_gfday.js
           node tests/test_gfhist.js
 
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
