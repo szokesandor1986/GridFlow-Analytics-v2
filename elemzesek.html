@@ -20,11 +20,11 @@
     <p class="lead">Minden elemzés ugyanazt a tíz részből álló szerkezetet követi: a kérdéstől a korlátokig és a forrásokig. A szövegben szereplő számokat a rendszer a történeti adatból számolja, kézzel beírt érték nincs.</p>
   </header>
   <section class="sec" aria-labelledby="fh">
-    <h2 id="fh">Témák</h2>
-    <div class="chips2" id="filter" role="group" aria-label="Szűrés témára"></div>
+    <h2 id="fh">Kategóriák</h2>
+    <div class="chips2" id="filter" role="group" aria-label="Szűrés kategóriára"></div>
   </section>
   <section class="sec" aria-live="polite">
-    <div class="grid2" id="list"></div>
+    <div id="list"></div>
     <p class="hint" id="msg"></p>
   </section>
   <noscript><section class="sec"><h2>Elemzések</h2><ul><li><a href="elemzesek/importfuggoseg.html">Importfüggőség</a></li><li><a href="elemzesek/napenergia-reszarany.html">Napenergia részaránya</a></li><li><a href="elemzesek/napenergia-es-esti-rampa.html">Napenergia és esti rámpa</a></li><li><a href="elemzesek/negativ-arak.html">Negatív HUPX-árak</a></li><li><a href="elemzesek/szomszedos-zonak-arai.html">Szomszédos zónák árai</a></li><li><a href="elemzesek/termelesi-mix.html">Termelési mix átalakulása</a></li><li><a href="elemzesek/megujulok-es-szabalyozas.html">Megújulók és szabályozás</a></li><li><a href="elemzesek/kiesesek-es-importigeny.html">Kiesések és importigény</a></li><li><a href="elemzesek/co2-intenzitas.html">CO₂-intenzitás</a></li><li><a href="elemzesek/szezonalis-trendek.html">Szezonális trendek</a></li></ul></section></noscript>
@@ -44,17 +44,28 @@
     GFPub.load(demo).then(function (idx) {
       GF.loaded();
       GF.banners($("banners"), { demo: !!idx.demo || demo, generatedUtc: idx.data_generated_utc, staleHours: 24 * 60, what: "a történeti adattár", demoText: "A kitalált minta csak az oldal működését mutatja." });
-      var pubs = idx.publications, cur = "";
-      var topics = [["", "Mind (" + pubs.length + ")"]].concat(pubs.map(function (p) { return [p.slug, p.topic]; }));
+      var pubs = idx.publications, cur = "", cats = GFPub.CATS;
+      function inCat(c) { return pubs.filter(function (p) { var k = GFPub.catOf(p.slug); return k ? k.id === c.id : false; }); }
+      var other = pubs.filter(function (p) { return !GFPub.catOf(p.slug); });
+      var opts = [{ id: "", name: "Mind (" + pubs.length + ")" }].concat(cats.map(function (c) { return { id: c.id, name: c.name + " (" + inCat(c).length + ")" }; }));
       var f = $("filter");
-      topics.forEach(function (t) {
-        var b = document.createElement("button"); b.type = "button"; b.textContent = t[1]; b.setAttribute("aria-pressed", String(t[0] === cur));
-        b.addEventListener("click", function () { cur = t[0]; Array.prototype.forEach.call(f.children, function (x, i) { x.setAttribute("aria-pressed", String(topics[i][0] === cur)); }); draw(); });
+      opts.forEach(function (t) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = t.name; b.setAttribute("data-cat", t.id); b.setAttribute("aria-pressed", String(t.id === cur));
+        b.addEventListener("click", function () { cur = t.id; Array.prototype.forEach.call(f.children, function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-cat") === cur)); }); draw(); });
         f.appendChild(b);
       });
+      function group(c, list) {
+        var sec = document.createElement("section"); sec.className = "catgrp"; sec.setAttribute("data-cat", c.id);
+        sec.innerHTML = "<h3>" + GF.esc(c.name) + "</h3><p class=\"hint\">" + GF.esc(c.desc) + "</p>";
+        var g = document.createElement("div"); g.className = "grid2";
+        if (list.length) list.forEach(function (p) { g.appendChild(GFPub.card(p, dir)); });
+        else g.innerHTML = '<div class="card plain"><p class="hint">Ebben a kategóriában még nincs elemzés.</p></div>';
+        sec.appendChild(g); return sec;
+      }
       function draw() {
         var l = $("list"); l.textContent = "";
-        pubs.filter(function (p) { return !cur || p.slug === cur; }).forEach(function (p) { l.appendChild(GFPub.card(p, dir)); });
+        cats.filter(function (c) { return !cur || c.id === cur; }).forEach(function (c) { l.appendChild(group(c, inCat(c))); });
+        if (!cur && other.length) l.appendChild(group({ id: "egyeb", name: "Egyéb", desc: "" }, other));
       }
       draw();
       $("msg").textContent = "Adatok állása: " + GFPub.monthLong(idx.data_through) + " (az utolsó lezárt hónap).";

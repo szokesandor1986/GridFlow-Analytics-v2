@@ -26,6 +26,16 @@
   var MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
   var STATUS_TXT = { "teljes": "Teljes elemzés", "részleges": "Részleges: a hiányzó részt a Korlátok sorolja fel", "adatra vár": "Adatra vár" };
   var GFPub = (window.GFPub = {});
+  // Hat kategória; a hatodik (vízenergia és életciklus) az még épülő modulokhoz tartozik, addig üres és ezt ki is mondja.
+  GFPub.CATS = [
+    { id: "import", name: "Import és ellátás", desc: "Mennyit és mikor szállít a villamosenergia-rendszer a határokon át, és mi történik kieséskor.", slugs: ["importfuggoseg", "kiesesek-es-importigeny"] },
+    { id: "napenergia", name: "Napenergia és rugalmasság", desc: "A napenergia részaránya, a déli maradék terhelés, az esti rámpa és a szabályozási igény.", slugs: ["napenergia-reszarany", "napenergia-es-esti-rampa", "megujulok-es-szabalyozas"] },
+    { id: "arak", name: "Árak és piac", desc: "A day-ahead ár, a negatív árú órák és a szomszédos zónák közti különbség.", slugs: ["negativ-arak", "szomszedos-zonak-arai"] },
+    { id: "mix", name: "Termelési mix és CO₂", desc: "Hogyan változik a termelés összetétele, és mekkora a fajlagos kibocsátás.", slugs: ["termelesi-mix", "co2-intenzitas"] },
+    { id: "szezon", name: "Szezonális trendek", desc: "A fogyasztás és a termelés évszakos mintái és a hosszabb távú változás.", slugs: ["szezonalis-trendek"] },
+    { id: "viz", name: "Vízenergia és életciklus", desc: "Vízerőmű-típusok, ökológiai hatások és életciklus-kibocsátás irodalmi sávokkal. Az elemzések az adatmodul elkészülte után jelennek meg.", slugs: [] }
+  ];
+  GFPub.catOf = function (slug) { for (var i = 0; i < GFPub.CATS.length; i++) if (GFPub.CATS[i].slugs.indexOf(slug) >= 0) return GFPub.CATS[i]; return null; };
   GFPub.dir = function (demo) { return demo ? "demo-elemzesek/" : "elemzesek/"; };
   GFPub.monthLong = function (k) { return k ? k.slice(0, 4) + ". " + MONTHS[+k.slice(5, 7) - 1] : "–"; };
   GFPub.load = function (demo) {

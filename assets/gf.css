@@ -407,3 +407,9 @@ nav.views a[aria-current="page"]{background:var(--navy-deep);color:var(--hdr-ink
 .related h3{margin:0;font-size:var(--fs-lg)}
 .related p{margin:0;color:var(--ink2);font-size:var(--fs-md)}
 @media (max-width:640px){.home-stage{padding:var(--sp-4) var(--sp-3)}.stage .kpis{gap:var(--sp-3)}}
+
+/* Elemzések: kategóriacsoportok */
+.catgrp{margin:var(--sp-6) 0 0}
+.catgrp:first-child{margin-top:0}
+.catgrp h3{font-size:var(--fs-xl);margin:0 0 var(--sp-1)}
+.catgrp>.hint{margin:0 0 var(--sp-3);max-width:70ch}
