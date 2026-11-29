@@ -127,6 +127,21 @@
     });
   };
 
+  // Lefedettség egyetlen forrásból (ENTSO-E): az országos beépített teljesítmény (14.1.A) és a 100 MW feletti egységek egyedi
+  // beépített teljesítménye (14.1.B). A „térképen” érték az egységek közül azoké, amelyekhez a nyilvántartásban van koordináta.
+  P.coverageUnits = function (plants, installed, fuels, unitCap) {
+    var map = { nuclear: ["nuclear"], gas: ["gas"], coal: ["coal"], solar: ["solar"], wind: ["wind"], hydro: ["hydro"], other: ["other", "bio"] };
+    return Object.keys(fuels).map(function (f) {
+      var nat = null;
+      if (installed) { var any = false, sm = 0; map[f].forEach(function (g) { if (installed[g] != null) { any = true; sm += installed[g]; } }); nat = any ? sm : null; }
+      var us = (unitCap || []).filter(function (u) { return map[f].indexOf(u.group) >= 0 && u.mw > 0; });
+      var unitMW = us.reduce(function (a, u) { return a + u.mw; }, 0), mapped = us.filter(function (u) { var m = P.matchName(plants, u.name, u.group); return m && m.plant; });
+      var mappedMW = mapped.reduce(function (a, u) { return a + u.mw; }, 0);
+      return { fuel: f, label: fuels[f], national: nat, unitN: us.length, unitMW: unitMW, mappedN: mapped.length, mappedMW: mappedMW,
+        share: nat ? unitMW / nat : null, mapShare: nat ? mappedMW / nat : null, over: nat != null && unitMW > nat * 1.02 };
+    });
+  };
+
   // ------------------------------------------------------------------ jelalakok (a szín mellett második kódolás: színvakság, nyomtatás)
   P.shape = function (fuel, r) {
     var pts = function (n, rot, rr) { var a = []; for (var i = 0; i < n; i++) { var t = rot + 2 * Math.PI * i / n; a.push((rr * Math.cos(t)).toFixed(2) + "," + (rr * Math.sin(t)).toFixed(2)); } return "M" + a.join("L") + "Z"; };

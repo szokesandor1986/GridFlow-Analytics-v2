@@ -16,9 +16,9 @@
   var QW = { measured: "mért", calculated: "számított", estimated: "becsült", forecast: "előrejelzett", missing: "nincs adat" };
 
   var STEPS = [
-    { t: "Az egész nap", layers: ["grid", "load", "gen", "nl", "ramp", "price"] },
+    { t: "Az egész nap", layers: ["grid", "bal", "load", "gen", "nl", "ramp", "price"] },
     { t: "Fogyasztás", layers: ["grid", "load"] },
-    { t: "Termelés típusonként", layers: ["grid", "gen", "load"] },
+    { t: "Termelés típusonként", layers: ["grid", "gen", "bal", "load"] },
     { t: "Nettó terhelés", layers: ["grid", "nl", "load"] },
     { t: "Esti rámpa", layers: ["grid", "nl", "ramp"] },
     { t: "Ár", layers: ["grid", "price"] }
@@ -51,6 +51,7 @@
       '<div class="sg-steps"><div class="chips" role="group" aria-label="Magyarázat lépésenként" id="sgSteps"></div>' +
       '<p class="sg-st" id="sgStTxt" aria-live="polite"></p></div>' +
       '<p class="sg-live" id="sgLive" aria-live="polite"></p>' +
+      '<div class="note" role="note"><b>Import- és export-jellegű sáv.</b> A halvány sáv a mért fogyasztás és a jelentett termelés különbsége (számított). Iránya megegyezik a nettó import irányával, de nem azonos a határkeresztező mért áramlással: a veszteség, a szivattyúzás, a jelentetlen termelés és a háztartási méretű kiserőművek miatt eltérhet. A pontos határáramlás a Térképek részben látható.</div>' +
       '<div class="note" role="note"><b>Háztartási méretű kiserőművek (HMKE).</b> Termelésük valószínűleg nem vagy csak részben látszik a rendszerirányítói adatokban, ezért a nettó terhelés a valóságosnál magasabb lehet. A fedés pontos mértéke ellenőrzés alatt van.</div>' +
       '<details class="tview" id="sgTv"><summary>Táblázat az ábra adataival</summary><div class="tbl" id="sgTbl"></div></details>';
     var $ = function (id) { return host.querySelector("#" + id); };
@@ -83,6 +84,7 @@
         return '<span><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" style="stroke:var(--ink);stroke-width:' + w + ";stroke-linecap:" + l.cap + (l.dash ? ";stroke-dasharray:" + l.dash : "") + '"/></svg>' + label + "</span>";
       }
       $("sgLgd").innerHTML = s + key("measured", 2, "fogyasztás (mért)") + key("forecast", 1.6, "fogyasztás (előrejelzett)") + key("calculated", 3, "nettó terhelés (számított)") +
+        '<span><i class="sg-k-imp"></i>import-jellegű különbség</span><span><i class="sg-k-exp"></i>export-jellegű különbség</span>' +
         '<span><i style="background:var(--borange)"></i>negatív ár ▼</span>';
     }
 
@@ -134,6 +136,23 @@
           '<text x="' + (rx + rw / 2) + '" y="' + (yTop + 13) + '" text-anchor="middle" class="sg-lbl">' + Q.describe(m.ramp.quality).glyph + " esti rámpa +" + nf(m.ramp.delta, 0) + " MW / 3 óra</text>";
       }
       out += '<g data-layer="ramp">' + rmp + "</g>";
+      // import / export sáv: a halmozott termelés teteje és a mért fogyasztás közötti különbség (számított: fogyasztás − jelentett termelés).
+      // Halvány, a görbék mögött marad; a keresztezésnél a pontos metszéspontban vált.
+      var bal = "", bi = [];
+      for (var q = 0; q < n; q++) bi.push(m.genOk[q] && isNum(m.load.actual[q]) && isNum(m.genTotal[q]) ? m.load.actual[q] - m.genTotal[q] : null);
+      function balPoly(a, b, cls) { return '<path d="' + a + ' Z" class="' + cls + '"/>'; }
+      for (var q2 = 0; q2 < n - 1; q2++) {
+        var d0 = bi[q2], d1 = bi[q2 + 1]; if (d0 === null || d1 === null) continue;
+        var L0 = m.load.actual[q2], L1 = m.load.actual[q2 + 1], G0 = m.genTotal[q2], G1 = m.genTotal[q2 + 1], xa = xc(q2), xb = xc(q2 + 1);
+        var seg = function (ta, tb, up) {     // ta..tb a szakasz törtrésze; up: import (fogyasztás > termelés)
+          var xA = xa + (xb - xa) * ta, xB = xa + (xb - xa) * tb, lA = L0 + (L1 - L0) * ta, lB = L0 + (L1 - L0) * tb, gA = G0 + (G1 - G0) * ta, gB = G0 + (G1 - G0) * tb;
+          bal += balPoly("M" + xA.toFixed(1) + " " + y(lA).toFixed(1) + " L" + xB.toFixed(1) + " " + y(lB).toFixed(1) + " L" + xB.toFixed(1) + " " + y(gB).toFixed(1) + " L" + xA.toFixed(1) + " " + y(gA).toFixed(1), 0, up ? "sg-imp" : "sg-exp");
+        };
+        if (d0 >= 0 && d1 >= 0) seg(0, 1, true);
+        else if (d0 <= 0 && d1 <= 0) seg(0, 1, false);
+        else { var tc = d0 / (d0 - d1); if (d0 > 0) { seg(0, tc, true); seg(tc, 1, false); } else { seg(0, tc, false); seg(tc, 1, true); } }
+      }
+      out += '<g data-layer="bal">' + bal + "</g>";
       // fogyasztás
       var xs = m.ts.map(function (_, i) { return xc(i); }), mk = function (arr) { return Q.linePath(xs, arr.map(function (v) { return v === null ? null : y(v); })); };
       var lm = Q.lineStyle("measured"), lf = Q.lineStyle("forecast"), lc = Q.lineStyle("calculated");
@@ -221,6 +240,7 @@
       r.push(["Fogyasztás", isNum(L) ? nf(L, 0) + " MW" : null, Lq, null]);
       TYPES.forEach(function (t) { r.push([t[1], isNum(m.gen[t[0]][k]) ? nf(m.gen[t[0]][k], 0) + " MW" : null, "measured", t[2]]); });
       r.push(["Termelés összesen", m.genTotal[k] !== null ? nf(m.genTotal[k], 0) + " MW" : null, "measured", null]);
+      if (m.genOk[k] && isNum(m.load.actual[k]) && isNum(m.genTotal[k])) { var dd = m.load.actual[k] - m.genTotal[k]; r.push([dd >= 0 ? "Import-jellegű különbség" : "Export-jellegű különbség", nf(Math.abs(dd), 0) + " MW", "calculated", null]); }
       r.push(["Nettó terhelés", m.nl.values[k] !== null ? nf(m.nl.values[k], 0) + " MW" : null, m.nl.src[k] === "forecast" ? "forecast" : "calculated", null]);
       r.push(["Day-ahead ár (óra-átlag)", m.price[k] !== null ? nf(m.price[k], 1) + " €/MWh" : null, "measured", null]);
       return { head: hh + " (helyi idő)", rows: r };

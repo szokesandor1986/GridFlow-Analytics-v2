@@ -191,4 +191,11 @@ console.log("[piktogramok]");
   const cc = P.coverage(plants, { nuclear: 1000, gas: 2900, coal: 700, solar: 8500, wind: 330, bio: 300, hydro: 60, other: 100 }, reg.fuels);
   ok(cc.find((x) => x.fuel === "nuclear").comparable === false, "az országosnál nagyobb nyilvántartási érték nem összevethető (nincs 100 % feletti hányados)");
   ok(cc.find((x) => x.fuel === "wind").comparable === true, "az országosnál kisebb érték összevethető");
+  const uc = [{ name: "PAKS 1", group: "nuclear", mw: 500 }, { name: "PAKS 2", group: "nuclear", mw: 500 }, { name: "ISMERETLEN G", group: "gas", mw: 300 }];
+  const cu = P.coverageUnits(plants, { nuclear: 2000, gas: 2900, wind: 330 }, reg.fuels, uc);
+  const cn = cu.find((x) => x.fuel === "nuclear"), cg = cu.find((x) => x.fuel === "gas"), cw = cu.find((x) => x.fuel === "wind");
+  ok(cn.unitMW === 1000 && cn.unitN === 2 && Math.abs(cn.share - 0.5) < 1e-9, "az egységösszeg és részarány az ENTSO-E országos értékéből számol");
+  ok(cn.mappedN === 2 && cn.mappedMW === 1000, "a koordinátás (párosított) egységek külön számolódnak");
+  ok(cg.unitMW === 300 && cg.mappedMW === 0, "a nyilvántartásban nem szereplő egység nem kerül a térképre");
+  ok(cw.unitN === 0 && cw.share === 0 && cw.national === 330, "egyedi egység nélküli típusnál az országos érték marad, nincs kitalált lefedés");
 }

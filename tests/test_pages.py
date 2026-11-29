@@ -1187,7 +1187,8 @@ def test_eromuvek(browser, base):
         # lefedettség és táblázat
         cov = pg.inner_text("#cov")
         wind_n = exp["wind_nat"]
-        check(re.search(r"0\s*/\s*%d\s*MW" % wind_n, cov) is not None, "%s: a szél a lefedettségi kártyán „0 / %d MW” (nincs hiteles forrás), nem eltitkolt" % (tag, wind_n))
+        check(re.search(r"%d\s*MW országos" % wind_n, cov) is not None, "%s: a szél a lefedettségi kártyán az országos %d MW, egyedi egység nélkül (nem eltitkolt)" % (tag, wind_n))
+        check("egyedi egység nincs közölve" in cov and "ENTSO-E" in pg.inner_text("#h-cov"), "%s: a lefedettség ENTSO-E egységadatból számol, a hiányt kimondja" % tag)
         check(pg.evaluate("document.querySelectorAll('#cov .bar').length") == 7, "%s: hét energiaforrás lefedettségi sávja" % tag)
         check(pg.evaluate("document.querySelectorAll('#allTable tbody tr').length") == len(plants), "%s: az erőművek táblázata minden erőművet tartalmaz" % tag)
         check("Minden egység párosítva" in pg.inner_text("#unTable"), "%s: a demo egységei mind párosítva vannak" % tag)
