@@ -67,6 +67,7 @@ jobs:
           node tests/test_gfinertia.js
           node tests/test_gfhist.js
           node tests/test_gfhomefb.js
+          node tests/test_gfan.js
 
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.
@@ -83,6 +84,7 @@ jobs:
           cp hatarok.html muszaki.html europa.html foldgaz.html idojaras.html forgotomeg.html stresszradar.html europe-geo.json hu-geo.json plants.json dist/
           cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json demo-installed.json dist/
           cp -r assets dist/assets
+          cp -r adatelemzesek dist/                   # adatvezérelt elemzések (statikus HTML, az ábrák böngészőben rajzolódnak)
           cp -r demo-elemzesek dist/ 2>/dev/null || true
           cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
           cp history.json gas.json dist/ 2>/dev/null || true
@@ -173,6 +175,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python jao.py --out dist/jao_probe.json
+
+      - name: Közzétett fájlok listája (diagnosztika)
+        run: |
+          echo "== dist gyökér =="; ls -la dist | head -60
+          echo "== dist/adatelemzesek =="; ls -la dist/adatelemzesek || echo "HIÁNYZIK a dist/adatelemzesek mappa"
+          echo "== elemzesek.html: nap-es-szel említés =="; grep -c "nap-es-szel" dist/elemzesek.html || true
 
       - uses: actions/upload-pages-artifact@v5
         with:
