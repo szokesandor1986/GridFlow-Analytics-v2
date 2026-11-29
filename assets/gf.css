@@ -250,6 +250,11 @@ svg.pmap.grab{cursor:grabbing}
   --s-nuclear:var(--c7);--s-coal:var(--c8);--s-bio:var(--c6);--s-hydro:var(--c1);
   --s-gas:var(--c2);--s-wind:var(--c3);--s-solar:var(--c4);--s-other:var(--c5);
 }
+:root,.stage{
+  --s-import:var(--ink2);--s-export:var(--muted);--s-load:var(--ink);--s-price:var(--borange);--s-gen:var(--ink2);
+  /* a termelői (erőmű-lista) színek ugyanazok, mint a sorozatszínek */
+  --f-bio:var(--s-bio);--f-nuclear:var(--s-nuclear);--f-gas:var(--s-gas);--f-hydro:var(--s-hydro);--f-coal:var(--s-coal);--f-wind:var(--s-wind);--f-solar:var(--s-solar);--f-other:var(--s-other);
+}
 /* Színpad: mindkét témában sötét. Az értékek megegyeznek a sötét téma tokenjeivel (validált lépések). */
 .stage{
   --page:#0a1422;--surface:#102033;--ink:#e8eef5;--ink2:#bac5d2;--muted:#98a5b4;--grid:#22364d;--neutral:#2b4058;

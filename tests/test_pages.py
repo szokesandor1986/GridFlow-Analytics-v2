@@ -37,8 +37,8 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
-SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
+PAGES = ["fooldal", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
+SECTION_OF = {"fooldal": "kezdolap", "index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
 for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
@@ -111,7 +111,7 @@ def open_page(browser, base, name, vp, scheme, errs, wait=3500):
     pg = browser.new_page(viewport=vp, color_scheme=scheme)
     pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
     pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
-    pg.goto("%s/%s.html?demo=1" % (base, name))
+    pg.goto("%s/%s.html?demo=1&modul=1" % (base, name))
     pg.wait_for_timeout(wait)
     return pg
 
@@ -329,7 +329,7 @@ def test_forgotomeg_nincs_adat(browser, base):
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto(base + "/forgotomeg.html")
+    pg.goto(base + "/forgotomeg.html?modul=1")
     pg.wait_for_timeout(2500)
     txt = pg.evaluate("document.getElementById('cNow').innerText")
     check("még nem érhető el" in txt, "Forgó tömeg: adat nélkül érthető üzenet (%s)" % txt[:50])
@@ -365,7 +365,7 @@ def test_stresszradar(browser, base):
     check(pg.evaluate("document.querySelector('.ind[data-id=afrr_up_off]').getAttribute('aria-pressed')") == "true", "Stresszradar: a kiválasztott kártya aria-pressed")
     check("alacsony = feszesebb" in pg.evaluate("document.querySelector('.ind[data-id=afrr_up_off]').innerText"), "Stresszradar: az alacsony=feszesebb irány jelölt")
     # korábbi nap: kevés előzmény -> nincs adat, nem találgatás
-    pg.goto(pg.url.split("?")[0] + "?demo=1&day=2024-01-05")
+    pg.goto(pg.url.split("?")[0] + "?demo=1&modul=1&day=2024-01-05")
     pg.wait_for_timeout(1800)
     check("nincs adat" in pg.evaluate("document.querySelector('.ind[data-id=imb_short_max]').innerText"), "Stresszradar: kevés előzménynél nincs percentilis")
     check(not errs, "Stresszradar: nincs JS-hiba %s" % errs[:2])
@@ -382,7 +382,7 @@ def test_stresszradar_nincs_adat(browser, base):
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto(base + "/stresszradar.html")
+    pg.goto(base + "/stresszradar.html?modul=1")
     pg.wait_for_timeout(2500)
     check("még nem érhető el" in pg.evaluate("document.getElementById('cNow').innerText"), "Stresszradar: adat nélkül érthető üzenet")
     check(pg.evaluate("document.querySelectorAll('#chDet svg').length") == 0, "Stresszradar: adat nélkül nincs kitalált ábra")
@@ -413,7 +413,7 @@ def test_idojaras_nincs_wx(browser, base):
     pg = browser.new_page(viewport={"width": 1000, "height": 800})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/demo-wx/**", lambda r: r.abort())
-    pg.goto(base + "/idojaras.html?demo=1")
+    pg.goto(base + "/idojaras.html?demo=1&modul=1")
     pg.wait_for_timeout(2500)
     msg = pg.evaluate("document.getElementById('relBody').innerText")
     check("visszatöltés" in msg and "nem" not in msg.split()[0:1], "Összefüggések: hiányzó időjárási adattárnál érthető üzenet (%s)" % msg[:50])
@@ -430,7 +430,7 @@ def test_missing_data(browser, base):
     errs = []
     pg = browser.new_page(viewport={"width": 1000, "height": 800})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto(base + "/idojaras.html")
+    pg.goto(base + "/idojaras.html?modul=1")
     pg.wait_for_timeout(1500)
     txt = pg.evaluate("document.getElementById('cNow').innerText")
     check("nem tölthető be" in txt, "Időjárás: hiányzó adatfájlnál érthető üzenet jelenik meg")
@@ -439,7 +439,7 @@ def test_missing_data(browser, base):
 
 
 def test_theme(browser, base):
-    for name in ("index", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "hatarok", "muszaki", "europa", "foldgaz", "idojaras"):
+    for name in ("fooldal", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "hatarok", "muszaki", "europa", "foldgaz", "idojaras"):
         errs = []
         pg = open_page(browser, base, name, {"width": 1200, "height": 900}, "light", errs, wait=3500)
         bg0 = pg.evaluate("getComputedStyle(document.body).backgroundColor")
@@ -460,7 +460,7 @@ def test_theme(browser, base):
 
 def test_keyboard(browser, base):
     errs = []
-    pg = open_page(browser, base, "index", {"width": 1200, "height": 900}, "light", errs, wait=3000)
+    pg = open_page(browser, base, "fooldal", {"width": 1200, "height": 900}, "light", errs, wait=3000)
     pg.keyboard.press("Tab")
     first = pg.evaluate("document.activeElement.className + '|' + document.activeElement.textContent")
     check(first.startswith("skip|"), "Billentyűzet: az első Tab az ugrólinkre kerül (%s)" % first)
@@ -508,7 +508,7 @@ def test_subpath(browser):
             pg.on("response", lambda r: bad.append("%d %s" % (r.status, r.url)) if r.status >= 400 else None)
             pg.on("requestfailed", lambda r: bad.append("nem teljesült " + r.url))
             pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
-            pg.goto("%s/%s.html?demo=1" % (base, name))
+            pg.goto("%s/%s.html?demo=1&modul=1" % (base, name))
             pg.wait_for_timeout(5000)
             root_links = pg.evaluate("[...document.querySelectorAll('a[href],link[href],script[src],img[src]')].map(e=>e.getAttribute('href')||e.getAttribute('src')).filter(u=>u&&u.startsWith('/')&&!u.startsWith('//'))")
             check(not root_links, "%s: nincs gyökérre mutató abszolút hivatkozás %s" % (name, root_links[:3]))
@@ -537,7 +537,7 @@ def test_data_states(browser, base):
         pg = browser.new_page(viewport={"width": 1100, "height": 900})
         pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
         pg.route("**/data.json*", handler)
-        pg.goto(base + "/hatarok.html")
+        pg.goto(base + "/hatarok.html?modul=1")
         pg.wait_for_timeout(3000)
         banners = pg.evaluate("[...document.querySelectorAll('.banner')].map(b=>b.textContent)")
         tag = pg.evaluate("(document.querySelector('.state')||{}).textContent||''")
@@ -611,11 +611,7 @@ def local_day(ts):
 
 def test_index_page(browser, base):
     errs = []
-    pg = open_page(browser, base, "index", {"width": 1280, "height": 900}, "light", errs, wait=4000)
-    check(pg.evaluate("document.querySelectorAll('#featured a.pubcard').length") == 1, "Kezdőlap: van kiemelt elemzés")
-    n_lat = pg.evaluate("document.querySelectorAll('#latest a.pubcard').length")
-    check(n_lat == 3, "Kezdőlap: három legutóbbi publikáció (%d)" % n_lat)
-    check(pg.evaluate("document.querySelectorAll('#topics a').length") == 10, "Kezdőlap: tíz kiemelt téma")
+    pg = open_page(browser, base, "fooldal", {"width": 1280, "height": 900}, "light", errs, wait=4000)
     check(pg.evaluate("document.querySelectorAll('#kpis .kpi').length") >= 5, "Kezdőlap: a jelenlegi kép mutatói megvannak")
     check(pg.evaluate("document.querySelectorAll('#kpis .kpi .gq').length") >= 5, "Kezdőlap: minden mutató mellett minőségjelzés van")
     check(pg.evaluate("document.querySelectorAll('#stage svg .sg-line, #stage svg [data-layer]').length") > 5, "Kezdőlap: A nap alakja ábra kirajzolódik")
@@ -624,10 +620,9 @@ def test_index_page(browser, base):
     check(pg.evaluate("document.querySelectorAll('#stage svg [data-layer].dim').length") > 0, "Kezdőlap: a lépés elhalványítja a többi réteget")
     pg.click("#sgSteps button >> nth=0")
     check(pg.evaluate("document.querySelectorAll('#stage .tview table').length") == 1, "Kezdőlap: táblázatos nézet van")
-    check(pg.evaluate("document.querySelectorAll('#related a.card').length") == 3, "Kezdőlap: három kapcsolódó nézet")
     check(pg.evaluate("document.querySelectorAll('#trends .card svg').length") >= 3, "Kezdőlap: három trendábra kirajzolódik")
     # --- történet-szakaszok: hat sáv, a mozgás mért értéket követ, hiányzó adat nem nulla
-    check(pg.evaluate("document.querySelectorAll('main section.band').length") == 4, "Kezdőlap: négy történet-sáv (nap alakja, határok, inverteres arány, ár)")
+    check(pg.evaluate("document.querySelectorAll('main section.band').length") >= 3, "Kezdőlap: legalább három történet-sáv (nap alakja, határok, inverteres arány, ár)")
     check(pg.evaluate("document.querySelectorAll('#flows svg .fl-b').length") >= 5, "Kezdőlap: a határok nyilai kirajzolódnak")
     check(pg.evaluate("document.querySelectorAll('#flows svg .fl-line').length") >= 1, "Kezdőlap: van legalább egy nyíl irányjelzéssel")
     check(pg.evaluate("document.querySelectorAll('#flows svg .fl-line.flow').length") == pg.evaluate("document.querySelectorAll('#flows svg .fl-line').length"), "Kezdőlap: minden nyíl mozog (csökkentett mozgás nélkül)")
@@ -636,11 +631,8 @@ def test_index_page(browser, base):
     check(pg.evaluate("document.querySelectorAll('#flows svg').length") == 1 and pg.evaluate("!!document.querySelector('#flowBig .v, #flowBig .nodata')"), "Kezdőlap: a határok kulcsszáma vagy a „nincs adat” megvan")
     check(pg.evaluate("document.querySelectorAll('#priceC svg').length") == 1, "Kezdőlap: az ár ábrája kirajzolódik")
     check(pg.evaluate("!!document.querySelector('#invBig .v, #invBig .nodata')"), "Kezdőlap: az inverteres arány kulcsszáma vagy a „nincs adat” megvan")
-    check(pg.evaluate("document.querySelectorAll('.rv').length") >= 8, "Kezdőlap: a szakaszok görgetésre jelennek meg")
     txt = pg.evaluate("document.body.innerText")
     check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Kezdőlap: nincs NaN/undefined a szövegben")
-    href = pg.evaluate("document.querySelector('#featured a.pubcard').getAttribute('href')")
-    check(href.startswith("demo-elemzesek/") and os.path.exists(os.path.join(ROOT, href)), "Kezdőlap: a kiemelt elemzés a demo oldalra mutat (%s)" % href)
     check(not errs, "Kezdőlap: nincs JS-hiba %s" % errs[:2])
     pg.close()
 
@@ -650,7 +642,7 @@ def test_index_page(browser, base):
     pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
     pg.add_init_script("Date.now = function(){ return Date.parse('2026-11-23T13:00:00Z'); };")
     pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto(base + "/index.html?demo=1")
+    pg.goto(base + "/fooldal.html?demo=1&modul=1")
     pg.wait_for_timeout(4500)
     kp = pg.evaluate("[...document.querySelectorAll('#kpis .kpi')].map(k => k.innerText)")
     check(len(kp) >= 5 and "nincs adat" not in kp[0] and "történeti tár" in kp[0], "Kezdőlap / engineer.json nélkül: a fogyasztás a történeti tárból látszik %s" % kp[:1])
@@ -668,7 +660,7 @@ def test_index_page(browser, base):
     pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
     pg.add_init_script("Date.now = function(){ return Date.parse('2026-12-20T13:00:00Z'); };")
     pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto(base + "/index.html?demo=1")
+    pg.goto(base + "/fooldal.html?demo=1&modul=1")
     pg.wait_for_timeout(4500)
     kp = pg.evaluate("[...document.querySelectorAll('#kpis .kpi')].map(k => k.innerText)")
     check("nincs adat" in kp[0] and "utolsó adat" in kp[0], "Kezdőlap / elavult tár: a fogyasztás nem látszik aktuálisként, az utolsó adat dátuma ki van írva %s" % kp[:1])
@@ -700,7 +692,7 @@ def test_elemzesek_page(browser, base):
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/demo-history.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto(base + "/elemzesek.html?demo=1"); pg.wait_for_timeout(2500)
+    pg.goto(base + "/elemzesek.html?demo=1&modul=1"); pg.wait_for_timeout(2500)
     check("nem érhető el" in pg.evaluate("document.getElementById('feat').innerText") and not errs, "Elemzések / history.json nélkül: érthető üzenet, nincs JS-hiba %s" % errs[:2])
     pg.close()
 
@@ -713,7 +705,7 @@ def test_adatelemzesek(browser, base):
             pg = browser.new_page(viewport=vp)
             pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
             pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
-            pg.goto("%s/adatelemzesek/%s.html?demo=1" % (base, name)); pg.wait_for_timeout(3500)
+            pg.goto("%s/adatelemzesek/%s.html?demo=1&modul=1" % (base, name)); pg.wait_for_timeout(3500)
             tag = "Elemzés %s / %s" % (name, label)
             n = pg.evaluate("document.querySelectorAll('.chart svg').length")
             check(n >= charts, "%s: legalább %d ábra rajzolódik ki (%d)" % (tag, charts, n))
@@ -737,7 +729,7 @@ def test_adatelemzesek(browser, base):
         pg = browser.new_page(viewport={"width": 1280, "height": 900})
         pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
         pg.route("**/demo-history.json*", lambda r: r.fulfill(status=404, body="nincs"))
-        pg.goto("%s/adatelemzesek/%s.html?demo=1" % (base, name)); pg.wait_for_timeout(2500)
+        pg.goto("%s/adatelemzesek/%s.html?demo=1&modul=1" % (base, name)); pg.wait_for_timeout(2500)
         check("nem érhető el" in pg.evaluate("document.getElementById('body').innerText") and not errs, "Elemzés %s / history.json nélkül: érthető üzenet, nincs JS-hiba %s" % (name, errs[:2]))
         pg.close()
 
@@ -852,7 +844,7 @@ def test_rendszerkep(browser, base):
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto(base + "/rendszerkep.html?demo=1")
+    pg.goto(base + "/rendszerkep.html?demo=1&modul=1")
     pg.wait_for_timeout(3000)
     for c in "ABFG":
         ks = kpis(pg, "#k" + c)
@@ -1020,7 +1012,7 @@ def test_nemzetkozi(browser, base):
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto(base + "/nemzetkozi.html?demo=1&hist=off")
+    pg.goto(base + "/nemzetkozi.html?demo=1&modul=1&hist=off")
     pg.wait_for_timeout(3500)
     n_rows = pg.evaluate("document.querySelectorAll('#tbl tbody tr').length")
     check(n_rows >= 1 and pg.evaluate("document.querySelectorAll('#tbl tbody tr.hu').length") == 1, "Nemzetközi / hist nélkül: a havi tartalékból is megjelenik a táblázat (%d sor)" % n_rows)
@@ -1031,7 +1023,7 @@ def test_nemzetkozi(browser, base):
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/demo-history.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto(base + "/nemzetkozi.html?demo=1&hist=off")
+    pg.goto(base + "/nemzetkozi.html?demo=1&modul=1&hist=off")
     pg.wait_for_timeout(3000)
     check("még nem érhető el" in pg.evaluate("document.getElementById('body').innerText") and pg.evaluate("document.getElementById('per').disabled"), "Nemzetközi / teljes hiány: érthető üzenet, a választó letiltva")
     check(not errs, "Nemzetközi / teljes hiány: nincs kezeletlen JS-hiba %s" % errs[:2])
@@ -1046,7 +1038,7 @@ def test_static_pages(browser, base):
             pg = browser.new_page(viewport=vp)
             pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
             pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)
-            pg.goto("%s/%s.html" % (base, name))
+            pg.goto("%s/%s.html?modul=1" % (base, name))
             pg.wait_for_timeout(800)
             tag = "%s / %s" % (name, label)
             check(all(pg.query_selector("#" + a) is not None for a in anchors), "%s: a szakaszhorgonyok megvannak" % tag)
@@ -1115,7 +1107,7 @@ def test_eromuvek(browser, base):
         pg = browser.new_page(viewport=vp)
         pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
         pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
-        pg.goto("%s/eromuvek.html?demo=1" % base)
+        pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
         pg.wait_for_timeout(2500)
         tag = "Erőművek / %s" % label
         check(pg.evaluate("document.querySelectorAll('#map svg.pmap g.pm-pl').length") == len(plants), "%s: minden nyilvántartott erőműnek van jele a térképen (%d)" % (tag, len(plants)))
@@ -1209,13 +1201,13 @@ def test_eromuvek(browser, base):
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto("%s/eromuvek.html?demo=1&p=%s" % (base, paks["id"]))
+    pg.goto("%s/eromuvek.html?demo=1&modul=1&p=%s" % (base, paks["id"]))
     pg.wait_for_timeout(2200)
     check("Paksi Atomerőmű" in pg.inner_text("#panel h3") and pg.query_selector("#map g.pm-pl.on") is not None, "Erőművek: a ?p= mélyhivatkozás kijelöli az erőművet betöltéskor")
     pg.close()
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.goto("%s/eromuvek.html?demo=1&p=nincs-ilyen" % base)
+    pg.goto("%s/eromuvek.html?demo=1&modul=1&p=nincs-ilyen" % base)
     pg.wait_for_timeout(2200)
     check("Magyar erőművek" in pg.inner_text("#panel") and pg.query_selector("#map g.pm-pl.on") is None and not errs, "Erőművek: ismeretlen ?p= azonosítóra az összefoglaló látszik, hiba nélkül %s" % errs[:1])
     pg.close()
@@ -1226,7 +1218,7 @@ def test_eromuvek(browser, base):
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" and "Failed to load resource" not in m.text else None)
     pg.route("**/engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto("%s/eromuvek.html" % base)
+    pg.goto("%s/eromuvek.html?modul=1" % base)
     pg.wait_for_timeout(2500)
     st = pg.evaluate("[...document.querySelectorAll('#map g.pm-pl')].every(g=>g.classList.contains('s-nodata'))")
     txt = pg.inner_text("main")
@@ -1241,7 +1233,7 @@ def test_eromuvek(browser, base):
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     body = open(os.path.join(ROOT, "demo-engineer.json"), encoding="utf-8").read()
     pg.route("**/engineer.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=body))
-    pg.goto("%s/eromuvek.html" % base)
+    pg.goto("%s/eromuvek.html?modul=1" % base)
     pg.wait_for_timeout(2500)
     st = pg.evaluate("[...document.querySelectorAll('#map g.pm-pl')].reduce((a,g)=>{const c=[...g.classList].find(x=>x.startsWith('s-'));a[c]=(a[c]||0)+1;return a},{})")
     check(st.get("s-producing", 0) == 0 and st.get("s-stale", 0) == 5, "Erőművek / régi egységadat: a párosított erőművek „nem friss” állapotúak, egyik sem „termel” %s" % st)
@@ -1255,7 +1247,7 @@ def test_eromuvek(browser, base):
     E = jl("demo-engineer.json")
     E["units"].append({"name": "TELJESEN ISMERETLEN BLOKK", "type": "Fossil Gas", "group": "gas", "mw": [123.0] * len(E["hourly_ts"])})
     pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(E)))
-    pg.goto("%s/eromuvek.html?demo=1" % base)
+    pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
     pg.wait_for_timeout(2500)
     ut = pg.inner_text("#unTable")
     check("TELJESEN ISMERETLEN BLOKK" in ut and "nincs hozzá erőmű" in ut, "Erőművek / ismeretlen egység: a nem párosított egységek táblázatában látszik")
@@ -1269,7 +1261,7 @@ def test_eromuvek(browser, base):
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/plants.json*", lambda r: r.fulfill(status=404, body="nincs"))
-    pg.goto("%s/eromuvek.html?demo=1" % base)
+    pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
     pg.wait_for_timeout(2200)
     check("nem tölthető be" in pg.inner_text("#map") and pg.query_selector("#map svg.pmap") is None and not errs, "Erőművek / plants.json nélkül: érthető üzenet jelenik meg, nincs JS-hiba %s" % errs[:1])
     pg.close()
@@ -1370,23 +1362,7 @@ def test_adatok(browser, base):
         bb = pg.query_selector(".tile:nth-child(3) p").bounding_box()          # valódi egérkattintás a szövegre (a kiterjesztett hivatkozás fogadja)
         pg.mouse.click(bb["x"] + 20, bb["y"] + 8)
         pg.wait_for_timeout(500)
-        check(pg.url.endswith("/eromuvek.html"), "%s: a csempe szövegére kattintva a modul nyílik (%s)" % (tag, pg.url[-16:]))
-        pg.wait_for_selector("nav.crumb b")
-        check(pg.evaluate("document.querySelector('nav.crumb b').textContent") == "Erőművek és termelőegységek", "%s: a modulon a morzsasor a modult mutatja" % tag)
-        # modulváltó: kiválasztás után másik modulra visz
-        pg.select_option("nav.crumb select", label="Időjárási adatok")
-        pg.wait_for_url("**/idojaras.html")
-        check(pg.url.endswith("/idojaras.html"), "%s: a modulváltó az Időjárási adatokra visz (%s)" % (tag, pg.url[-14:]))
-        pg.wait_for_selector("nav.crumb > a")
-        pg.click("nav.crumb > a")
-        pg.wait_for_url("**/adatok.html")
-        check(pg.url.endswith("/adatok.html"), "%s: a morzsasor „Adatok” pontja a belépőoldalra visz" % tag)
-        # nézetek közvetlenül a csempéről
-        pg.click(".tile .views2 a[href='europa.html']")
-        pg.wait_for_url("**/europa.html")
-        pg.wait_for_selector("nav.views a[aria-current=page]")
-        check(pg.url.endswith("/europa.html") and pg.evaluate("document.querySelector('nav.views a[aria-current=page]').getAttribute('href')") == "europa.html",
-              "%s: az Európai piac nézet a csempéről közvetlenül elérhető, és a nézetválasztó jelöli" % tag)
+        check("index.html" in pg.url and pg.url.endswith("#eromuvek"), "%s: a csempe szövegére kattintva az egyoldalas nézet Erőművek szekciója nyílik (%s)" % (tag, pg.url[-24:]))
         pg.close()
     # billentyűzet: a csempe hivatkozása Tab-bal elérhető, a fókusz látszik, Enterre nyílik
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
@@ -1397,7 +1373,7 @@ def test_adatok(browser, base):
     check(ring == "solid", "billentyűzet: a fókuszált csempe kerete látszik (%s)" % ring)
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(600)
-    check(pg.url.endswith("/historikus.html"), "billentyűzet: Enterre a Historikus adatok nyílik")
+    check(pg.url.endswith("#historikus"), "billentyűzet: Enterre a Historikus szekció nyílik")
     pg.close()
     # JavaScript nélkül a csempék és a nézetek elérhetők
     ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})

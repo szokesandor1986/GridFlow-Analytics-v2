@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GridFlow Analytics – Értsük meg, mi történik a magyar villamosenergia-rendszerben</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Független, adatvezérelt elemzések a magyar villamosenergia-termelésről, a piacról és a hálózat működéséről: elemzések, rendszerkép, történeti adatok és nemzetközi összehasonlítás.">
+<link rel="stylesheet" href="assets/gf.css">
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search.replace(/^\?/,"?")+"#rendszerallapot");}</script>
+<script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
+<script src="assets/gfchart.js" defer></script>
+<script src="assets/gfpub.js" defer></script>
+<script src="assets/gfhist.js" defer></script>
+<script src="assets/gfhomefb.js" defer></script>
+<script src="assets/gfday.js" defer></script>
+<script src="assets/gfstage.js" defer></script>
+<script src="assets/gfan.js" defer></script>
+<script src="assets/gfhome.js" defer></script>
+</head>
+<body data-section="kezdolap" data-page="index.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<main>
+  <div id="banners"></div>
+  <section class="stage home-stage hero-wrap" aria-labelledby="h-title">
+    <p class="eyebrow">GridFlow Analytics · Safety first. Power always.</p>
+    <h1 id="h-title" data-keep>Értsük meg, mi történik a magyar villamosenergia-rendszerben.</h1>
+    <p class="lead">Független, adatvezérelt elemzések a villamosenergia-termelésről, a piacról és a hálózat működéséről. Minden érték mellett látszik, mért, számított, becsült vagy előrejelzett.</p>
+    <div class="kpis" id="kpis" aria-label="A rendszer jelenlegi képe"></div>
+    <p class="hint" id="nowhint">Az utolsó közölt érték látszik. A közlés késik, ezért az „utolsó adat” nem a pillanatnyi állapot. <a href="rendszerkep.html">Teljes rendszerkép</a></p>
+    <p class="hero-cap" id="heroCap"></p>
+    <div class="hero-freq" id="heroFreq"></div>
+  </section>
+
+  <section class="stage band rv" aria-labelledby="h-day">
+    <h2 class="q" id="h-day">A nap alakja</h2>
+    <p class="lead2">Termelés típusonként, fogyasztás és ár egy napon belül.</p>
+    <div id="stage"><p class="hint">A napi nézet betöltése…</p></div>
+    <div id="obs"></div>
+  </section>
+
+  <section class="stage band rv" aria-labelledby="h-flow">
+    <h2 class="q" id="h-flow">Ki küld, és ki fogad a határokon?</h2>
+    <div class="two">
+      <div>
+        <div class="big" id="flowBig"></div>
+        <div class="flow-leg" aria-hidden="true"><span><i style="background:var(--turq)"></i>import</span><span><i style="background:var(--borange)"></i>export</span></div>
+        <p class="src" id="flowSrc"></p>
+        <details class="how"><summary>Hogyan olvassuk?</summary><p id="flowCap">A nyíl vastagsága és mozgási sebessége a MW értékkel nő. Ahol nincs friss adat, ott nincs nyíl.</p></details>
+      </div>
+      <div id="flows"><p class="hint">A határáramlások betöltése…</p></div>
+    </div>
+  </section>
+
+  <section class="stage band rv" aria-labelledby="h-inv">
+    <h2 class="q" id="h-inv">Mennyire inverteres a rendszer?</h2>
+    <p class="lead2">Nap és szél inverteren csatlakozik. Minél több, annál kevesebb a forgó tömeg.</p>
+    <div class="two">
+      <div>
+        <div class="big" id="invBig"></div>
+        <div id="invGauge"></div>
+        <p class="src" id="invSrc"></p>
+      </div>
+      <div>
+        <div id="gen"></div>
+        <div class="big" id="genBig" style="justify-content:center;margin-top:var(--sp-2)"></div>
+        <p class="src" id="genCap" style="text-align:center"></p>
+      </div>
+    </div>
+    <details class="how"><summary>Hogyan számoljuk?</summary><p id="invHow"></p></details>
+    <p class="src"><a href="adatelemzesek/nap-es-szel.html">Teljes elemzés: nap és szél</a> · <a href="forgotomeg.html">Forgó tömeg</a></p>
+  </section>
+
+  <section class="stage band rv" aria-labelledby="h-price">
+    <h2 class="q" id="h-price">Mennyibe kerül a következő órákban?</h2>
+    <p class="lead2">Magyar day-ahead ár, €/MWh. Piaci ár, nem a rendszer állapota.</p>
+    <div class="chart" id="priceC"></div>
+    <p class="src" id="priceSrc"></p>
+  </section>
+
+
+
+
+  <section class="sec rv" aria-labelledby="h-trend">
+    <h2 id="h-trend">Történeti trendek</h2>
+    <p class="hint">Havi értékek az utolsó 36 lezárt hónapra. <a href="historikus.html">Tovább a Historikus adatokhoz</a></p>
+    <div class="mini" id="trends"></div>
+  </section>
+
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var demo = new URLSearchParams(location.search).has("demo");
+  var GROUPS = ["nuclear", "gas", "coal", "solar", "wind", "bio", "hydro", "other"];
+  var MONTHS = ["jan", "feb", "már", "ápr", "máj", "jún", "júl", "aug", "szep", "okt", "nov", "dec"];
+  var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
+  function lastIdx(arr, ok) { for (var i = (arr || []).length - 1; i >= 0; i--) if (ok(i)) return i; return -1; }
+  function lt(ts) { return GF.stamp(ts); }
+
+  // ---- élő sáv: öt érték, mindegyik minőségjelzővel, forrással és helyi idővel
+  var Q = null;
+  var NOWMS = Date.now();
+  function cell(k, v, u, dec, q, src, when, extra, ts) {
+    // Korjelzés: a 3 óránál régebbi érték „utolsó ismert”-ként, életkorral látszik; 48 óránál régebbi érték nem szerepel aktuálisként.
+    var ah = ts && window.GFHomeFb ? GFHomeFb.ageHours(ts, NOWMS) : null;
+    if (v != null && ah != null && ah > 48) { extra = "utolsó adat: " + Q.localTime(ts).slice(0, 10); v = null; }
+    else if (v != null && ah != null && ah > 3) extra = (extra ? extra + ", " : "") + GFHomeFb.ageText(ah);
+    var n = v == null ? '<span class="nodata">nincs adat</span>' : '<span class="cnt" data-v="' + v + '" data-d="' + dec + '">' + GF.esc(GF.nf(v, dec)) + "</span><small>" + GF.esc(u) + "</small>";
+    var s = v == null ? Q.chipHTML("missing", src, "") + (extra ? " " + GF.esc(extra) : "") : Q.chipHTML(q, src, when) + (extra ? " " + GF.esc(extra) : "");
+    return '<div class="kpi"><div class="k">' + GF.esc(k) + '</div><div class="n">' + n + '</div><div class="s">' + s + "</div></div>";
+  }
+  function hhmm(iso) { return Q.localTime(iso).slice(11); }
+  function now(E, D, F) {
+    var c = [], li = -1, gi = -1;
+    if (E && E.load && E.load.actual && E.hourly_ts) {
+      li = lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; });
+      gi = lastIdx(E.hourly_ts, function (i) { return GROUPS.filter(function (g) { return E.generation && E.generation[g] && E.generation[g][i] != null; }).length >= 5; });
+    }
+    c.push(li < 0 ? cell("Fogyasztás", null, "MW", 0, "measured", "ENTSO-E") : cell("Fogyasztás", E.load.actual[li], "MW", 0, "measured", E.fromHist ? "ENTSO-E (történeti tár)" : "ENTSO-E", hhmm(E.hourly_ts[li]), E.fromHist ? "" : "előzetes", E.hourly_ts[li]));
+    if (gi < 0) c.push(cell("Termelés (jelentett csoportok)", null, "MW", 0, "measured", "ENTSO-E"));
+    else {
+      var tot = 0; GROUPS.forEach(function (g) { var v = E.generation[g] && E.generation[g][gi]; if (v != null) tot += v; });
+      c.push(cell("Termelés (jelentett csoportok)", tot, "MW", 0, "measured", E.fromHist ? "ENTSO-E (történeti tár)" : "ENTSO-E", hhmm(E.hourly_ts[gi]), E.fromHist ? "" : "előzetes", E.hourly_ts[gi]));
+    }
+    var ni = D && D.hourly_ts && D.last_complete_ts ? D.hourly_ts.indexOf(D.last_complete_ts) : -1, nv = ni >= 0 && D.net_import_mw ? D.net_import_mw[ni] : null;
+    c.push(cell("Nettó import (pozitív: import)", nv, "MW", 0, "calculated", "ENTSO-E", ni >= 0 ? hhmm(D.last_complete_ts) : "", "határkeresztező mért áramlásokból", ni >= 0 ? D.last_complete_ts : null));
+    var P = D && D.prices && D.prices.zones && D.prices.zones.HU, pi = -1;
+    if (P) for (var i = D.prices.ts.length - 1; i >= 0; i--) if (D.prices.ts[i] <= D.generated_utc && P[i] != null) { pi = i; break; }
+    c.push(cell("Day-ahead ár, HU", pi >= 0 ? P[pi] : null, "€/MWh", 1, "measured", "ENTSO-E", pi >= 0 ? hhmm(D.prices.ts[pi]) : "", "", pi >= 0 ? D.prices.ts[pi] : null));
+    var fv = null, ft = "", m = F && F.minute;
+    if (m && m.mean && m.t0) { var k = lastIdx(m.mean, function (x) { return m.mean[x] != null; }); if (k >= 0) { fv = m.mean[k]; ft = hhmm(new Date(Date.parse(m.t0) + k * (m.step || 60) * 1000).toISOString()); } }
+    c.push(cell("Hálózati frekvencia", fv, "Hz", 3, "measured", "Energy-Charts", ft, "", ft ? new Date(Date.parse(F.minute.t0) + k * (m.step || 60) * 1000).toISOString() : null));
+    var host = $("kpis"); host.innerHTML = c.join("");
+    host.querySelectorAll(".cnt").forEach(function (el) {
+      var v = +el.getAttribute("data-v"), d = +el.getAttribute("data-d");
+      if (!Q.countUp) return;
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); Q.countUp(el, v, function (x) { return GF.nf(x, d); }); } });
+      io.observe(el);
+    });
+  }
+
+  // ---- A nap megfigyelése: csak akkor jelenik meg, ha van számított alapja
+  function hh(h) { return String(h).padStart ? String(h).padStart(2, "0") + ":00" : h + ":00"; }
+  function observation(o) {
+    var host = $("obs"); host.textContent = "";
+    if (!o) return;
+    var t, c = GF.nf;
+    if (o.id === "negativ-ar") t = "A kiválasztott napon " + o.count + " órában negatív a day-ahead ár (" + hh(o.first) + "–" + hh(o.last % 24) + "), a legalacsonyabb " + c(o.min, 1) + " €/MWh " + hh(o.minHour) + "-kor. A negatív ár a piaci egyensúlyról szól, nem a villamosenergia-rendszer állapotáról.";
+    else if (o.id === "rampa-max") t = "Az esti nettó terhelés-emelkedés " + c(o.delta, 0) + " MW " + hh(o.from) + " és " + hh(o.to) + " között (átlag " + c(o.avg, 0) + " MW/h), nagyobb, mint az előző " + o.n + " teljes nap bármelyikén.";
+    else if (o.id === "nap-reszarany") t = "A napenergia részaránya " + hh(o.hour) + "-kor " + c(o.pct, 0) + " % a jelentett termelésben, ez magasabb, mint az előző " + o.n + " napon.";
+    else if (o.id === "tenykozles") t = "A kiválasztott napon " + (o.mx > 0 ? "a mért fogyasztás legnagyobb óránkénti átlaga " + c(o.mx, 0) + " MW (" + hh(o.mxh) + ")" : "mért fogyasztás nincs") + (o.pavg != null ? "; a day-ahead ár óránkénti átlaga " + c(o.pavg, 1) + " €/MWh, legalacsonyabb " + c(o.pmin, 1) + ", legmagasabb " + c(o.pmax, 1) + " €/MWh (" + o.n + " óra)." : ".");
+    else t = "A nettó import iránya " + o.count + " alkalommal vált; " + hh(o.hour) + "-tól " + (o.toImport ? "import" : "export") + " irányú.";
+    var d = document.createElement("div"); d.className = "card obs";
+    d.innerHTML = '<div><h2>A nap megfigyelése</h2><p>' + GF.esc(t) + '</p><p class="gqrow">' + Q.chipHTML(o.quality, "", "") + "</p></div>";
+    host.appendChild(d);
+  }
+
+  // ---- havi trendek (history.json)
+  function trends(H) {
+    var host = $("trends"); host.textContent = "";
+    if (!H || !H.months) { host.innerHTML = '<div class="card plain"><p class="hint">A történeti adat még nem érhető el.</p></div>'; return; }
+    var ks = Object.keys(H.months).sort().filter(function (k) { return !H.months[k].partial; }).slice(-36);
+    function gsum(m) { var gd = m.gen || {}, t = 0; for (var i = 0; i < GROUPS.length; i++) { if (gd[GROUPS[i]] == null) return null; t += gd[GROUPS[i]]; } return t; }
+    var defs = [
+      { t: "Napenergia részaránya a jelentett termelésben", u: "%", d: 1, f: function (m) { var t = gsum(m); return t && m.gen.solar != null ? 100 * m.gen.solar / t : null; } },
+      { t: "Nettó import a fogyasztás százalékában", u: "%", d: 1, f: function (m) { return m.imp_gwh != null && m.load_gwh ? 100 * m.imp_gwh / m.load_gwh : null; }, zero: true },
+      { t: "Day-ahead átlagár (Magyarország)", u: "€/MWh", d: 1, f: function (m) { return m.price && m.price.avg != null ? m.price.avg : null; } }
+    ];
+    var ticks = []; ks.forEach(function (k, i) { if (k.slice(5) === "01") ticks.push({ i: i, label: k.slice(0, 4) }); });
+    defs.forEach(function (d, n) {
+      var c = document.createElement("div"); c.className = "card"; c.innerHTML = "<h3>" + GF.esc(d.t) + '</h3><div class="chart" id="tr' + n + '"></div>'; host.appendChild(c);
+      var vals = ks.map(function (k) { return d.f(H.months[k]); });
+      if (!vals.some(function (v) { return v != null; })) { c.lastChild.innerHTML = '<p class="nodata">Nincs közölt adat.</p>'; return; }
+      GFChart.line(c.lastChild, { labels: ks.map(function (k) { return k.slice(0, 4) + "." + k.slice(5); }), series: [{ id: "s" + n, label: d.t, values: vals }], unit: d.u, dec: d.d, title: d.t, height: 200, ticks: ticks.length ? ticks : undefined, zero: !!d.zero });
+    });
+  }
+
+  // ---- történet-szakaszok (gfhome.js): minden mozgás mért vagy számított értéket követ
+  function heroFreq(F) {
+    var r = window.GFHome && GFHome.heroFreq($("heroFreq"), F);
+    $("heroCap").textContent = r ? "A háttérben a hálózati frekvencia utolsó " + r.n + " percének mért átlaga látszik (tengely: 49,90–50,10 Hz; forrás: Energy-Charts)." : "";
+  }
+  function flowsSection(D) {
+    GF.getJson("hu-geo.json", { static: true }).catch(function () { return null; }).then(function (geo) { flowsDraw(D, geo); });
+  }
+  function flowsDraw(D, geo) {
+    var host = $("flows"), r = window.GFHome ? GFHome.flows(host, D, geo) : null;
+    if (!r) { $("flowBig").innerHTML = '<span class="nodata">nincs adat</span>'; $("flowCap").textContent = "A határáramlások most nem érhetők el, ezért nincs ábra."; $("flowSrc").textContent = ""; return; }
+    var li = D.hourly_ts.indexOf(D.last_complete_ts);
+    if (r.sum == null) $("flowBig").innerHTML = '<span class="nodata">nincs adat</span>';
+    else $("flowBig").innerHTML = '<span class="v">' + GF.esc(GF.nf(Math.abs(r.sum), 0)) + '</span><span class="u">MW nettó ' + (r.sum >= 0 ? "import" : "export") + '</span><span class="w">' + GF.esc(hhmm(D.last_complete_ts)) + (r.missing.length ? " · nem szerepel: " + GF.esc(r.missing.join(", ")) + " (nincs adat)" : "") + '</span>';
+    $("flowSrc").innerHTML = Q.chipHTML("calculated", "ENTSO-E", hhmm(D.last_complete_ts));
+  }
+  function priceSection(D) {
+    var host = $("priceC"), P = D && D.prices && D.prices.zones && D.prices.zones.HU, ts = D && D.prices && D.prices.ts;
+    if (!P || !ts) { host.innerHTML = '<p class="nodata">nincs adat</p>'; return; }
+    var idx = []; for (var i = 0; i < ts.length; i++) if (P[i] != null) idx.push(i);
+    idx = idx.slice(-48);
+    if (idx.length < 6) { host.innerHTML = '<p class="nodata">nincs elég közölt ár</p>'; return; }
+    GFChart.line(host, { labels: idx.map(function (i) { return Q.localTime(ts[i]).slice(5, 16); }), series: [{ id: "p", label: "Day-ahead ár, HU", values: idx.map(function (i) { return P[i]; }) }], unit: "€/MWh", dec: 1, title: "Day-ahead ár, Magyarország", height: 240 });
+    $("priceSrc").innerHTML = Q.chipHTML("measured", "ENTSO-E", "");
+  }
+  function invSection() {
+    function nd(id) { if (window.GFHome) GFHome.nodata($(id)); else $(id).textContent = "nincs adat"; }
+    function fail() { $("invBig").innerHTML = '<span class="nodata">nincs adat</span>'; nd("invGauge"); nd("gen"); $("invSrc").textContent = "A történeti tár most nem érhető el."; }
+    if (!window.GFHist || !window.GFAn || !window.GFHome) { fail(); return; }
+    function hourly(zone, cat, ids) {
+      var a = GFHist.avail(zone, cat); if (!a || a.first == null) return Promise.resolve(null);
+      var to = GFHist.day(a.last);
+      return GFHist.query({ zone: zone, cat: cat, res: "h", from: GFHist.addDays(to, -400), to: to, series: ids, stat: "avg" });
+    }
+    function lastOk(arr) { for (var i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return i; return -1; }
+    GFHist.init({ root: demo ? "demo-hist/" : "hist/" }).then(function () {
+      return Promise.all([hourly("HU", "inv_gen", ["inv", "gen"]), hourly("CE", "inertia", ["total"])]);
+    }).then(function (r) {
+      var A = GFAn, hu = r[0], ce = r[1], ok = false;
+      if (hu && hu.keys.length) {
+        var sh = A.invShare(hu.series.inv, hu.series.gen), li = lastOk(sh), mx = -1, mxi = -1;
+        sh.forEach(function (v, i) { if (v != null && v > mx) { mx = v; mxi = i; } });
+        if (li >= 0) {
+          ok = true;
+          $("invBig").innerHTML = '<span class="v">' + GF.esc(GF.nf(sh[li], 1)) + '</span><span class="u">% nap + szél</span><span class="w">Magyarország · ' + GF.esc(GFHist.longHour(hu.keys[li])) + '</span>';
+          GFHome.gauge($("invGauge"), { value: sh[li], max: mx >= 0 ? mx : null });
+          $("invSrc").innerHTML = Q.chipHTML("calculated", "ENTSO-E (történeti tár)", "");
+          $("invHow").textContent = "Az arány a jelentett nap- és szélerőművi termelés és a teljes jelentett termelés hányadosa. A narancs jelölés az utolsó kb. 13 hónap legmagasabb értéke: " + GF.nf(mx, 1) + " % (" + GFHist.longHour(hu.keys[mxi]) + "). A háztartási méretű rendszerek nincsenek benne. A generátor forgórészének sebessége arányos a kontinentális európai becsült forgó tömeggel (a kb. 13 hónapos medián 8 másodperc/fordulat), tehát szemléltetés, nem fizikai fordulatszám.";
+        }
+      }
+      if (!ok) { $("invBig").innerHTML = '<span class="nodata">nincs adat</span>'; GFHome.nodata($("invGauge")); $("invSrc").textContent = ""; $("invHow").textContent = "A magyar óránkénti inverteres arányhoz most nincs adat."; }
+      var drawn = false;
+      if (ce && ce.keys.length) {
+        var t = ce.series.total, ci = lastOk(t), vals = t.filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+        if (ci >= 0 && vals.length > 24) {
+          var med = vals[Math.floor(vals.length / 2)];
+          drawn = GFHome.generator($("gen"), { value: t[ci], ref: med, refSec: 8 });
+          $("genBig").innerHTML = '<span class="v" style="font-size:clamp(32px,5vw,54px)">' + GF.esc(GF.nf(t[ci], 0)) + '</span><span class="u">GWs · kontinentális Európa</span>';
+          $("genCap").innerHTML = Q.chipHTML("estimated", "ENTSO-E (történeti tár)", "") + " " + GF.esc(GFHist.longHour(ce.keys[ci]));
+        }
+      }
+      if (!drawn) { GFHome.nodata($("gen")); $("genBig").innerHTML = ""; $("genCap").textContent = ""; }
+    }).catch(fail);
+  }
+
+  function start() {
+    if (!window.GFPub || !window.GFChart || !window.GFQ || !window.GFDay || !window.GFStage || !window.GFHome || !window.GFAn || !window.GFHist) { setTimeout(start, 20); return; }
+    Q = window.GFQ;
+    Promise.all([GFPub.load(demo).catch(function () { return null; }), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
+      GF.loaded();
+      var idx = r[0], E = r[1], D = r[2], H = r[3], F = r[4], ref = (E && E.generated_utc) || (D && D.generated_utc);
+      GF.banners($("banners"), { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja." });
+            var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
+      NOWMS = nowMs;
+      // Ha az engineer.json hiányzik, nem friss, vagy nincs benne fogyasztás/termelés, a történeti tár (hist/) óránkénti adata a tartalék.
+      var need = !GFHomeFb.usable(E, nowMs, 3);
+      (need ? GFHomeFb.fromHist({ nowMs: nowMs, root: demo ? "demo-hist/" : "hist/" }) : Promise.resolve(null)).then(function (f) {
+        var Em = E, Dm = D, note = "";
+        if (f && f.E) {
+          var le = E && E.load && E.load.actual ? lastIdx(E.load.actual, function (i) { return E.load.actual[i] != null; }) : -1;
+          var lf = lastIdx(f.E.load.actual, function (i) { return f.E.load.actual[i] != null; });
+          if (lf >= 0 && (le < 0 || Date.parse(f.E.hourly_ts[lf]) > Date.parse(E.hourly_ts[le]))) {
+            Em = f.E;
+            note = " A friss rendszerirányítói fájl (engineer.json) most nem érhető el vagy nem friss, ezért a fogyasztás, a termelés és a napi nézet a történeti tárból látszik; az utolsó óra: " + Q.localTime(f.E.hourly_ts[lf]) + ".";
+          }
+          if (f.D && (!D || !(D.prices && D.prices.zones && D.prices.zones.HU) || !D.net_import_mw || !D.last_complete_ts)) {
+            if (!D) Dm = f.D;
+            else {
+              Dm = Object.assign({}, D);
+              if (!(D.prices && D.prices.zones && D.prices.zones.HU)) Dm.prices = f.D.prices;
+              if (!D.net_import_mw || !D.last_complete_ts) { Dm.hourly_ts = f.D.hourly_ts; Dm.net_import_mw = f.D.net_import_mw; Dm.last_complete_ts = f.D.last_complete_ts; }
+            }
+          }
+        }
+        now(Em, Dm, F); trends(H);
+        heroFreq(F); flowsSection(Dm); priceSection(Dm); invSection(); GFHome.reveal();
+        if (note) $("nowhint").textContent += note;
+        $("stage").textContent = "";
+        var st = null;
+        try { st = GFStage.mount($("stage"), { E: Em, D: Dm, nowMs: nowMs }); } catch (e) { $("stage").innerHTML = ""; }
+        if (!st && !$("stage").innerHTML) $("stage").innerHTML = '<p class="nodata">A napi nézet most nem jeleníthető meg: sem a friss fájlban, sem a történeti tárban nincs elég óránkénti adat. <a href="historikus.html">Historikus adatok</a></p>';
+        if (st) {
+          observation(st.observation() || plainObs(st.current()));
+          $("stage").addEventListener("click", function () { setTimeout(function () { observation(st.observation() || plainObs(st.current())); }, 0); });
+        }
+      });
+    });
+  }
+  // Tartalék megfigyelés: ha a napra egyik elemzett minta sem illik, a nap tényleges, mért adatából állít össze egy tényközlést
+  // (nem következtetés, nem hasonlítás): legnagyobb fogyasztás és day-ahead ár. Csak az áll benne, ami az adatban van.
+  function plainObs(m) {
+    if (!m) return null;
+    var mx = -1, mxh = -1, arr = m.load && m.load.actual || [];
+    arr.forEach(function (v, i) { if (v != null && v > mx) { mx = v; mxh = i; } });
+    var pv = (m.price || []).filter(function (v) { return v != null; });
+    if (mxh < 0 && !pv.length) return null;
+    return { id: "tenykozles", mx: mx, mxh: mxh >= 0 ? m.hour[mxh] : null, pavg: pv.length ? pv.reduce(function (a, b) { return a + b; }, 0) / pv.length : null, pmax: pv.length ? Math.max.apply(null, pv) : null, pmin: pv.length ? Math.min.apply(null, pv) : null, n: pv.length, quality: "measured" };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+</body>
+</html>

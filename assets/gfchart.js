@@ -14,7 +14,9 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  function color(i, s) { return (s && s.color) || "var(--c" + ((i % 8) + 1) + ")"; }
+  // Állandó sorozatszín energiahordozónként / mennyiségenként (azonos id → azonos szín minden grafikonon).
+  var FIXED = { nuclear: 1, coal: 1, bio: 1, hydro: 1, gas: 1, wind: 1, solar: 1, other: 1, "import": 1, "export": 1, load: 1, price: 1, gen: 1 };
+  function color(i, s) { return (s && s.color) || (s && s.id && FIXED[s.id] === 1 ? "var(--s-" + s.id + ")" : "var(--c" + ((i % 8) + 1) + ")"); }
 
   // ---- tengelyek
   function niceStep(span, count) {

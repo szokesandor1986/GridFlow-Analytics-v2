@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#historikus");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Historikus adatok – GridFlow Analytics</title>
@@ -111,7 +112,7 @@
   function writeUrl() {
     const p = new URLSearchParams(); if (DEMO) p.set("demo", "1"); if (qs.get("hist") === "off") p.set("hist", "off");
     Object.keys(S).forEach((k) => { if (S[k]) p.set(k, S[k]); });
-    history.replaceState(null, "", "?" + p.toString());
+    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : ""));
   }
   const el = (id) => $(id);
   function fill(sel, opts, val) {

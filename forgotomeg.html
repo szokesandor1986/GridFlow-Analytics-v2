@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#historikus");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forgó tömeg – a szinkron termelők mozgási energiájának becslése</title>
@@ -171,7 +172,7 @@ ul.lim li{margin:3px 0}
   function writeUrl() {
     const p = new URLSearchParams(); if (DEMO) p.set("demo", "1");
     ["area", "win", "dp", "sens", "long"].forEach((k) => p.set(k, S[k]));
-    history.replaceState(null, "", "?" + p.toString());
+    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : ""));
   }
   const zname = (z) => { const c = GFHist.catalog().zones[z]; return c ? c.name : z; };
   const stampOf = (t) => GF.stamp(new Date(t * 1000));

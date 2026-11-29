@@ -26,7 +26,7 @@ DATA = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html",
 SUB = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]       # az aktuális rendszerkép nézetei
 NSMENU = ["index.html", "elemzesek.html", "rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html",
           "modszertan.html", "rolunk.html"]                                      # a JavaScript nélküli tartalék menü
-SECTION_OF = {"index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
+SECTION_OF = {"index": "spa", "fooldal": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
 for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 BAD_WORDS = ("áramrendszer", "áramtermel", "áramot termel", "áramár", "áramfogyaszt", "áramimport", "áramexport")
@@ -139,7 +139,7 @@ def main():
         print("[%s]" % name)
         check('<html lang="hu"' in raw and 'name="viewport"' in raw and 'name="description"' in raw and len(P.title.strip()) > 8, "%s: nyelv, viewport, leírás, cím" % name)
         if root_page:
-            check(P.body.get("data-page") == name and P.body.get("data-section") == SECTION_OF[key], "%s: data-page és data-section helyes (%s / %s)" % (name, P.body.get("data-page"), P.body.get("data-section")))
+            check(P.body.get("data-page") in (name, "index.html" if key == "fooldal" else name) and P.body.get("data-section") == SECTION_OF[key], "%s: data-page és data-section helyes (%s / %s)" % (name, P.body.get("data-page"), P.body.get("data-section")))
         else:
             check(P.body.get("data-root") == "../" and P.body.get("data-section") == "elemzesek", "%s: data-root és data-section helyes" % name)
         check(not P.errors and not P.stack, "%s: a címkék kiegyensúlyozottak %s" % (name, (P.errors + P.stack)[:3]))

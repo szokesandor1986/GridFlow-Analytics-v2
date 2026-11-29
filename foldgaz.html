@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#idojaras");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Földgáz – tározók, határpontok és LNG-terminálok</title>
@@ -127,9 +128,9 @@ td small{color:var(--muted);display:block;font-size:11.5px;font-weight:400}
 "use strict";
 const TZ = "Europe/Budapest";
 const GRP = [
-  {k:"nuclear", n:"Atomenergia", c:"--c1"}, {k:"gas", n:"Földgáz", c:"--c2"}, {k:"wind", n:"Szél", c:"--c3"},
-  {k:"solar", n:"Nap", c:"--c4"}, {k:"bio", n:"Biomassza, hulladék", c:"--c5"}, {k:"hydro", n:"Víz", c:"--c6"},
-  {k:"other", n:"Egyéb", c:"--c7"}, {k:"coal", n:"Szén, lignit", c:"--c8"}
+  {k:"nuclear", n:"Atomenergia", c:"--s-nuclear"}, {k:"gas", n:"Földgáz", c:"--s-gas"}, {k:"wind", n:"Szél", c:"--s-wind"},
+  {k:"solar", n:"Nap", c:"--s-solar"}, {k:"bio", n:"Biomassza, hulladék", c:"--s-bio"}, {k:"hydro", n:"Víz", c:"--s-hydro"},
+  {k:"other", n:"Egyéb", c:"--s-other"}, {k:"coal", n:"Szén, lignit", c:"--s-coal"}
 ];
 const BORD = [{k:"AT", n:"Ausztria", c:"--c1"}, {k:"SK", n:"Szlovákia", c:"--c2"}, {k:"RO", n:"Románia", c:"--c3"},
   {k:"RS", n:"Szerbia", c:"--c4"}, {k:"HR", n:"Horvátország", c:"--c5"}, {k:"SI", n:"Szlovénia", c:"--c6"}, {k:"UA", n:"Ukrajna", c:"--c7"}];

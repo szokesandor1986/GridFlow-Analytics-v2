@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#piac");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Európai piac – árak, zónák és több éves trendek</title>
@@ -149,9 +150,9 @@ h2.grp{font-size:22px;margin:38px 0 -4px;letter-spacing:-.01em}
 "use strict";
 const TZ = "Europe/Budapest";
 const GRP = [
-  {k:"nuclear", n:"Atomenergia", c:"--c1"}, {k:"gas", n:"Földgáz", c:"--c2"}, {k:"wind", n:"Szél", c:"--c3"},
-  {k:"solar", n:"Nap", c:"--c4"}, {k:"bio", n:"Biomassza, hulladék", c:"--c5"}, {k:"hydro", n:"Víz", c:"--c6"},
-  {k:"other", n:"Egyéb", c:"--c7"}, {k:"coal", n:"Szén, lignit", c:"--c8"}
+  {k:"nuclear", n:"Atomenergia", c:"--s-nuclear"}, {k:"gas", n:"Földgáz", c:"--s-gas"}, {k:"wind", n:"Szél", c:"--s-wind"},
+  {k:"solar", n:"Nap", c:"--s-solar"}, {k:"bio", n:"Biomassza, hulladék", c:"--s-bio"}, {k:"hydro", n:"Víz", c:"--s-hydro"},
+  {k:"other", n:"Egyéb", c:"--s-other"}, {k:"coal", n:"Szén, lignit", c:"--s-coal"}
 ];
 const BORD = [{k:"AT", n:"Ausztria", c:"--c1"}, {k:"SK", n:"Szlovákia", c:"--c2"}, {k:"RO", n:"Románia", c:"--c3"},
   {k:"RS", n:"Szerbia", c:"--c4"}, {k:"HR", n:"Horvátország", c:"--c5"}, {k:"SI", n:"Szlovénia", c:"--c6"}, {k:"UA", n:"Ukrajna", c:"--c7"}];
@@ -636,8 +637,8 @@ function mapPanel(M, nm){
       let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" role="img" aria-label="Fogyasztás és termelés, utolsó 48 óra" style="max-width:' + W + 'px;display:block">';
       [0, .5, 1].forEach(f => { const v = y0 + (y1 - y0) * f, y = Y(v); s += '<line x1="' + p.l + '" x2="' + (W - p.r) + '" y1="' + y + '" y2="' + y + '" stroke="' + css("--grid") + '"/><text x="' + (p.l - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="' + css("--muted") + '">' + nf0.format(v) + '</text>'; });
       [0, Math.floor((xs.length - 1) / 2), xs.length - 1].forEach(i => { s += '<text x="' + X(i) + '" y="' + (Hh - 5) + '" text-anchor="' + (i === 0 ? "start" : i === xs.length - 1 ? "end" : "middle") + '" font-size="11" fill="' + css("--muted") + '">' + fDate.format(new Date(xs[i])) + ' ' + fTime.format(new Date(xs[i])) + '</text>'; });
-      s += '<path d="' + pa(L) + '" fill="none" stroke="' + css("--c1") + '" stroke-width="2" stroke-linejoin="round"/><path d="' + pa(G) + '" fill="none" stroke="' + css("--c3") + '" stroke-width="2" stroke-linejoin="round"/></svg>';
-      spark = '<div class="chart" style="margin-top:8px"><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--c1)"></i>Fogyasztás (MW)</span><span><i style="background:var(--c3)"></i>Termelés (MW)</span></div>' + s + '</div>';
+      s += '<path d="' + pa(L) + '" fill="none" stroke="' + css("--s-load") + '" stroke-width="2" stroke-linejoin="round"/><path d="' + pa(G) + '" fill="none" stroke="' + css("--s-gen") + '" stroke-width="2" stroke-linejoin="round"/></svg>';
+      spark = '<div class="chart" style="margin-top:8px"><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--s-load)"></i>Fogyasztás (MW)</span><span><i style="background:var(--s-gen)"></i>Termelés (MW)</span></div>' + s + '</div>';
     }
   }
   if (!tiles.length){ host.innerHTML = ""; return; }

@@ -79,6 +79,7 @@ python -I tests/test_historikus.py  # a Historikus adatok oldal böngészős pr�
 node tests/test_gfinertia.js       # a forgó tömeg számítási rétege: RoCoF, érzékenységi sáv, összevetés, zónasorrend
 python -I tests/test_inertia.py      # a becslés képlete, érvényesség, területi összeg, tagság, gyűjtés és összesítés kitalált klienssel
 python -I tests/test_fingrid.py      # a Fingrid-letöltő: lapozás, hiány, kulcs nélküli kilépés
+python -I tests/test_spa.py         # az egyoldalas felület: szekciók, menü, mobil menü, átirányítás, hibamentesség
 python -I tests/test_pages.py       # mind a 14 oldal böngészős próbája (Playwright): mobil, sötét, alútvonal, JavaScript nélkül, adatállapotok, erőművi térkép
 ```
 
@@ -301,3 +302,8 @@ A `jao.py` az első futáskor egy órányi `finalComputation`, `netPos` és `max
 - **Adat:** Energy-Charts API `/v2/installed_power` (HU, havi lépés; tartalék: v1, majd éves), CC BY 4.0. Kimenet: `installed-hu.json` (az `update.yml` ütemezett futása készíti, az előző állapotot az élő oldalról tölti le; hiba esetén nem íródik felül). Korlát: 2 kérés/perc.
 - **Megjelenítés:** az Erőművek oldal „Beépített teljesítmény két független forrásból” kártyája: típusonként az Energy-Charts értéke (a közölt egységből MW-ra váltva), az ENTSO-E országos értékével csak az egyértelműen megfeleltethető típusokra (atom, gáz, szén, nap, szél). Az eltérés nem mondja meg, melyik forrás pontosabb.
 - **Ellenőrzendő az első éles futáson:** a v2 válasz szerkezete (`series`, `data`, `unit`) és a típusnevek; ismeretlen egységnél az oldal nem vált át és nem vet össze.
+
+
+## Egyoldalas felület (index.html)
+
+Az `index.html` az egyetlen belépési pont: rögzített menü, nyolc szekció (Rendszerállapot, Térképek, Elemzések, Villamosenergia-piac, Erőművek, Időjárás és földgáz, Historikus adatok, Módszertan). A korábbi oldalak (`europa.html`, `historikus.html` stb.) modulforrásként megmaradnak: az `assets/gfspa.js` a görgetéskor lustán betölti őket a megfelelő szekcióba (a modul `<main>` tartalmát és szkriptjeit egy saját hatókörű `document`-tel futtatja, így az azonosítók nem ütköznek). A régi címek átirányítanak az egyoldalas nézetre; önállóan `?modul=1` paraméterrel nyithatók meg (a tesztek így használják őket). Az energiahordozók színe állandó: `--s-nuclear`, `--s-gas`, `--s-wind`, `--s-solar`, `--s-hydro`, `--s-coal`, `--s-bio`, `--s-other`, `--s-import`, `--s-export`, `--s-load` (a `--f-*` ugyanezekre mutat), a `GFChart` az azonos azonosítójú sorozatot automatikusan ezzel színezi.

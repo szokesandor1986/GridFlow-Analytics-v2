@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#rendszerallapot");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rendszerállapot – a magyar villamosenergia-rendszer ENTSO-E adatai</title>
@@ -229,9 +230,9 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
 const TZ = "Europe/Budapest";
 const BN = {AT:"Ausztria",SK:"Szlovákia",UA:"Ukrajna",RO:"Románia",RS:"Szerbia",HR:"Horvátország",SI:"Szlovénia"};
 const GRP = [
-  {k:"nuclear", n:"Atomenergia", c:"--c1"}, {k:"gas", n:"Földgáz", c:"--c2"}, {k:"wind", n:"Szél", c:"--c3"},
-  {k:"solar", n:"Nap", c:"--c4"}, {k:"bio", n:"Biomassza, hulladék", c:"--c5"}, {k:"hydro", n:"Víz", c:"--c6"},
-  {k:"other", n:"Egyéb", c:"--c7"}, {k:"coal", n:"Szén, lignit", c:"--c8"}
+  {k:"nuclear", n:"Atomenergia", c:"--s-nuclear"}, {k:"gas", n:"Földgáz", c:"--s-gas"}, {k:"wind", n:"Szél", c:"--s-wind"},
+  {k:"solar", n:"Nap", c:"--s-solar"}, {k:"bio", n:"Biomassza, hulladék", c:"--s-bio"}, {k:"hydro", n:"Víz", c:"--s-hydro"},
+  {k:"other", n:"Egyéb", c:"--s-other"}, {k:"coal", n:"Szén, lignit", c:"--s-coal"}
 ];
 const GN = Object.fromEntries(GRP.map(g => [g.k, g.n]));
 const RAMP = ["#cde2fb","#b7d3f6","#9ec5f4","#86b6ef","#6da7ec","#5598e7","#3987e5","#2a78d6","#256abf","#1c5cab","#184f95","#104281","#0d366b"];

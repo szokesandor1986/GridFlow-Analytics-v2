@@ -1,0 +1,86 @@
+/* GridFlow – egyoldalas felület: egységes vizuális rendszer. A modulok eredeti stílusait (gf.css és a modulok <style> blokkjai) felülírja:
+   kevesebb keret és kártya, egységes címsor- és térközrendszer, mélykék alap, türkiz kiemelés.
+   Betűtípusok: címek és nagy számok EB Garamond (assets/fonts), adatok, vezérlők és ábracímkék a rendszer sans betűtípusa. */
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root[data-theme="dark"],:root[data-theme="dark"] body{background:#0a1422}
+body{font-family:-apple-system,"Segoe UI",Roboto,Inter,system-ui,sans-serif}
+
+/* ---- rögzített felső navigáció */
+header.site.spa-head{position:sticky;top:0;z-index:50;background:rgba(6,23,43,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid rgba(56,195,207,.28);box-shadow:none}
+:root[data-theme="light"] header.site.spa-head{background:rgba(255,255,255,.94);border-bottom-color:var(--grid)}
+.spa-head .gfbar{max-width:1280px;margin:0 auto;display:flex;flex-wrap:nowrap;align-items:center;gap:14px;padding:8px 20px}
+.spa-head .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--hdr-ink,#e8eef5)}
+.spa-head .bn{font-weight:700;font-size:15px;display:block;line-height:1.1}
+.spa-head .bs{font-size:11px;color:var(--hdr-ink2,#a9b9cc);display:block}
+.spa-head .mainnav{flex:1;min-width:0}
+.spa-head .mainnav ul{display:flex;gap:2px;list-style:none;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+.spa-head .mainnav a{display:block;padding:8px 9px;border-radius:6px;color:var(--hdr-ink2,#a9b9cc);text-decoration:none;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent;border-radius:0}
+.spa-head .mainnav a:hover{color:var(--hdr-ink,#e8eef5)}
+.spa-head .mainnav a[aria-current]{color:var(--turq);border-bottom-color:var(--turq);background:none}
+.spa-head .themebtn{background:none;border:1px solid var(--grid);color:var(--hdr-ink2,#a9b9cc);border-radius:6px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.spa-head .menu-toggle{display:none;background:none;border:1px solid var(--grid);color:var(--hdr-ink,#e8eef5);border-radius:6px;padding:6px 12px;font-size:13px;margin-left:auto}
+@media (max-width:980px){
+  .spa-head .gfbar{flex-wrap:wrap}
+  .spa-head .menu-toggle{display:block}
+  .spa-head .gftools{order:2}
+  .spa-head .mainnav{display:none;flex-basis:100%;order:5}
+  .spa-head .mainnav.open{display:block}
+  .spa-head .mainnav ul{flex-direction:column;overflow:visible}
+  .spa-head .mainnav a{padding:11px 4px;border-bottom:1px solid var(--grid);font-size:15px}
+}
+.nsmsg{max-width:1100px;margin:16px auto;padding:0 20px}
+
+/* ---- oldalváz */
+main.spa{max-width:1280px;margin:0 auto;padding:0 20px 80px}
+.spa-sec{padding:64px 0 8px;scroll-margin-top:64px}
+.spa-sec+.spa-sec{border-top:1px solid var(--grid)}
+#rendszerallapot{padding-top:12px}
+.sec-head{margin:0 0 28px}
+.sec-head .num{font-family:var(--serif-gf);color:var(--turq);font-size:15px;letter-spacing:.14em;margin:0 0 4px}
+.sec-head h2{font-family:var(--serif-gf);font-weight:600;font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.015em;margin:0 0 8px;color:var(--ink)}
+.sec-head .sec-sub{font-family:var(--serif-gf);font-size:19px;color:var(--ink2);max-width:46em;margin:0}
+.mod{margin:0 0 28px;min-width:0}
+.mod[aria-busy="true"]{min-height:160px}
+
+/* ---- a modulok eredeti kártyái és fejlécei: kevesebb keret, egységes ritmus */
+.spa .mod header .sub,.spa .mod header .eyebrow,.spa .mod header .an-lead{display:none}
+.spa .mod .mod-title{font-family:var(--serif-gf);font-weight:600;font-size:clamp(24px,3vw,32px);margin:0 0 6px;color:var(--ink);letter-spacing:-.01em}
+.spa .mod header{margin:0 0 12px;padding:0;background:none;border:0}
+.spa .mod .card,.spa .mod section.card,.spa .mod .card.plain{background:transparent;border:0;border-top:1px solid var(--grid);border-radius:0;box-shadow:none;padding:22px 0 8px;margin:0}
+.spa .mod .card:first-of-type{border-top:0}
+.spa .mod .card h2,.spa .mod h2{font-family:var(--serif-gf);font-weight:600;font-size:clamp(22px,2.6vw,28px);letter-spacing:-.01em;margin:0 0 10px;color:var(--ink)}
+.spa .mod h3{font-family:var(--serif-gf);font-weight:600}
+.spa .mod .hint,.spa .mod .src,.spa .mod small{color:var(--muted)}
+.spa .mod .banner.demo{display:none}
+.spa .mod .banner{border-radius:6px}
+.spa .mod .stage{background:transparent;border-radius:0;padding:0}
+.spa .mod .stage.band{border-top:1px solid var(--grid);padding:48px 0 12px;margin:0}
+.spa .mod .stage.home-stage{padding:36px 0 8px}
+.spa .mod .band .two{gap:var(--sp-5,32px)}
+.spa .mod .chart,.spa .mod figure{background:transparent}
+.spa .mod .kpis{gap:18px 28px}
+.spa .mod button,.spa .mod select,.spa .mod input{font-family:inherit}
+
+/* ---- lenyitható modulok: vékony sor, nem doboz */
+details.mod-fold{border-top:1px solid var(--grid);margin:0}
+details.mod-fold>summary{cursor:pointer;list-style:none;padding:18px 0;font-family:var(--serif-gf);font-weight:600;font-size:22px;color:var(--ink);display:flex;align-items:center;gap:12px}
+details.mod-fold>summary::-webkit-details-marker{display:none}
+details.mod-fold>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--turq);border-bottom:2px solid var(--turq);transform:rotate(-45deg);transition:transform .2s}
+details.mod-fold[open]>summary::before{transform:rotate(45deg)}
+details.mod-fold>.mod{padding-bottom:12px}
+
+/* ---- elemzés-olvasó */
+.reader{border-left:3px solid var(--turq);margin:12px 0 28px;padding:0 0 0 20px}
+.reader-bar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.reader-close{background:none;border:1px solid var(--grid);color:var(--ink2);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+.reader[hidden]{display:none}
+
+footer.site{border-top:1px solid var(--grid);background:transparent;margin-top:24px}
+@media (max-width:820px){main.spa{padding:0 14px 56px}.spa-sec{padding-top:44px}.sec-head h2{font-size:34px}.sec-head .sec-sub{font-size:17px}}
+
+/* Elemzések: a modul saját címe a szekciófej miatt felesleges */
+#elemzesek .mod-title{display:none}
+
+/* hero: a frekvencia-háttér halványabb és alacsonyabb, hogy ne ütközzön a szöveggel */
+.hero-freq{height:18%;opacity:.2}

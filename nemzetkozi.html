@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="hu">
 <head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#piac");}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nemzetközi összehasonlítás – GridFlow Analytics</title>
@@ -111,9 +112,9 @@ table.cmp td.zn small{display:block;font-weight:400;color:var(--muted);font-size
   const MON = ["jan.", "feb.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
   const MONL = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
   const GRP = [
-    { k: "nuclear", n: "Atomenergia", c: "--c1" }, { k: "gas", n: "Földgáz", c: "--c2" }, { k: "wind", n: "Szél", c: "--c3" },
-    { k: "solar", n: "Nap", c: "--c4" }, { k: "bio", n: "Biomassza, hulladék", c: "--c5" }, { k: "hydro", n: "Víz", c: "--c6" },
-    { k: "other", n: "Egyéb", c: "--c7" }, { k: "coal", n: "Szén, lignit", c: "--c8" }
+    { k: "nuclear", n: "Atomenergia", c: "--s-nuclear" }, { k: "gas", n: "Földgáz", c: "--s-gas" }, { k: "wind", n: "Szél", c: "--s-wind" },
+    { k: "solar", n: "Nap", c: "--s-solar" }, { k: "bio", n: "Biomassza, hulladék", c: "--s-bio" }, { k: "hydro", n: "Víz", c: "--s-hydro" },
+    { k: "other", n: "Egyéb", c: "--s-other" }, { k: "coal", n: "Szén, lignit", c: "--s-coal" }
   ];
   const ORDER = ["HU", "AT", "SK", "RO", "RS", "HR", "SI", "UA", "DE_LU", "CZ"];
   const MIN_SHARE = 0.8;       // az időszak hónapjainak legalább ennyi részében kell adat
@@ -281,7 +282,7 @@ table.cmp td.zn small{display:block;font-weight:400;color:var(--muted);font-size
   function writeUrl() {
     const p = new URLSearchParams(); if (DEMO) p.set("demo", "1"); if (qs.get("hist") === "off") p.set("hist", "off");
     p.set("per", S.per); p.set("met", S.met); p.set("hmet", S.hmet);
-    history.replaceState(null, "", "?" + p.toString());
+    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : ""));
   }
   function drawAll() {
     CUR = PER.find((p) => p.id === S.per) || PER[0]; S.per = CUR.id;
