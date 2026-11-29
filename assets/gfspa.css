@@ -1,6 +1,6 @@
 /* GridFlow – egyoldalas felület: egységes vizuális rendszer. A modulok eredeti stílusait (gf.css és a modulok <style> blokkjai) felülírja:
    kevesebb keret és kártya, egységes címsor- és térközrendszer, mélykék alap, türkiz kiemelés.
-   Betűtípusok: címek és nagy számok EB Garamond (assets/fonts), adatok, vezérlők és ábracímkék a rendszer sans betűtípusa. */
+   Betűtípus: rendszer sans (a Garamond visszavonva); adatok, vezérlők és ábracímkék a rendszer sans betűtípusa. */
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 :root[data-theme="dark"],:root[data-theme="dark"] body{background:#0a1422}
@@ -84,3 +84,6 @@ footer.site{border-top:1px solid var(--grid);background:transparent;margin-top:2
 
 /* hero: a frekvencia-háttér halványabb és alacsonyabb, hogy ne ütközzön a szöveggel */
 .hero-freq{height:18%;opacity:.2}
+
+/* a frekvencia-háttérvonal kikapcsolva */
+.hero-freq{display:none}

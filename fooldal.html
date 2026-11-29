@@ -29,8 +29,6 @@
     <p class="lead">Független, adatvezérelt elemzések a villamosenergia-termelésről, a piacról és a hálózat működéséről. Minden érték mellett látszik, mért, számított, becsült vagy előrejelzett.</p>
     <div class="kpis" id="kpis" aria-label="A rendszer jelenlegi képe"></div>
     <p class="hint" id="nowhint">Az utolsó közölt érték látszik. A közlés késik, ezért az „utolsó adat” nem a pillanatnyi állapot. <a href="rendszerkep.html">Teljes rendszerkép</a></p>
-    <p class="hero-cap" id="heroCap"></p>
-    <div class="hero-freq" id="heroFreq"></div>
   </section>
 
   <section class="stage band rv" aria-labelledby="h-day">
@@ -180,10 +178,7 @@
   }
 
   // ---- történet-szakaszok (gfhome.js): minden mozgás mért vagy számított értéket követ
-  function heroFreq(F) {
-    var r = window.GFHome && GFHome.heroFreq($("heroFreq"), F);
-    $("heroCap").textContent = r ? "A háttérben a hálózati frekvencia utolsó " + r.n + " percének mért átlaga látszik (tengely: 49,90–50,10 Hz; forrás: Energy-Charts)." : "";
-  }
+  function heroFreq() { /* a frekvencia-háttérvonal kikapcsolva */ }
   function flowsSection(D) {
     GF.getJson("hu-geo.json", { static: true }).catch(function () { return null; }).then(function (geo) { flowsDraw(D, geo); });
   }
