@@ -5,33 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elemzések – GridFlow Analytics</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="Adatvezérelt elemzések a magyar villamosenergia-rendszerről: importfüggőség, napenergia, árak, termelési mix, CO₂-intenzitás és szezonális trendek, rögzített szerkezetben, forrásokkal.">
+<meta name="description" content="Adatvezérelt elemzések a magyar villamosenergia-rendszerről: napenergia és árak, importfüggőség, termelési mix. Az előnézetek ábrái a valódi adatból rajzolódnak.">
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfan.js"></script>
+<script src="assets/gfchart.js" defer></script>
 <script src="assets/gfpub.js" defer></script>
 </head>
 <body data-section="elemzesek" data-page="elemzesek.html">
 <noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
-<main>
+<main class="an">
   <div id="banners"></div>
-  <header>
+  <header class="an-hero">
     <p class="eyebrow">Elemzések</p>
-    <h1>Adatból számolt elemzések a magyar villamosenergia-rendszerről</h1>
-    <p class="lead">Minden elemzés ugyanazt a tíz részből álló szerkezetet követi: a kérdéstől a korlátokig és a forrásokig. A szövegben szereplő számokat a rendszer a történeti adatból számolja, kézzel beírt érték nincs.</p>
+    <h1>Mit mutatnak az adatok a magyar villamosenergia-rendszerről?</h1>
+    <p class="an-lead" id="lead">Konkrét kérdések, valódi ENTSO-E adatokból számolt válaszokkal. Az ábrák és a számok az adatfrissítéssel együtt újraszámolódnak.</p>
+    <div class="an-meta" id="meta"></div>
   </header>
-  <section class="sec" aria-labelledby="fh">
-    <h2 id="fh">Kategóriák</h2>
-    <div class="chips2" id="filter" role="group" aria-label="Szűrés kategóriára"></div>
-  </section>
-  <section class="sec" aria-live="polite">
-    <div id="list"></div>
-    <p class="hint" id="msg"></p>
-  </section>
-  <noscript><section class="sec"><h2>Elemzések</h2><ul><li><a href="elemzesek/importfuggoseg.html">Importfüggőség</a></li><li><a href="elemzesek/napenergia-reszarany.html">Napenergia részaránya</a></li><li><a href="elemzesek/napenergia-es-esti-rampa.html">Napenergia és esti rámpa</a></li><li><a href="elemzesek/negativ-arak.html">Negatív HUPX-árak</a></li><li><a href="elemzesek/szomszedos-zonak-arai.html">Szomszédos zónák árai</a></li><li><a href="elemzesek/termelesi-mix.html">Termelési mix átalakulása</a></li><li><a href="elemzesek/megujulok-es-szabalyozas.html">Megújulók és szabályozás</a></li><li><a href="elemzesek/kiesesek-es-importigeny.html">Kiesések és importigény</a></li><li><a href="elemzesek/co2-intenzitas.html">CO₂-intenzitás</a></li><li><a href="elemzesek/szezonalis-trendek.html">Szezonális trendek</a></li></ul></section></noscript>
-  <section class="card plain sec">
+  <div id="feat"></div>
+  <div class="ap-row" id="prev"></div>
+  <section class="ap-more" id="more" hidden></section>
+  <noscript><section class="sec"><h2>Elemzések</h2><ul><li><a href="adatelemzesek/napenergia-es-arak.html">Napenergia, maradék terhelés és árak</a></li><li><a href="adatelemzesek/importfuggoseg-2020-2026.html">Magyarország importfüggősége</a></li><li><a href="adatelemzesek/nap-es-szel.html">A nap és a szél szerepe a rendszerben</a></li><li><a href="adatelemzesek/termelesi-mix-2020-2026.html">A termelési mix változása 2020–2026</a></li></ul><p>Az ábrák megjelenítéséhez JavaScript kell.</p></section></noscript>
+  <section class="an-src">
     <h2>Hogyan készülnek az elemzések?</h2>
-    <p class="hint">Az elemzések a lezárt hónapok és évek ENTSO-E adataiból épülnek; a folyamatban lévő hónap nem kerül bele. A részleges elemzések kimondják, mi hiányzik a teljes körű vizsgálathoz. A számítások leírása és az adatminőségi címkék jelentése a <a href="modszertan.html">Módszertanban</a> olvasható; az alapadatok a <a href="historikus.html">Historikus adatok</a> oldalon böngészhetők és letölthetők.</p>
+    <p>Az elemzések a lezárt hónapok ENTSO-E adataiból épülnek; a folyamatban lévő hónap nem kerül bele. Minden ábra mellett látszik az időszak, az adatok állása és a mért vagy számított jelleg. A számítások leírása a <a href="modszertan.html">Módszertanban</a> olvasható, az alapadatok a <a href="historikus.html">Historikus adatok</a> oldalon böngészhetők.</p>
   </section>
 </main>
 <script>
@@ -39,41 +37,101 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var demo = new URLSearchParams(location.search).has("demo");
+  var esc = function (t) { return GF.esc(t); }, nf = function (v, d) { return GF.nf(v, d); };
+  var A;
+  var PAGES = {
+    solar: "adatelemzesek/napenergia-es-arak.html",
+    imp: "adatelemzesek/importfuggoseg-2020-2026.html",
+    mix: "adatelemzesek/termelesi-mix-2020-2026.html",
+    sw: "adatelemzesek/nap-es-szel.html"
+  };
+  function suffix() { return demo ? "?demo=1" : ""; }
+  function chips(kinds) { return kinds.map(function (k) { return GFQ.chipHTML(k, "", ""); }).join(" "); }
+  function meta(period, through, kinds, extra) {
+    return '<div class="ap-meta"><span>Időszak: <b>' + esc(period) + "</b></span><span>Adatok állása: <b>" + esc(through ? A.monthLong(through) : "nincs adat") + "</b></span>" + (extra ? "<span>" + esc(extra) + "</span>" : "") + chips(kinds) + "</div>";
+  }
+  function empty(h, why) { return '<div class="ap-prev"><h3>' + esc(h) + '</h3><p class="nodata">' + esc(why) + "</p></div>"; }
+
+  // ---- A: napenergia, rámpa, árak (kiemelt)
+  function solar(H, through) {
+    var ms = A.closed(H).filter(function (m) { return m.y >= 2020 && m.ramp_p99 != null; });
+    var sm = A.summerAvg(H, "ramp_p99"), f = sm[0], l = sm[sm.length - 1];
+    var title = "Mit tesz a napenergia a délutáni maradék terheléssel és az árakkal?";
+    if (ms.length < 24 || !l) return { html: empty(title, "Az esti rámpához legalább 24 lezárt hónap kell; ez most nem áll rendelkezésre."), draw: null };
+    var sum = f.y !== l.y ? "A nyári esti rámpa " + f.y + " és " + l.y + " között " + nf(f.v, 0) + " MW/h-ról " + nf(l.v, 0) + " MW/h-ra nőtt" + "." : "A nyári esti rámpa " + l.y + "-ban " + nf(l.v, 0) + " MW/h volt.";
+    var html = '<div class="ap-feat"><div><p class="ap-cat">Napenergia és árak</p><h2><a href="' + PAGES.solar + suffix() + '">' + esc(title) + "</a></h2><p>" + esc(sum) + " Az elemzés együtt mutatja a naperőművi termelést, a maradék terhelést, a negatív árú órákat és az importot.</p>" +
+      '<div class="ap-k"><span class="ap-kn">' + nf(l.v, 0) + '</span><span class="ap-kl">MW/h: az esti rámpa havi 99. percentilisének nyári átlaga, ' + l.y + "</span></div>" + meta(ms[0].k.replace("-", ". ") + ". – " + ms[ms.length - 1].k.replace("-", ". ") + ".", through, ["measured", "calculated"]) +
+      '<a class="ap-go" href="' + PAGES.solar + suffix() + '">Teljes elemzés →</a></div><div class="chart ap-chart" id="pvA" style="min-height:260px"></div></div>';
+    return { html: html, draw: function () {
+      GFChart.line($("pvA"), { labels: A.monthLabels(ms), series: [{ id: "r", label: "Esti rámpa, havi 99. percentilis", values: ms.map(function (m) { return m.ramp_p99; }), color: "var(--c3)" }], unit: "MW/h", dec: 0, height: 270, ticks: A.ticksYears(ms), title: "Az esti rámpa havi 99. percentilise", longLabel: function (i) { return A.monthLong(ms[i].k); } });
+    } };
+  }
+  // ---- B: import
+  function imp(H, through) {
+    var ms = A.closed(H).filter(function (m) { return m.imp_gwh != null && m.load_gwh != null; });
+    var title = "Mekkora részben függ Magyarország az importtól?", l12 = A.last12(H);
+    if (ms.length < 24 || !l12) return { html: empty(title, "Az importfüggőséghez legalább 24 lezárt hónap és 12 egymást követő hónap adata kell."), draw: null };
+    var roll = A.rolling(ms), first = roll.filter(function (v) { return v != null; })[0];
+    var sum = "Az utolsó 12 lezárt hónapban a nettó import a fogyasztás " + nf(l12.share, 1) + " %-át tette ki" + (first != null ? "; a gördülő éves érték a vizsgált időszakban " + nf(Math.min.apply(null, roll.filter(function (v) { return v != null; })), 1) + " és " + nf(Math.max.apply(null, roll.filter(function (v) { return v != null; })), 1) + " % között mozgott." : ".");
+    return { html: '<div class="ap-prev"><p class="ap-cat">Import</p><h3><a href="' + PAGES.imp + suffix() + '">' + esc(title) + "</a></h3><p>" + esc(sum) + '</p><div class="ap-k"><span class="ap-kn">' + nf(l12.share, 1) + ' %</span><span class="ap-kl">a fogyasztás százalékában, utolsó 12 hónap</span></div><div class="chart ap-chart" id="pvB"></div>' + meta(ms[0].k.replace("-", ". ") + ". – " + ms[ms.length - 1].k.replace("-", ". ") + ".", through, ["measured", "calculated"]) + '<a class="ap-go" href="' + PAGES.imp + suffix() + '">Teljes elemzés →</a></div>',
+      draw: function () { GFChart.line($("pvB"), { labels: A.monthLabels(ms), series: [{ id: "r", label: "Gördülő 12 hónap (%)", values: roll }], unit: "%", dec: 1, height: 190, zero: true, ticks: A.ticksYears(ms), title: "Nettó import a fogyasztás %-ában, gördülő 12 hónap", longLabel: function (i) { return A.monthLong(ms[i].k); } }); } };
+  }
+  // ---- C: termelési mix
+  function mix(H, through) {
+    var title = "Hogyan változott a magyar villamosenergia-termelés összetétele 2020 és 2026 között?";
+    var yr = A.yearly(H, { from: 2020 }), full = yr.filter(function (r) { return r.complete; });
+    if (full.length < 2) return { html: empty(title, "A szerkezet változásához legalább két teljes év adata kell."), draw: null };
+    var f = full[0], l = full[full.length - 1], last = yr[yr.length - 1];
+    var sum = "A napenergia részaránya a jelentett termelésben " + f.y + "-ben " + nf(f.share.solar, 1) + " %, " + l.y + "-ben " + nf(l.share.solar, 1) + " % volt" + (!last.complete ? "; a " + last.y + "-os év még nem teljes, ezért az ábrán nem szerepel." : ".");
+    var G = A.GROUPS;
+    return { html: '<div class="ap-prev"><p class="ap-cat">Termelési mix</p><h3><a href="' + PAGES.mix + suffix() + '">' + esc(title) + "</a></h3><p>" + esc(sum) + '</p><div class="ap-k"><span class="ap-kn">' + nf(l.share.solar, 1) + ' %</span><span class="ap-kl">a napenergia részaránya, ' + l.y + "</span></div>" + '<div class="chart ap-chart" id="pvC"></div>' + meta(f.y + " – " + l.y, through, ["measured", "calculated"], last.complete ? "" : last.y + " nem teljes év") + '<a class="ap-go" href="' + PAGES.mix + suffix() + '">Teljes elemzés →</a></div>',
+      draw: function () { GFChart.bars($("pvC"), { labels: full.map(function (r) { return String(r.y); }), series: G.map(function (g) { return { id: g, label: A.LABEL[g], color: "var(--f-" + g + ")", values: full.map(function (r) { return r.share[g]; }) }; }), stacked: true, unit: "%", dec: 1, max: 100, height: 210, title: "A termelés szerkezete, teljes évek" }); } };
+  }
+
+  // ---- D: nap és szél
+  function sw(H, through) {
+    var title = "Mekkora a nap és a szél szerepe a rendszerben, és kiegészítik-e egymást?";
+    var full = A.yearly(H, { from: 2020 }).filter(function (r) { return r.complete; });
+    if (full.length < 2) return { html: empty(title, "A nap és a szél arányához legalább két teljes év adata kell."), draw: null };
+    var f = full[0], l = full[full.length - 1], sf = A.shareOfLoad(f, "solar"), sl = A.shareOfLoad(l, "solar"), wl = A.shareOfLoad(l, "wind");
+    var sum = "A közölt napelemes termelés a fogyasztás " + nf(sf, 1) + " %-áról (" + f.y + ") " + nf(sl, 1) + " %-ára (" + l.y + ") nőtt, a szél " + nf(wl, 1) + " %-ánál tart. Az elemzés az inverteres arányt, a nap és a szél kiegészítését és a forgó tömeggel való kapcsolatot is vizsgálja.";
+    return { html: '<div class="ap-prev"><p class="ap-cat">Nap és szél</p><h3><a href="' + PAGES.sw + suffix() + '">' + esc(title) + "</a></h3><p>" + esc(sum) + '</p><div class="ap-k"><span class="ap-kn">' + nf(sl, 1) + ' %</span><span class="ap-kl">a közölt napelemes termelés a fogyasztás %-ában, ' + l.y + "</span></div>" + '<div class="chart ap-chart" id="pvD"></div>' + meta(f.y + " – " + l.y, through, ["measured", "calculated"], "a háztartási méretű rendszerek nélkül") + '<a class="ap-go" href="' + PAGES.sw + suffix() + '">Teljes elemzés →</a></div>',
+      draw: function () { GFChart.bars($("pvD"), { labels: full.map(function (r) { return String(r.y); }), series: [{ id: "s", label: "Napenergia", values: full.map(function (r) { return A.shareOfLoad(r, "solar"); }), color: "var(--f-solar)" }, { id: "w", label: "Szél", values: full.map(function (r) { return A.shareOfLoad(r, "wind"); }), color: "var(--f-wind)" }], stacked: true, unit: "%", dec: 1, height: 210, title: "A nap és a szél a fogyasztás százalékában, teljes évek" }); } };
+  }
+
   function start() {
-    if (!window.GFPub) { setTimeout(start, 20); return; }
-    var dir = GFPub.dir(demo);
-    GFPub.load(demo).then(function (idx) {
-      GF.loaded();
-      GF.banners($("banners"), { demo: !!idx.demo || demo, generatedUtc: idx.data_generated_utc, staleHours: 24 * 60, what: "a történeti adattár", demoText: "A kitalált minta csak az oldal működését mutatja." });
-      var pubs = idx.publications, cur = "", cats = GFPub.CATS;
-      function inCat(c) { return pubs.filter(function (p) { var k = GFPub.catOf(p.slug); return k ? k.id === c.id : false; }); }
-      var other = pubs.filter(function (p) { return !GFPub.catOf(p.slug); });
-      var opts = [{ id: "", name: "Mind (" + pubs.length + ")" }].concat(cats.map(function (c) { return { id: c.id, name: c.name + " (" + inCat(c).length + ")" }; }));
-      var f = $("filter");
-      opts.forEach(function (t) {
-        var b = document.createElement("button"); b.type = "button"; b.textContent = t.name; b.setAttribute("data-cat", t.id); b.setAttribute("aria-pressed", String(t.id === cur));
-        b.addEventListener("click", function () { cur = t.id; Array.prototype.forEach.call(f.children, function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-cat") === cur)); }); draw(); });
-        f.appendChild(b);
-      });
-      function group(c, list) {
-        var sec = document.createElement("section"); sec.className = "catgrp"; sec.setAttribute("data-cat", c.id);
-        sec.innerHTML = "<h3>" + GF.esc(c.name) + "</h3><p class=\"hint\">" + GF.esc(c.desc) + "</p>";
-        var g = document.createElement("div"); g.className = "grid2";
-        if (list.length) list.forEach(function (p) { g.appendChild(GFPub.card(p, dir)); });
-        else g.innerHTML = '<div class="card plain"><p class="hint">Ebben a kategóriában még nincs elemzés.</p></div>';
-        sec.appendChild(g); return sec;
-      }
-      function draw() {
-        var l = $("list"); l.textContent = "";
-        cats.filter(function (c) { return !cur || c.id === cur; }).forEach(function (c) { l.appendChild(group(c, inCat(c))); });
-        if (!cur && other.length) l.appendChild(group({ id: "egyeb", name: "Egyéb", desc: "" }, other));
-      }
-      draw();
-      $("msg").textContent = "Adatok állása: " + GFPub.monthLong(idx.data_through) + " (az utolsó lezárt hónap).";
-    }, function () {
-      GF.loaded();
-      $("list").innerHTML = '<div class="card plain"><p>Az elemzések még nem készültek el. Az első teljes adatfrissítés után automatikusan megjelennek.</p></div>';
+    if (!window.GFAn || !window.GFChart || !window.GFQ || !window.GFPub) { setTimeout(start, 20); return; }
+    A = window.GFAn;
+    var more = GFPub.load(demo).catch(function () { return null; });
+    A.load(demo, "").then(function (r) { return r; }, function () { return null; }).then(function (r) {
+      return more.then(function (idx) { GF.loaded(); render(r, idx); });
     });
+  }
+  function render(r, idx) {
+    if (!r) {
+      $("feat").innerHTML = '<div class="nodata" style="margin-top:24px">A havi adatfájl (history.json) most nem érhető el, ezért az elemzések előnézete nem készíthető el. Az első sikeres adatfrissítés után automatikusan megjelenik.</div>';
+    } else {
+      var H = r.H, through = A.through(H);
+      GF.banners($("banners"), { demo: demo || !!(H && H.demo), generatedUtc: H.generated_utc, staleHours: 24 * 45, what: "a havi adatok", demoText: "A kitalált minta csak az oldal működését mutatja." });
+      $("meta").innerHTML = "<span>Adatok állása: <b>" + esc(through ? A.monthLong(through) : "nincs adat") + "</b> (az utolsó lezárt hónap)</span><span>Forrás: ENTSO-E Transparency Platform</span>";
+      var a = solar(H, through), b = imp(H, through), c = mix(H, through), d = sw(H, through);
+      $("feat").innerHTML = a.html; $("prev").innerHTML = b.html + c.html + d.html;
+      [a, b, c, d].forEach(function (x) { if (x.draw) try { x.draw(); } catch (e) { /* az előnézet hibája nem akadályozza a többit */ } });
+    }
+    // További (korábbi, statikus) elemzések: csak a nem üres kategóriák, és csak azok, amelyeket az új oldalak nem váltanak ki
+    var SUP = { "importfuggoseg": 1, "termelesi-mix": 1, "napenergia-es-esti-rampa": 1 };
+    if (idx && idx.publications) {
+      var dir = GFPub.dir(demo), rows = {};
+      idx.publications.filter(function (p) { return !SUP[p.slug] && p.status !== "adatra vár"; }).forEach(function (p) {
+        var cat = GFPub.catOf(p.slug), id = cat ? cat.name : "Egyéb"; (rows[id] = rows[id] || []).push(p);
+      });
+      var names = Object.keys(rows);
+      if (names.length) {
+        var h = "<h2>További elemzések</h2><ul>";
+        names.forEach(function (n) { rows[n].forEach(function (p) { h += '<li><a href="' + dir + esc(p.slug) + '.html' + suffix() + '">' + esc(p.title) + "</a><span>" + esc(n) + " · adatok: " + esc(GFPub.monthLong(p.data_through)) + "</span></li>"; }); });
+        $("more").innerHTML = h + "</ul>"; $("more").hidden = false;
+      }
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

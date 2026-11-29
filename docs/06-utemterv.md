@@ -13,11 +13,14 @@ Minden sor egy commit-méretű részfeladat. A „Commit” oszlop a javasolt co
 | 3 | Időjárás–energia modul (múlt-adattár, három összefüggés-ábra, workflow) | `Időjárás–energia: múlt-adattár és három összefüggés-ábra` | kész |
 | 4a | Forgó tömeg (szinkron részarány, csak közelítésként) | `Forgó tömeg: szinkron részarány közelítés` | kész |
 | 4b | Stresszradar (ENTSO-E kiegyenlítő energia) | `Stresszradar: kiegyenlítő energia` | kész |
-| 5a | Négy víz: típusok, átfolyásos és tározós, e-flow | `Négy víz: típusok és ökológiai minimum vízhozam` | |
-| 5b | Négy víz: szivattyús tározó körfolyamat-hatásfoka | `Négy víz: szivattyús tározó hatásfok` | |
-| 5c | Négy víz: GHG-mérleg, GWP 20/100 csúszka, sávok | `Négy víz: GHG-mérleg és GWP-csúszka` | |
-| 6 | LCA életciklus-lapok irodalmi sávokkal | `LCA-lapok: irodalmi sávok és rendszerhatár` | |
-| 7 | Szélerőmű-nyilvántartás bővítése (licenc-ellenőrzés után) | `Szélerőművek: nyilvántartás bővítése` | |
+| E1 | Főoldal: tartalék a történeti tárból, korjelzés; térkép egyszerűsítése | `Főoldal: tartalék a történeti tárból; térkép egyszerűsítése` | kész |
+| E2 | Elemzések: új szerkezet (kiemelt + adatból rajzolt előnézetek), három adatvezérelt elemzés | `Elemzések: új szerkezet és három adatvezérelt elemzés` | kész |
+| E3 | Nap és szél: penetráció, komplementaritás, forgó tömeg kapcsolata; a rámpa kapacitásra vetítésének kivétele | `Nap és szél elemzés; rámpa per GW kivétele` | kész |
+| 5a | Négy víz: típusok, átfolyásos és tározós, e-flow | `Négy víz: típusok és ökológiai minimum vízhozam` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |
+| 5b | Négy víz: szivattyús tározó körfolyamat-hatásfoka | `Négy víz: szivattyús tározó hatásfok` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |
+| 5c | Négy víz: GHG-mérleg, GWP 20/100 csúszka, sávok | `Négy víz: GHG-mérleg és GWP-csúszka` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |
+| 6 | LCA életciklus-lapok irodalmi sávokkal | `LCA-lapok: irodalmi sávok és rendszerhatár` | elvetve (lásd 5a–5c) |
+| 7 | Szélerőmű-nyilvántartás bővítése (licenc-ellenőrzés után) | `Szélerőművek: nyilvántartás bővítése` | elhalasztva (a GEM-adat űrlapos letöltés, nem érhető el; más nyílt licencű forrás nincs) |
 
 ## Az LCA-írásból átvett módszertani minta (Négy víz és LCA-lapok)
 

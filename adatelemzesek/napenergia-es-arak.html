@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mit tesz a napenergia a délutáni maradék terheléssel és az árakkal? – GridFlow Analytics</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A napenergia, a maradék terhelés, az esti rámpa és a day-ahead ár kapcsolata a magyar villamosenergia-rendszerben, valódi ENTSO-E adatból.">
+<link rel="stylesheet" href="../assets/gf.css">
+<script src="../assets/gf.js"></script>
+<script src="../assets/gfquality.js"></script>
+<script src="../assets/gfan.js"></script>
+<script src="../assets/gfchart.js" defer></script>
+<script src="../assets/gfhist.js" defer></script>
+</head>
+<body data-root="../" data-section="elemzesek" data-page="adatelemzesek/napenergia-es-arak.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="../index.html">Főoldal</a><a href="../elemzesek.html">Elemzések</a><a href="../rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="../historikus.html">Historikus adatok</a><a href="../eromuvek.html">Erőművek és termelőegységek</a><a href="../idojaras.html">Időjárási adatok</a><a href="../forgotomeg.html">Forgó tömeg</a><a href="../stresszradar.html">Stresszradar</a><a href="../foldgaz.html">Földgáz és tárolók</a><a href="../nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="../modszertan.html">Módszertan és adatforrások</a><a href="../rolunk.html">Rólunk</a></nav></noscript>
+<main class="an">
+<div id="banners"></div>
+<header class="an-hero">
+  <p class="eyebrow">Elemzés · Napenergia és árak</p>
+  <h1>Mit tesz a napenergia a délutáni maradék terheléssel és az árakkal?</h1>
+  <p class="an-lead">Hogyan nő a naperőművi termelés, mi történik a maradék terheléssel és az esti felfutással, és hogyan követi mindezt a HUPX day-ahead ár, a negatív árú órák és a határkeresztező import.</p>
+  <div class="an-meta" id="meta"></div>
+</header>
+<div class="an-key" id="keys"></div>
+<div id="body"><p class="hint">Az elemzés betöltése…</p></div>
+<footer class="an-src" id="src"></footer>
+<p><a class="an-back" href="../elemzesek.html">← Összes elemzés</a></p>
+</main>
+<noscript><p style="padding:16px">Az ábrák JavaScript nélkül nem rajzolódnak ki. Az adatok a <a href="../historikus.html">Historikus adatok</a> oldalon táblázatként elérhetők.</p></noscript>
+<script>
+
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var A = null, demo = new URLSearchParams(location.search).has("demo");
+  var esc = function (t) { return GF.esc(t); }, nf = function (v, d) { return GF.nf(v, d); };
+  function boot() {
+    if (!window.GFAn || !window.GFChart || !window.GFQ) { setTimeout(boot, 20); return; }
+    A = window.GFAn;
+    A.load(demo, "../").then(function (r) {
+      GF.loaded();
+      GF.banners($("banners"), { demo: demo || !!(r.H && r.H.demo), generatedUtc: r.H.generated_utc, staleHours: 24 * 45, what: "a havi adatok", demoText: "A kitalált minta csak az oldal működését mutatja." });
+      try { run(r.H, r); } catch (e) { A.nodata($("body"), "Az elemzés most nem jeleníthető meg: " + e.message); }
+    }, function () {
+      GF.loaded();
+      A.nodata($("body"), "A havi adatfájl (history.json) most nem érhető el, ezért az elemzés nem készíthető el. Az adat a következő sikeres adatfrissítés után jelenik meg.");
+    });
+  }
+  function fig(id, cap) { return '<figure class="an-fig"><div class="chart" id="' + id + '"></div>' + (cap ? "<figcaption>" + esc(cap) + "</figcaption>" : "") + "</figure>"; }
+  function sec(h, inner) { return '<section class="an-sec"><h2>' + esc(h) + "</h2>" + inner + "</section>"; }
+  function src(list) { $("src").innerHTML = "<h2>Adatforrások és módszertani korlátok</h2><ul>" + list.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+  function keys(items) { $("keys").innerHTML = items.map(function (_, i) { return '<div class="an-keyc" id="kc' + i + '"></div>'; }).join(""); items.forEach(function (o, i) { A.key($("kc" + i), o); }); }
+  function conc(list) { return '<ul class="an-conc">' + list.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+  var pctTxt = function (v, d) { return v == null ? "nincs adat" : nf(v, d == null ? 1 : d) + " %"; };
+
+  var HR = demo ? "../demo-hist/" : "../hist/";
+  function hhmm(k) { return new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(k * 1000)); }
+  function run(H) {
+    var through = A.through(H), ms = A.closed(H).filter(function (m) { return m.y >= 2020; });
+    var have = ms.filter(function (m) { return m.ramp_p99 != null; });
+    if (have.length < 24) { A.nodata($("body"), "Az esti rámpa vizsgálatához legalább 24 lezárt hónap kell; jelenleg " + have.length + " van."); return; }
+    var jun = A.sameMonth(H, 6, function (m) { return m.ramp_p99; }), junFirst = jun[0], junLast = jun[jun.length - 1];
+    var summer = A.summerAvg(H, "ramp_p99"), sFirst = summer[0], sLast = summer[summer.length - 1];
+    A.meta($("meta"), { period: ms[0].k.replace("-", ". ") + ". – " + ms[ms.length - 1].k.replace("-", ". ") + ".", through: through, source: "ENTSO-E Transparency Platform; HUPX day-ahead ár az ENTSO-E zónaárából", kinds: ["measured", "calculated"] });
+    keys([{ v: sLast ? nf(sLast.v, 0) : null, u: "MW/h", label: "Esti rámpa, " + (sLast ? sLast.y : "") + " nyara (május–augusztus): a havi 99. percentilisek átlaga", note: sFirst && sLast && sFirst.y !== sLast.y ? sFirst.y + " nyarán " + nf(sFirst.v, 0) + " MW/h volt. Kapacitásra vetített érték nincs: a beépített kapacitás a háztartási méretű rendszereket is tartalmazza, a mért termelés nem." : "" }]);
+    var P = function (id, title, series, o) { return '<h3>' + esc(title) + "</h3>" + fig(id, ""); };
+    var body = sec("Hogyan kapcsolódik a nap, a maradék terhelés és az ár?",
+      "<p>Az ábrák azonos időtengelyen futnak, hogy a mutatók egymás mellett olvashatók legyenek. A nyári hónapokban a naperőművi csúcs nő, a déli maradék terhelés (fogyasztás mínusz nap és szél) csökken, a délutáni-esti felfutás pedig meredekebb. Az ár ezzel együtt mozog: délben olcsó, este drága, és több órán negatív is lehet.</p>" +
+      '<div class="an-panels">' + P("pSolar", "Naperőművi termelési csúcs (MW)") + P("pRes", "Déli (9–16 óra) maradék terhelés havi minimuma (MW)") + P("pRamp", "Esti rámpa: a pozitív óránkénti emelkedések 99. percentilise 15–21 óra között (MW/h)") + P("pPrice", "Day-ahead ár: déli (10–15 óra) és esti (18–21 óra) átlag (€/MWh)") + P("pNeg", "Negatív árú órák száma havonta") + P("pImp", "Nettó import havonta (GWh, pozitív: import)") + "</div>");
+    body += sec("Az esti rámpa ellenőrzése: mit lehet összehasonlítani?",
+      '<p class="an-note">A rámpa két különböző mutatóval mérhető, és a két érték nem hasonlítható össze. (1) <b>Havi 99. percentilis</b>: egy hónap összes, 15–21 óra közötti, pozitív óránkénti maradék terhelés-emelkedésének 99. percentilise. A <b>nyári átlag</b> a május–augusztus négy havi 99. percentilisének átlaga, ha mind a négy hónap lezárt és teljes. (2) <b>Napi legnagyobb emelkedés</b>: az adott nap egyetlen legnagyobb egyórás emelkedése ugyanebben az idősávban. Az első a hónap szélsőségét, a második a napokét írja le; a napelemes termelés évről évre nő, ezért két különböző év értéke csak azonos hónapokra hasonlítható. Kapacitásra vetített arányt nem adunk, mert a beépített kapacitás a háztartási méretű rendszereket is tartalmazza, a közölt termelés viszont nem. A 99. percentilis a hónap szélsőséges emelkedését írja le (kb. a hónap két legnagyobb pozitív óraváltása), egy-egy szokatlan nap erősen befolyásolja; nem a tipikus esti rámpa.</p><div class="an-tw" id="rTbl"></div>');
+    var pts = [];
+    if (sFirst && sLast && sFirst.y !== sLast.y) pts.push("A nyári (május–augusztus) esti rámpa " + sFirst.y + " és " + sLast.y + " között " + nf(sFirst.v, 0) + " MW/h-ról " + nf(sLast.v, 0) + " MW/h-ra nőtt (" + nf(sLast.v / sFirst.v, 1) + "-szeresére)." + " A rámpa és a napelemes kapacitás nyers arányát nem számoljuk: a beépített kapacitás a háztartási méretű rendszereket is tartalmazza, a mért (közölt) termelés nem.");
+    var ng = ms.filter(function (m) { return m.price && m.price.neg_h != null; }), nyr = {}; ng.forEach(function (m) { nyr[m.y] = (nyr[m.y] || 0) + m.price.neg_h; });
+    var ny = Object.keys(nyr).sort(); if (ny.length > 1) pts.push("A negatív árú órák száma évenként: " + ny.map(function (y) { return y + ": " + nyr[y] + " óra"; }).join(", ") + (ms[ms.length - 1].y === +ny[ny.length - 1] && ms[ms.length - 1].mo < 12 ? " (a legutóbbi év nem teljes)." : "."));
+    pts.push("Az ábrák együttmozgást mutatnak, ez nem bizonyít okságot: az árat a szomszédos piacok és a határkeresztező kapacitások is alakítják.");
+    body += sec("Következtetések", conc(pts));
+    body += sec("Egy nap részletesen",
+      "<p>Válassz egy napot: a négy ábra ugyanazt a napot mutatja, óránkénti bontásban, helyi idővel. Alapértelmezés: az elmúlt év legnagyobb esti rámpájú napja.</p>" +
+      '<div class="an-day"><label for="dDay">Nap:</label><input type="date" id="dDay"><button type="button" class="chip" id="dMax">Legnagyobb esti rámpájú nap</button></div><p id="dTxt" class="an-note" aria-live="polite"></p>' +
+      '<div class="an-panels">' + P("dSolar", "Napenergia (MW)") + P("dRes", "Maradék terhelés (MW)") + P("dPrice", "Day-ahead ár (€/MWh)") + P("dImp", "Nettó import (MW, pozitív: import)") + "</div>");
+    $("body").innerHTML = body;
+    src(["ENTSO-E Transparency Platform: tényleges terhelés, tény termelés típusonként, fizikai határáramlás és day-ahead zónaár. Az idősorok mért adatok; a maradék terhelés, a rámpa és a havi összesítések számítottak.",
+      "Maradék terhelés = fogyasztás − napenergia − szél (óránként). Rámpa: a szomszédos órák különbsége; csak egymást követő óráknál számít. Az időzóna: Europe/Budapest.",
+      "A háztartási méretű kiserőművek (HMKE) és az elosztói betáplálás termelése a közölt adatban nincs benne (a MAVIR is így közli), ezért a napenergia és a maradék terhelés a valóságtól eltér: a maradék terhelés a valóságosnál magasabb. A beépített kapacitás ezzel szemben a háztartási méretű rendszereket is tartalmazza, ezért kihasználtságot és kapacitásra vetített mutatót nem számolunk.",
+      "Az ár a day-ahead ár óránkénti átlaga (a négy negyedórás érték átlaga); a fizikai áramlás nem azonos a kereskedelmi menetrenddel.",
+      "A korreláció nem bizonyít okságot. Adatok állása: " + A.monthLong(through) + "."]);
+    var lab = A.monthLabels(ms), tk = A.ticksYears(ms), lg = function (i) { return A.monthLong(ms[i].k); }, v = function (f) { return ms.map(f); };
+    var base = { labels: lab, ticks: tk, height: 190, longLabel: lg };
+    GFChart.line($("pSolar"), Object.assign({ series: [{ id: "s", label: "Napenergia csúcs", values: v(function (m) { return m.solar_peak; }), color: "var(--f-solar)" }], unit: "MW", dec: 0, title: "Naperőművi termelési csúcs" }, base));
+    GFChart.line($("pRes"), Object.assign({ series: [{ id: "r", label: "Déli maradék terhelés minimuma", values: v(function (m) { return m.res_min_mid; }) }], unit: "MW", dec: 0, zero: true, title: "Déli maradék terhelés havi minimuma" }, base));
+    GFChart.line($("pRamp"), Object.assign({ series: [{ id: "p", label: "Esti rámpa, 99. percentilis", values: v(function (m) { return m.ramp_p99; }), color: "var(--c3)" }], unit: "MW/h", dec: 0, title: "Esti rámpa" }, base));
+    GFChart.line($("pPrice"), Object.assign({ series: [{ id: "mid", label: "Déli átlagár", values: v(function (m) { return m.price ? m.price.mid : null; }), color: "var(--c1)" }, { id: "eve", label: "Esti átlagár", values: v(function (m) { return m.price ? m.price.eve : null; }), color: "var(--c4)" }], unit: "€/MWh", dec: 1, zero: true, title: "Déli és esti átlagár" }, base, { height: 230 }));
+    GFChart.bars($("pNeg"), Object.assign({ series: [{ id: "n", label: "Negatív árú órák", values: v(function (m) { return m.price ? m.price.neg_h : null; }), color: "var(--c2)" }], unit: "óra", dec: 0, title: "Negatív árú órák száma" }, base, { ticks: undefined }));
+    GFChart.bars($("pImp"), Object.assign({ series: [{ id: "i", label: "Nettó import", values: v(function (m) { return m.imp_gwh; }), color: "var(--c5)" }], unit: "GWh", dec: 0, title: "Nettó import havonta" }, base, { ticks: undefined }));
+    ramp(H, ms);
+  }
+  function ramp(H, ms) {
+    // éves táblázat: havi p99 (history.json) + kapacitásra vetített érték; a napi statisztika a hist/ tárból, ha elérhető
+    function table(daily) {
+      var ys = {}, dm = {}; (daily || []).forEach(function (d) { dm[d.y] = d; });
+      ms.forEach(function (m) { if (m.ramp_p99 != null) (ys[m.y] = ys[m.y] || []).push(m); });
+      var jun = {}, sm = {}; A.sameMonth(H, 6, function (m) { return m.ramp_p99; }).forEach(function (x) { jun[x.y] = x.v; }); A.summerAvg(H, "ramp_p99").forEach(function (x) { sm[x.y] = x.v; });
+      var h = '<table class="an-tbl"><thead><tr><th>Év</th><th>Nyár (máj–aug) átlag (MW/h)</th><th>Június: havi p99 (MW/h)</th><th>Napi legnagyobb emelkedés: medián / p99 / max (MW/h)</th></tr></thead><tbody>';
+      Object.keys(ys).sort().forEach(function (y) {
+        var j = jun[y], sv = sm[y], d = dm[y];
+        h += "<tr><td>" + y + (ys[y].length < 12 ? " (" + ys[y].length + " hó)" : "") + "</td><td>" + (sv != null ? nf(sv, 0) : "nincs adat") + "</td><td>" + (j != null ? nf(j, 0) : "nincs adat") + "</td><td>" + (d ? nf(d.p50, 0) + " / " + nf(d.p99, 0) + " / " + nf(d.max, 0) + " (" + d.n + " nap)" : "nincs adat") + "</td></tr>";
+      });
+      $("rTbl").innerHTML = h + "</tbody></table>";
+    }
+    table(null);
+    if (!window.GFHist) { var w = setInterval(function () { if (window.GFHist) { clearInterval(w); day(H, table); } }, 30); } else day(H, table);
+  }
+  function day(H, table) {
+    var Hs = window.GFHist, tier = null;
+    Hs.init({ root: HR }).then(function (info) {
+      if (!info || info.mode !== "hist" || !Hs.avail("HU", "ramp")) { $("dTxt").textContent = "Az óránkénti történeti tár most nem érhető el, ezért a napi nézet nem jeleníthető meg."; ["dSolar", "dRes", "dPrice", "dImp"].forEach(function (id) { A.nodata($(id), "Nincs adat."); }); return; }
+      return Hs.tier("HU", "ramp", "d").then(function (t) {
+        tier = t; table(A.rampByYear(t));
+        var s = t.series.ramp_eve, best = -1, bk = null;
+        t.keys.forEach(function (k, i) { var v = s.avg[i]; if (v != null && k >= t.keys[Math.max(0, t.keys.length - 365)] && v > best) { best = v; bk = k; } });
+        var inp = $("dDay"); inp.min = t.keys[0]; inp.max = t.keys[t.keys.length - 1];
+        function go(d) { inp.value = d; draw(d); }
+        inp.addEventListener("change", function () { if (inp.value) draw(inp.value); });
+        $("dMax").addEventListener("click", function () { if (bk) go(bk); });
+        go(bk || t.keys[t.keys.length - 1]);
+      });
+    }).catch(function (e) { $("dTxt").textContent = "A napi nézet most nem jeleníthető meg: " + e.message; });
+    function draw(d) {
+      var q = function (cat, id) { return Hs.avail("HU", cat) ? Hs.query({ zone: "HU", cat: cat, res: "h", from: d, to: d, series: [id], stat: "avg" }).then(function (r) { return r; }, function () { return null; }) : Promise.resolve(null); };
+      Promise.all([q("generation", "solar"), q("residual", "residual"), q("price_da", "price"), q("net_import", "net")]).then(function (r) {
+        var base = r.filter(Boolean)[0];
+        if (!base || !base.keys.length) { $("dTxt").textContent = "Erre a napra nincs óránkénti adat."; ["dSolar", "dRes", "dPrice", "dImp"].forEach(function (id) { A.nodata($(id), "Nincs adat erre a napra."); }); return; }
+        var ks = base.keys, labels = ks.map(hhmm), at = function (res, id) { var o = {}; if (res) res.keys.forEach(function (k, i) { o[k] = res.series[id][i]; }); return ks.map(function (k) { return k in o ? o[k] : null; }); };
+        var sol = at(r[0], "solar"), res = at(r[1], "residual"), pr = at(r[2], "price"), im = at(r[3], "net");
+        var o = { labels: labels, height: 210, ticks: labels.map(function (l, i) { return { i: i, label: l.slice(0, 2) }; }).filter(function (t) { return +t.label % 3 === 0; }) };
+        GFChart.line($("dSolar"), Object.assign({ series: [{ id: "s", label: "Napenergia", values: sol, color: "var(--f-solar)" }], unit: "MW", dec: 0, title: "Napenergia, " + d }, o));
+        GFChart.line($("dRes"), Object.assign({ series: [{ id: "r", label: "Maradék terhelés", values: res }], unit: "MW", dec: 0, zero: true, title: "Maradék terhelés, " + d }, o));
+        GFChart.line($("dPrice"), Object.assign({ series: [{ id: "p", label: "Day-ahead ár", values: pr, color: "var(--c4)" }], unit: "€/MWh", dec: 1, zero: true, title: "Day-ahead ár, " + d }, o));
+        GFChart.bars($("dImp"), Object.assign({ series: [{ id: "i", label: "Nettó import", values: im, color: "var(--c5)" }], unit: "MW", dec: 0, title: "Nettó import, " + d }, o));
+        var best = null, bi = -1; for (var i = 1; i < res.length; i++) { if (res[i] != null && res[i - 1] != null && +labels[i].slice(0, 2) >= 15 && +labels[i].slice(0, 2) <= 21 && (best == null || res[i] - res[i - 1] > best)) { best = res[i] - res[i - 1]; bi = i; } }
+        var mn = null, mi = -1; pr.forEach(function (v, i) { if (v != null && (mn == null || v < mn)) { mn = v; mi = i; } });
+        $("dTxt").textContent = d + ": " + (best != null ? "a legnagyobb egyórás esti emelkedés a maradék terhelésben " + nf(best, 0) + " MW (" + labels[bi - 1] + " → " + labels[bi] + ")" : "esti rámpa nem számítható (hiányzó adat)") + "; " + (mn != null ? "a legalacsonyabb óránkénti ár " + nf(mn, 1) + " €/MWh " + labels[mi] + "-kor." : "ár nincs adat.");
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+</body>
+</html>
