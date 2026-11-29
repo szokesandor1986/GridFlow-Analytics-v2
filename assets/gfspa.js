@@ -57,7 +57,8 @@
       Array.prototype.forEach.call(d.querySelectorAll("script"), function (sc) {
         if (sc.src || sc.hasAttribute("src") || sc.hasAttribute("data-spa-skip")) return;
         if (sc.type && sc.type !== "text/javascript" && sc.type !== "module") return;
-        scripts.push(sc.textContent);
+        // alkönyvtárból (adatelemzesek/, elemzesek/) betöltött oldal "../" adatgyökere az egyoldalas nézetben a gyökér
+        scripts.push(/\//.test(url) ? sc.textContent.replace(/(\.load\([^)]*?,\s*)"\.\.\/"/g, '$1""') : sc.textContent);
       });
       var styles = Array.prototype.map.call(d.querySelectorAll("style"), function (st) { return st.textContent; });
       return { main: d.querySelector("main"), scripts: scripts, styles: styles };

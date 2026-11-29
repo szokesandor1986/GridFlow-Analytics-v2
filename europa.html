@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfhist.js"></script>
 <style>
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:13px}
 .card h3{font-size:14px;margin:18px 0 6px;color:var(--ink2);font-weight:650}
@@ -50,6 +51,7 @@ h2.grp{font-size:22px;margin:38px 0 -4px;letter-spacing:-.01em}
 .chip:disabled{opacity:.4;cursor:default}
 #mapChips .msel{display:none;font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--grid);border-radius:999px;background:var(--surface);color:var(--ink);max-width:100%}
 @media (max-width:640px){#mapChips .chip{display:none}#mapChips .msel{display:block;width:100%}}
+.mtl input[type=date]{max-width:190px}
 </style>
 </head>
 <body data-section="adatok" data-page="europa.html">
@@ -454,6 +456,29 @@ function mapWindow(S){
   const to = Math.max(lastData, now - 3), from = Math.max(0, to - 23);
   return {from, to, now, lastData, label:"az elmúlt 24 óra átlaga (" + fDate.format(new Date(g[from])) + " " + fTime.format(new Date(g[from])) + " – " + fDate.format(new Date(g[to])) + " " + fTime.format(new Date(g[to] + 3600e3)) + ")"};
 }
+// ---------- archívum: egy korábbi nap átlagai a hist/ tárból (zónánként; az ár csak ott, ahol a tár tartalmazza)
+const ARCH = {};
+async function loadArchive(day){
+  if (ARCH[day]) return ARCH[day];
+  if (!window.GFHist) return null;
+  if (GFHist.mode() === "none" || !GFHist.catalog()) await GFHist.init({root: new URLSearchParams(location.search).has("demo") ? "demo-hist/" : "hist/"});
+  if (GFHist.mode() !== "hist") return null;
+  const F = (GFHist.catalog().co2 || {}).factors || {}, RES = ["solar", "wind", "hydro", "bio"], v = {gen:{}, load:{}, co2:{}, res:{}, price:{}};
+  const zs = GFHist.zones().filter(z => GFHist.avail(z, "generation") && !["CE", "NORD"].includes(z));
+  const q = (z, cat) => GFHist.avail(z, cat) ? GFHist.query({zone:z, cat, res:"d", from:day, to:day, stat:"avg"}).catch(() => null) : Promise.resolve(null);
+  await Promise.all(zs.map(async z => {
+    const [g, l, p] = await Promise.all([q(z, "generation"), q(z, "load"), q(z, "price_da")]);
+    if (g && g.keys.length){
+      let tot = 0, em = 0, rs = 0;
+      Object.keys(g.series).forEach(t => { const x = g.series[t][0]; if (x == null || x < 0) return; tot += x; em += x * (F[t] != null ? F[t] : 700); if (RES.includes(t)) rs += x; });
+      if (tot > 0){ v.gen[z] = tot; v.co2[z] = em / tot; v.res[z] = rs / tot * 100; }
+    }
+    if (l && l.keys.length && l.series.load && l.series.load[0] != null) v.load[z] = l.series.load[0];
+    if (p && p.keys.length && p.series.price && p.series.price[0] != null) v.price[z] = p.series.price[0];
+  }));
+  if (v.price.HU != null){ v.diff = {}; Object.keys(v.price).forEach(z => { if (z !== "HU") v.diff[z] = v.price[z] - v.price.HU; }); }
+  return (ARCH[day] = {day, v});
+}
 function mapModel(){
   const M = {zones:new Set(), v:{}};
   const put = (k, z, val, extra) => { if (!has(val)) return; (M.v[k] = M.v[k] || {})[z] = val; M.zones.add(z); if (extra) (M.at = M.at || {})[k + "|" + z] = extra; };
@@ -477,6 +502,12 @@ function mapModel(){
       if (n.length >= 9) put("neg12", z, n.reduce((x, y) => x + y, 0));
     });
     M.span = keys.length ? monthLabel(keys[0]) + " – " + monthLabel(keys[keys.length - 1]) : "";
+  }
+  if (mapTime.mode === "day" && !(mapTime.day && ARCH[mapTime.day])){ M.v = {avg12:M.v.avg12, neg12:M.v.neg12}; M.zones = new Set(); M.win = Object.assign({}, M.win, {label:"archív nap betöltése…"}); }
+  if (mapTime.mode === "day" && mapTime.day && ARCH[mapTime.day]){   // archív nap: csak a hist/ tárban meglévő mutatók
+    const A = ARCH[mapTime.day].v, keep = {avg12:M.v.avg12, neg12:M.v.neg12};
+    M.v = Object.assign({}, keep, A); M.zones = new Set(); Object.values(A).forEach(o => Object.keys(o || {}).forEach(z => M.zones.add(z)));
+    M.win = Object.assign({}, M.win, {label: mapTime.day + " napi átlag (archívum)"});
   }
   return M;
 }
@@ -672,7 +703,18 @@ function mapSection(keep){
   if (!keep){ tc.innerHTML = ""; tc.style.display = shortM ? "none" : ""; }
   if (!shortM && !keep){
     const mk = (txt, mode) => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.setAttribute("aria-pressed", String(mapTime.mode === mode)); b.textContent = txt; b.addEventListener("click", () => { mapTime.mode = mode; if (mode === "hour") mapTime.i = null; mapSection(); }); return b; };
-    tc.appendChild(mk("Elmúlt 24 óra átlaga", "24h")); tc.appendChild(mk("Óránként", "hour"));
+    tc.appendChild(mk("Elmúlt 24 óra átlaga", "24h")); tc.appendChild(mk("Óránként", "hour")); tc.appendChild(mk("Korábbi nap (archívum)", "day"));
+    if (mapTime.mode === "day"){
+      const w = document.createElement("div"); w.className = "mtl";
+      const yd = new Date(NOW.getTime() - 24 * 3600e3), ymd = (d) => { const p = localParts(d); return p.y + "-" + String(p.m).padStart(2, "0") + "-" + String(p.d).padStart(2, "0"); };
+      if (!mapTime.day) mapTime.day = ymd(yd);
+      const inp = document.createElement("input"); inp.type = "date"; inp.min = "2019-01-01"; inp.max = ymd(yd); inp.value = mapTime.day; inp.setAttribute("aria-label", "Nap kiválasztása");
+      const lb = document.createElement("span"); lb.className = "num"; lb.textContent = "betöltés…";
+      const go = async () => { lb.textContent = "betöltés…"; const A = await loadArchive(mapTime.day).catch(() => null); if (!A) lb.textContent = "Ehhez a naphoz nincs archív adat."; else { lb.textContent = Object.keys(A.v.gen).length + " zóna"; mapSection(true); } };
+      inp.addEventListener("change", () => { if (inp.value){ mapTime.day = inp.value; go(); } });
+      w.appendChild(inp); w.appendChild(lb); tc.appendChild(w);
+      if (!ARCH[mapTime.day]) go();
+    }
     if (mapTime.mode === "hour"){
       const w = document.createElement("div"); w.className = "mtl";
       // a csúszka csak olyan órákon mozog, amelyekre az adott mutatóhoz legalább 4 zónában van érték: így nem lehet üres térképre húzni

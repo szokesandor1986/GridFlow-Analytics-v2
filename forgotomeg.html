@@ -48,6 +48,9 @@ table.mini td.num,table.mini th.num{text-align:right}
 .eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:8px 12px;display:inline-block;margin:4px 0;font-size:13.5px}
 ul.lim{margin:6px 0 0;padding-left:20px;max-width:90ch;color:var(--ink2);font-size:14px}
 ul.lim li{margin:3px 0}
+.anim-wrap{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+@media (max-width:640px){.anim-wrap{grid-template-columns:1fr}.anim-rotor{margin:0 auto}}
+.anim-rotor svg{width:150px;height:150px;display:block}
 </style>
 </head>
 <body data-section="adatok" data-page="forgotomeg.html">
@@ -70,6 +73,13 @@ ul.lim li{margin:3px 0}
   </section>
 
   <section class="card" id="cNow" aria-live="polite" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017) 5.2.3.1"></section>
+
+  <section class="card" id="cAnim" data-src="Saját számítás a becsült forgó tömegből: df/dt = −ΔP · f0 / (2 · E); csillapítatlan, első másodpercek">
+    <h2>Mi történik a kiesés utáni első másodpercekben?</h2>
+    <p class="hint">A legutóbbi érvényes óra becsült forgó tömegével és a kiválasztott példa-kiesésnél a frekvencia kezdetben egyenletesen csökken. A forgórész lassul, mert a mozgási energiából pótolja a hiányzó teljesítményt. Ez <b>csillapítatlan</b> kezdeti szakasz (a szabályozás és a terhelés frekvenciafüggése nélkül), nem előrejelzés.</p>
+    <div class="anim-wrap"><div id="animRotor" class="anim-rotor" aria-hidden="true"></div><div class="chart" id="chAnim" role="img" aria-label="A frekvencia csillapítatlan kezdeti csökkenése példa-kiesés után, animáció"></div></div>
+    <div class="actions"><button class="btn" id="animPlay" type="button">Lejátszás újra</button></div>
+  </section>
 
   <section class="card" id="cE" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás">
     <h2>Becsült forgó tömeg (mozgási energia)</h2>
@@ -249,7 +259,50 @@ ul.lim li{margin:3px 0}
   $("sens").addEventListener("input", () => { clearTimeout(sensT); sensT = setTimeout(renderFast, 120); });
 
   // ------------------------------------------------------------ megjelenítés
-  function renderFast() { if (!D) return; renderNow(); renderE(); renderMix(); renderRoc(); }
+  function renderFast() { if (!D) return; renderNow(); renderAnim(); renderE(); renderMix(); renderRoc(); }
+  // ------------------------------------------------------------ animáció: csillapítatlan kezdeti frekvenciacsökkenés
+  let animTok = 0;
+  function renderAnim() {
+    const host = $("chAnim"), rot = $("animRotor"); if (!host || !D) return;
+    const k = D.total.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
+    if (!k.length) { host.innerHTML = '<div class="nodata">Nincs érvényes óra az ablakban.</div>'; rot.innerHTML = ""; return; }
+    const e = D.total[k[k.length - 1]], b = GI.band(e, S.sens / 100);
+    const rc = GI.rocof(e, S.dp), rLo = GI.rocof(b[1], S.dp), rHi = GI.rocof(b[0], S.dp);
+    const T = 10, W = 640, H = 260, L = 56, R = 16, Tp = 14, B = 34;
+    const fmin = Math.min(49.7, 50 - rHi * T - 0.05), fmax = 50.02;
+    const x = (t) => L + (t / T) * (W - L - R), y = (f) => Tp + ((fmax - f) / (fmax - fmin)) * (H - Tp - B);
+    const NSn = "http://www.w3.org/2000/svg";
+    const col = getComputedStyle(document.documentElement).getPropertyValue("--c1").trim() || "#3987e5";
+    const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink2").trim() || "#999";
+    const grid = getComputedStyle(document.documentElement).getPropertyValue("--grid").trim() || "#334";
+    let g = '';
+    for (let f = Math.ceil(fmin * 10) / 10; f <= fmax; f = Math.round((f + 0.1) * 10) / 10) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(f) + '" y2="' + y(f) + '" stroke="' + grid + '" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y(f) + 4) + '" text-anchor="end" font-size="11" fill="' + ink + '">' + nf(f, 1) + '</text>';
+    for (let t = 0; t <= T; t += 2) g += '<text x="' + x(t) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="' + ink + '">' + t + ' s</text>';
+    g += '<text x="14" y="' + (Tp + 4) + '" font-size="11" fill="' + ink + '">Hz</text>';
+    if (49.8 > fmin) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(49.8) + '" y2="' + y(49.8) + '" stroke="' + ink + '" stroke-dasharray="4 4"/><text x="' + (W - R) + '" y="' + (y(49.8) - 5) + '" text-anchor="end" font-size="11" fill="' + ink + '">49,8 Hz: −200 mHz (az FCR teljes aktiválási eltérése)</text>';
+    const band = '<polygon points="' + [[0, 50 - rLo * 0], [T, 50 - rLo * T], [T, 50 - rHi * T], [0, 50]].map((p) => x(p[0]) + "," + y(p[1])).join(" ") + '" fill="' + col + '" opacity=".18"/>';
+    host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="presentation">' + g + band + '<path id="anPath" d="M' + x(0) + "," + y(50) + '" fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linecap="round"/><circle id="anDot" r="5" cx="' + x(0) + '" cy="' + y(50) + '" fill="' + col + '"/><text id="anVal" x="' + (L + 10) + '" y="' + (H - B - 10) + '" font-size="13" fill="' + ink + '"></text></svg>';
+    rot.innerHTML = '<svg viewBox="-75 -75 150 150"><circle r="70" fill="none" stroke="' + grid + '" stroke-width="2"/><g id="anRot"><circle r="14" fill="' + col + '"/><rect x="-5" y="-62" width="10" height="48" rx="4" fill="' + col + '"/><rect x="-5" y="14" width="10" height="48" rx="4" fill="' + col + '" opacity=".55"/><rect x="-62" y="-5" width="48" height="10" rx="4" fill="' + col + '" opacity=".55"/><rect x="14" y="-5" width="48" height="10" rx="4" fill="' + col + '"/></g><text y="95" text-anchor="middle" font-size="0"></text></svg>';
+    const path = $("anPath"), dot = $("anDot"), val = $("anVal"), rotG = $("anRot");
+    const myTok = ++animTok, DUR = 6000, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let t0 = null, ang = 0, last = null;
+    const draw = (ts) => {
+      const f = 50 - rc * ts, d = "M" + x(0) + "," + y(50) + (ts > 0 ? " L" + x(ts) + "," + y(f) : "");
+      path.setAttribute("d", d); dot.setAttribute("cx", x(ts)); dot.setAttribute("cy", y(f));
+      val.textContent = nf(f, 3) + " Hz · " + nf(ts, 1) + " s · " + nf(-rc, 3) + " Hz/s (" + nf(S.dp, 0) + " MW kiesés, E = " + nf(e, 0) + " GWs)";
+    };
+    const step = (now) => {
+      if (myTok !== animTok || !document.body.contains(host)) return;
+      if (t0 == null) { t0 = now; last = now; }
+      const p = Math.min(1, (now - t0) / DUR), ts = p * T, f = 50 - rc * ts;
+      ang += (f / 50) * ((now - last) / 1000) * 360 * 0.5; last = now;   // látványos lassítás: 0,5 fordulat/s a névleges frekvencián
+      rotG.setAttribute("transform", "rotate(" + ang + ")"); draw(ts);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    if (still) draw(T); else requestAnimationFrame(step);
+    $("animPlay").onclick = renderAnim;
+  }
+
 
   function renderNow() {
     const k = D.total.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
@@ -433,7 +486,7 @@ ul.lim li{margin:3px 0}
     document.addEventListener("gf-theme", () => { if (D) { renderFast(); renderInv(); renderLong(); renderHeat(); renderRef(); } });
     start();
   }
-  window.addEventListener("DOMContentLoaded", () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); });
+  { const go = () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); }
 })();
 </script>
 </body>

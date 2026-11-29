@@ -109,7 +109,7 @@
 <footer class="site">
   <div class="gfin">
     <p><b>GridFlow Analytics</b> – független, nem hivatalos, nem kereskedelmi elemzések a magyar villamosenergia-rendszerről. <i>Safety first. Power always.</i></p>
-    <p>Adatforrások: ENTSO-E Transparency Platform, Energy-Charts (Fraunhofer ISE, CC BY 4.0), Open-Meteo (CC BY 4.0), GIE AGSI+ és ALSI, ENTSOG, HUPX, Global Power Plant Database. Az oldal tájékoztató jellegű, nem valós idejű, és nem hivatalos forrás.</p>
+    <p>Adatforrások: ENTSO-E Transparency Platform, Energy-Charts (Fraunhofer ISE, CC BY 4.0), Open-Meteo (CC BY 4.0), GIE AGSI+ és ALSI, ENTSOG, HUPX, Global Power Plant Database. Az oldal tájékoztató jellegű, nem valós idejű, és nem hivatalos forrás. Oldalverzió: v2 · 2026-11-29 / 1.</p>
   </div>
 </footer>
 
@@ -146,6 +146,9 @@
   mark();
 
   // modulok betöltése; szakaszra ugrásnál a cél moduljai azonnal betöltődnek
+  // a menü tényleges magassága: a rögzített szűrősávok (időablak, ország) ez alatt tapadnak meg
+  function navH() { var h = $("header.site"); document.documentElement.style.setProperty("--nav-h", (h ? Math.ceil(h.getBoundingClientRect().height) : 64) + "px"); }
+  navH(); addEventListener("resize", navH); addEventListener("load", navH); if (window.ResizeObserver && $("header.site")) new ResizeObserver(navH).observe($("header.site"));
   GFSpa.lazy(document);
   function jump() { var id = location.hash.slice(1); if (id && document.getElementById(id)) GFSpa.ensure(id); }
   window.addEventListener("hashchange", jump); jump();

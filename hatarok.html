@@ -61,6 +61,12 @@ td.nm small{color:var(--muted);font-weight:500;margin-left:4px}
 .intro p{margin:0;font-size:14.5px}
 .intro .how{grid-column:1/-1;color:var(--ink2);font-size:13.5px;border-top:1px solid var(--grid);padding-top:10px}
 #bordersWrap{overflow-x:auto;max-width:100%}
+@keyframes gfdash{to{stroke-dashoffset:-10}}
+.flowanim{animation:gfdash 1.6s linear infinite}
+.mapctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:6px 0 10px}
+.mapctl input[type=range]{flex:1 1 260px;min-width:200px}
+.mapctl .btn{padding:4px 12px}
+@media (prefers-reduced-motion:reduce){.flowanim{animation:none}}
 </style>
 </head>
 <body data-section="adatok" data-page="hatarok.html">
@@ -114,6 +120,7 @@ td.nm small{color:var(--muted);font-weight:500;margin-left:4px}
 <script>
 "use strict";
 const TZ = "Europe/Budapest";
+const REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 const NAMES = {HU:"Magyarország",AT:"Ausztria",SK:"Szlovákia",UA:"Ukrajna",RO:"Románia",RS:"Szerbia",HR:"Horvátország",SI:"Szlovénia"};
 const mkNum = (o) => { const f = new Intl.NumberFormat("hu-HU", o); return {format: v => f.format(v).replace(/^-/, "\u2212")}; };
 const nf0 = mkNum({maximumFractionDigits:0});
@@ -131,7 +138,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt
 function signed(v, f){ f = f || nf0; return (v > 0 ? "+" : v < 0 ? "−" : "") + f.format(Math.abs(v)); }
 function localParts(d){ const p = fParts.formatToParts(d), o = {}; p.forEach(x => o[x.type] = x.value); return {y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24}; }
 function localDayKey(d){ const p = localParts(d); return p.y*10000 + p.m*100 + p.d; }
-function zoneColor(z){ return z === "HU" ? css("--ink") : css("--z-" + z) || css("--muted"); }
+function zoneColor(z){ if (z === "HU") return css("--ink"); const c = css("--z-" + z); if (c) return c; let h = 0; for (let i = 0; i < z.length; i++) h = (h * 31 + z.charCodeAt(i)) % 360; return "hsl(" + h + ",62%," + (css("--page").length && /^#0|^#1/.test(css("--page")) ? 62 : 42) + "%)"; }
 function nice(min, max, n){
   if (min === max){ max = min + 1; }
   const span = max - min, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -156,6 +163,7 @@ async function load(){
   render();
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderCharts, 120); });
   document.addEventListener("gf-theme", render);   // assets/gf.js: kézi témaváltó és rendszerbeállítás
+  loadEuZones();
 }
 
 // ---------- modell
@@ -333,6 +341,13 @@ function chips(){
   };
   if (D.prices.zones.HU) mk("HU", true);
   zones.forEach(z => mk(z, false));
+  if (EUZ){ const ex = Object.keys(EUZ).filter(z => !D.prices.zones[z] && !(GF.NON_EUR || {})[z]).sort((a, b) => (NAMES[a] || a).localeCompare(NAMES[b] || b, "hu"));
+    if (ex.length){ const sel = document.createElement("select"); sel.className = "chip"; sel.setAttribute("aria-label", "További zónák hozzáadása");
+      sel.innerHTML = '<option value="">További zónák (' + ex.length + ')…</option>' + ex.map(z => '<option value="' + z + '"' + (selected.has(z) ? " disabled" : "") + '>' + esc(NAMES[z] || z) + (selected.has(z) ? " ✓" : "") + '</option>').join("");
+      sel.onchange = () => { if (sel.value){ selected.add(sel.value); D.prices.zones[sel.value] = EUZ[sel.value]; chips(); priceChart(); } };
+      box.appendChild(sel); } }
+  if (D.price_excluded){ const n = document.createElement("p"); n.className = "note"; n.style.cssText = "flex-basis:100%;margin:4px 0 0";
+    n.textContent = "Ukrajna ára hrivnyában (UAH) érkezik, átváltás nélkül nem hasonlítható az euróárakhoz, ezért itt nem szerepel."; box.appendChild(n); }
 }
 
 
@@ -373,6 +388,7 @@ function huFlowMap(host, G, rows, o){
       const hl = (12 + 4 * f) * k, hw = (6.5 + 2.5 * f) * k, ex = to[0] - vx * hl, ey = to[1] - vy * hl;
       el("line", {x1:from[0], y1:from[1], x2:ex, y2:ey, stroke:col, "stroke-width":w, "stroke-linecap":"round"}, grp);
       el("polygon", {points:[to[0], to[1], ex - vy * hw, ey + vx * hw, ex + vy * hw, ey - vx * hw].join(","), fill:col}, grp);
+      if (!REDUCED){ const an = el("line", {x1:from[0], y1:from[1], x2:ex, y2:ey, stroke:"#fff", "stroke-width":w * .55, "stroke-linecap":"round", pathLength:100, "stroke-dasharray":"1.2 8.8", opacity:.85, class:"flowanim"}, grp); an.style.animationDuration = (2.6 - 1.9 * f).toFixed(2) + "s"; }
     }
     el("line", {x1:a[0], y1:a[1], x2:z[0], y2:z[1], stroke:"transparent", "stroke-width":16 * k}, grp);
     if (r.tip){ grp.addEventListener("pointermove", ev => place(ev, r.tip)); grp.addEventListener("pointerleave", () => { tip.style.display = "none"; }); }
@@ -390,8 +406,7 @@ function huFlowMap(host, G, rows, o){
     if (sh) ts.forEach(t => t.setAttribute("x", +t.getAttribute("x") + sh));
   });
   const hc = G.labels.HU;
-  if (o.center){ const t1 = el("text", {x:hc[0], y:hc[1], "text-anchor":"middle", "font-size":fs * 1.15, "font-weight":700, fill:ink, stroke:surf, "stroke-width":3.2 * k, "paint-order":"stroke", "pointer-events":"none"}, svg); t1.textContent = o.center[0];
-    const t2 = el("text", {x:hc[0], y:hc[1] + fs * 1.3, "text-anchor":"middle", "font-size":fs, fill:ink2, stroke:surf, "stroke-width":3.2 * k, "paint-order":"stroke", "pointer-events":"none"}, svg); t2.textContent = o.center[1]; }
+  if (o.center){ o.center.forEach((txt, j) => { const t = el("text", {x:hc[0], y:hc[1] + j * fs * 1.25, "text-anchor":"middle", "font-size":j === 0 ? fs * 1.15 : fs, "font-weight":j === 0 ? 700 : 500, fill:j === 0 ? ink : ink2, stroke:surf, "stroke-width":3.2 * k, "paint-order":"stroke", "pointer-events":"none"}, svg); t.textContent = txt; }); }
   if (cw >= 600 && host.parentNode){ const o0 = host.parentNode.querySelector(".mhint"); if (o0) o0.remove(); }
   if (cw < 600 && host.parentNode && !host.parentNode.querySelector(".mhint")){ const h = document.createElement("p"); h.className = "note mhint"; h.textContent = "↔ A térkép szélesebb a kijelzőnél: húzd oldalra a teljes képhez."; host.parentNode.insertBefore(h, host.nextSibling); }
   const bp = G.cities.Budapest; el("circle", {cx:bp[0], cy:bp[1], r:3 * k, fill:ink}, svg);
@@ -412,24 +427,64 @@ const MAP_B = {
 let HUG = null;
 function mapCard(){
   if (!HUG){ mapCardOld(); return; }
-  const host = $("mapWrap"), i = M.lastIdx;
+  const host = $("mapWrap"), i = MAPI == null ? M.lastIdx : Math.min(MAPI, M.lastIdx);
   if (i < 0){ host.innerHTML = '<div class="err">Nincs elég áramlási adat a térképhez.</div>'; return; }
-  const hp = (D.prices.zones.HU || [])[M.pIdx];
+  mapCtl(i);
+  const tI = M.T[i].getTime(); let pI = -1; M.pts.forEach((t, j) => { if (t.getTime() <= tI) pI = j; });
+  const hp = (D.prices.zones.HU || [])[pI];
   const rows = D.borders.map(b => {
     const imp = b.import_mw[i], exp = b.export_mw[i], has = imp != null || exp != null, net = has ? (imp || 0) - (exp || 0) : null;
-    const zp = D.prices.zones[b.code], price = (zp && M.pIdx >= 0) ? zp[M.pIdx] : null, spread = (price != null && hp != null) ? price - hp : null;
+    const zp = D.prices.zones[b.code], price = (zp && pI >= 0) ? zp[pI] : null, spread = (price != null && hp != null) ? price - hp : null;
     let sum = 0, cn = 0, mxi = 0, mxe = 0;
     for (let j = Math.max(0, i - 23); j <= i; j++){ const a_ = b.import_mw[j], e_ = b.export_mw[j]; if (a_ == null && e_ == null) continue; sum += (a_ || 0) - (e_ || 0); cn++; mxi = Math.max(mxi, a_ || 0); mxe = Math.max(mxe, e_ || 0); }
     const avg = cn ? sum / cn : null;
-    return {code:b.code, name:b.name, net, sub2:avg == null ? "" : "24 ó átlag: " + (avg >= 0 ? "import " : "export ") + nf0.format(Math.abs(avg)) + " MW", sub:price == null ? "" : nf1.format(price) + " €/MWh" + (spread == null ? "" : " (" + signed(spread, nf1) + ")"),
+    return {code:b.code, name:b.name, net, sub2:avg == null ? "" : "24 ó átlag: " + (avg >= 0 ? "import " : "export ") + nf0.format(Math.abs(avg)) + " MW", sub:price == null ? "" : nf1.format(price) + " €/MWh" + (spread == null ? "" : Math.abs(spread) > 300 ? " · kiugró érték" : " (" + signed(spread, nf1) + ")"),
       tint:spread == null ? null : spread / 60,
       tip:'<div class="t">' + esc(b.name) + '</div>' + (has ? row("var(--imp)", "Import", nf0.format(imp || 0) + " MW") + row("var(--exp)", "Export", nf0.format(exp || 0) + " MW") + row("var(--ink2)", "Nettó", signed(net) + " MW") + (cn ? row("var(--muted)", "24 óra: átlag nettó", signed(avg) + " MW") + row("var(--muted)", "24 óra: legnagyobb import", nf0.format(mxi) + " MW") + row("var(--muted)", "24 óra: legnagyobb export", nf0.format(mxe) + " MW") : "") : "<div>Nincs adat</div>") +
         (price == null ? "" : row("var(--muted)", "Day-ahead ár", nf1.format(price) + " €/MWh") + (spread == null ? "" : row("var(--muted)", "Különbség HU-hoz", signed(spread, nf1) + " €/MWh")))};
   });
-  const net = D.net_import_mw[i];
+  const net = D.net_import_mw[i], gl = genLoadAt(M.T[i]);
   huFlowMap(host, HUG, rows, {unit:"MW", fmt:nf0, impVar:"--imp", expVar:"--exp", tintLo:"--imp", tintHi:"--exp", huVar:"--ink", aria:"Magyarország és szomszédai: határkeresztező áramlás nyilakkal, zónák színe a day-ahead árkülönbség",
-    center:["Magyarország", "nettó " + (net >= 0 ? "import " : "export ") + nf0.format(Math.abs(net)) + " MW" + (hp == null ? "" : " · " + nf1.format(hp) + " €/MWh")]});
+    center:["Magyarország", "nettó " + (net >= 0 ? "import " : "export ") + nf0.format(Math.abs(net)) + " MW" + (hp == null ? "" : " · " + nf1.format(hp) + " €/MWh")].concat(gl ? ["termelés " + nf0.format(gl.gen) + " MW · fogyasztás " + nf0.format(gl.load) + " MW"] : [])});
   const lg = $("mapLegend"); if (lg) lg.innerHTML = '<span><svg width="120" height="12"><defs><linearGradient id="mlg"><stop offset="0" stop-color="' + css("--imp") + '"/><stop offset=".5" stop-color="' + css("--neutral") + '"/><stop offset="1" stop-color="' + css("--exp") + '"/></linearGradient></defs><rect width="120" height="12" rx="3" fill="url(#mlg)"/></svg>a szomszéd olcsóbb ← ár a magyarhoz képest → drágább (±60 €/MWh)</span><span><svg width="36" height="12"><line x1="2" y1="6" x2="28" y2="6" stroke="' + css("--imp") + '" stroke-width="2.5"/><polygon points="34,6 27,2 27,10" fill="' + css("--imp") + '"/></svg>import</span><span><svg width="36" height="12"><line x1="2" y1="6" x2="28" y2="6" stroke="' + css("--exp") + '" stroke-width="2.5"/><polygon points="34,6 27,2 27,10" fill="' + css("--exp") + '"/></svg>export</span>';
+}
+
+// ---------- a térkép időpontja és a magyar termelés/fogyasztás (engineer.json: ENTSO-E 16.1.B&C és 6.1.A, órás)
+let MAPI = null, ENG = null, mapTimer = null;
+async function loadEng(){ try{ ENG = await GF.getJson(new URLSearchParams(location.search).get("demo") ? "demo-engineer.json" : "engineer.json"); if (M && HUG) mapCard(); }catch(e){ ENG = false; } }
+function genLoadAt(t){
+  if (!ENG || !ENG.hourly_ts) return null;
+  const k = ENG.hourly_ts.indexOf(t.toISOString().replace(".000Z", "Z")); if (k < 0) return null;
+  const L = ENG.load && ENG.load.actual && ENG.load.actual[k]; if (L == null) return null;
+  let g = 0, n = 0; Object.keys(ENG.generation || {}).forEach(key => { const v = ENG.generation[key][k]; if (v != null){ g += v; n++; } });
+  return n ? {gen:g, load:L} : null;
+}
+function mapCtl(i){
+  let c = $("mapCtl"); const host = $("mapWrap");
+  if (!c){ c = document.createElement("div"); c.id = "mapCtl"; c.className = "mapctl"; host.parentNode.insertBefore(c, host);
+    c.innerHTML = '<label for="mapT">Időpont:</label><input type="range" id="mapT" min="0" step="1"><b id="mapTL" class="num"></b><button type="button" class="btn" id="mapNow">Legutóbbi</button><button type="button" class="btn" id="mapPlay">Lejátszás</button>';
+    $("mapT").addEventListener("input", e => { MAPI = +e.target.value; stopPlay(); mapCard(); });
+    $("mapNow").addEventListener("click", () => { MAPI = null; stopPlay(); mapCard(); });
+    $("mapPlay").addEventListener("click", () => { if (mapTimer){ stopPlay(); return; } let j = Math.max(0, M.lastIdx - 47); $("mapPlay").textContent = "Megállítás"; mapTimer = setInterval(() => { MAPI = j++; if (j > M.lastIdx + 1){ MAPI = null; stopPlay(); } mapCard(); }, 900); });
+  }
+  const r = $("mapT"); r.max = M.lastIdx; r.min = Math.max(0, M.lastIdx - 167); r.value = i;
+  $("mapTL").textContent = fFull.format(M.T[i]) + " (helyi idő)";
+}
+function stopPlay(){ if (mapTimer){ clearInterval(mapTimer); mapTimer = null; } const b = $("mapPlay"); if (b) b.textContent = "Lejátszás"; }
+let EUZ = null;
+async function loadEuZones(){
+  try{
+    const E = await GF.getJson(new URLSearchParams(location.search).get("demo") ? "demo-europe.json" : "europe.json");
+    if (!E || !E.ts || !E.zones) return;
+    const idx = new Map(); E.ts.forEach((t, k) => idx.set(Math.floor(new Date(t).getTime() / 3600e3), k));
+    EUZ = {};
+    Object.keys(E.zones).forEach(z => {
+      if (D.prices.zones[z] || (GF.NON_EUR || {})[z]) return;
+      EUZ[z] = D.prices.ts.map(t => { const k = idx.get(Math.floor(new Date(t).getTime() / 3600e3)); const v = k == null ? null : E.zones[z][k]; return v == null ? null : v; });
+      if (E.names && E.names[z]) NAMES[z] = E.names[z];
+    });
+    if (M) chips();
+  }catch(e){ EUZ = null; }
 }
 async function loadHuGeo(){ try{ HUG = await GF.getJson("hu-geo.json", {static:true}); if (M) mapCard(); }catch(e){} }
 function mapCardOld(){
@@ -673,7 +728,7 @@ function foot(){
 }
 
 load();
-loadHuGeo();
+loadHuGeo(); loadEng();
 </script>
 <script>
 // ---------- grafikonok és térképek mentése képként (PNG). Csak egérrel fölé víve (érintőképernyőn halványan) látszik.

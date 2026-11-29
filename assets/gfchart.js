@@ -191,7 +191,7 @@
           var pv = x.s.values[i - 1], nx = x.s.values[i + 1];
           if ((pv == null || isNaN(pv)) && (nx == null || isNaN(nx))) single.push(i);
         });
-        el("path", { d: d, fill: "none", style: "stroke:" + color(x.i, x.s) + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (x.s.dash ? ";stroke-dasharray:" + x.s.dash : "") }, svg);
+        el("path", { d: d, fill: "none", pathLength: x.s.dash ? null : 1, "class": x.s.dash ? null : "gfc-line", style: "stroke:" + color(x.i, x.s) + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (x.s.dash ? ";stroke-dasharray:" + x.s.dash : "") }, svg);
         single.forEach(function (i) { el("circle", { cx: X(i), cy: Y(x.s.values[i]), r: 3, style: "fill:" + color(x.i, x.s) }, svg); });
       });
       var cross = el("line", { y1: m.t, y2: H - m.b, style: "stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), dots = [];
@@ -246,7 +246,7 @@
           var b = i - 1, d = "M" + X(a).toFixed(1) + " " + Y(top[a]).toFixed(1);
           for (k = a + 1; k <= b; k++) d += "L" + X(k).toFixed(1) + " " + Y(top[k]).toFixed(1);
           for (k = b; k >= a; k--) d += "L" + X(k).toFixed(1) + " " + Y(bot[k]).toFixed(1);
-          el("path", { d: d + "Z", style: sty }, svg);
+          el("path", { d: d + "Z", style: sty, "class": "gfc-area" }, svg);
           a = -1;
         }
       });

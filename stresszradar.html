@@ -258,7 +258,7 @@ ul.lim li{margin:3px 0}
       refresh();
     } catch (err) { $("cNow").innerHTML = '<div class="err"><b>Az adat nem tölthető be.</b> (' + esc(err.message) + ")</div>"; }
   }
-  window.addEventListener("DOMContentLoaded", () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); });
+  { const go = () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); }
 })();
 </script>
 </body>

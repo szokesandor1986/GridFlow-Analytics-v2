@@ -47,6 +47,9 @@ h2.grp{font-size:22px;margin:38px 0 -4px;letter-spacing:-.01em}
 .mbar i{display:block;height:100%;background:var(--c1);border-radius:4px}
 td small{color:var(--muted);display:block;font-size:11.5px;font-weight:400}
 .chart svg.zm{cursor:crosshair}
+@keyframes gfdash{to{stroke-dashoffset:-10}}
+.flowanim{animation:gfdash 1.6s linear infinite}
+@media (prefers-reduced-motion:reduce){.flowanim{animation:none}}
 </style>
 </head>
 <body data-section="adatok" data-page="foldgaz.html">
@@ -520,7 +523,9 @@ const avgRange = (arr, end, k) => { const v = arr.slice(Math.max(0, end - k + 1)
 // ---------- Magyarország és szomszédai: valódi határok, vékony nyilak, olvasható értékek (hu-geo.json)
 // rows: [{code, name, net (+ = Magyarország felé, − = kifelé, null = nincs adat), sub (második sor), tint (-1..1: a szomszéd színe), tip (html)}]
 // o: {unit, fmt, impVar, expVar, tintLo, tintHi, center:[cím, alcím], maxv}
-const lines0 = (r) => 1 + (r.sub ? 1 : 0) + (r.sub2 ? 1 : 0);
+const PTN = {"VIP Bereg":"Beregdaróc (VIP Bereg)", Mosonmagyarovar:"Mosonmagyaróvár", Dravaszerdahely:"Drávaszerdahely", Csanadpalota:"Csanádpalota", Kiskundorozsma:"Kiskundorozsma", "Balassagyarmat (HU) / Velké Zlievce (SK)":"Balassagyarmat", "VIP Bereg (HU) / VIP Bereg (UA)":"Beregdaróc (VIP Bereg)", "Kiskundorozsma (HU) / Horgos (RS)":"Kiskundorozsma"};
+const REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const lines0 = (r) => 1 + (r.sub ? 1 : 0) + (r.sub2 ? 1 : 0) + (r.extra ? r.extra.length : 0);
 function huFlowMap(host, G, rows, o){
   host.innerHTML = "";
   const W = Math.min(Math.max(300, host.clientWidth), 780), k = G.W / W, narrow = W < 520, fs = (narrow ? 12.5 : 12) * k;
@@ -553,6 +558,7 @@ function huFlowMap(host, G, rows, o){
       const hl = (12 + 4 * f) * k, hw = (6.5 + 2.5 * f) * k, ex = to[0] - vx * hl, ey = to[1] - vy * hl;
       el("line", {x1:from[0], y1:from[1], x2:ex, y2:ey, stroke:col, "stroke-width":w, "stroke-linecap":"round"}, grp);
       el("polygon", {points:[to[0], to[1], ex - vy * hw, ey + vx * hw, ex + vy * hw, ey - vx * hw].join(","), fill:col}, grp);
+      if (!REDUCED){ const an = el("line", {x1:from[0], y1:from[1], x2:ex, y2:ey, stroke:"#fff", "stroke-width":w * .55, "stroke-linecap":"round", pathLength:100, "stroke-dasharray":"1.2 8.8", opacity:.85, class:"flowanim"}, grp); an.style.animationDuration = (2.6 - 1.9 * f).toFixed(2) + "s"; }
     }
     el("line", {x1:a[0], y1:a[1], x2:z[0], y2:z[1], stroke:"transparent", "stroke-width":16 * k}, grp);
     if (r.tip){ grp.addEventListener("pointermove", ev => place(ev, r.tip)); grp.addEventListener("pointerleave", () => { tip.style.display = "none"; }); }
@@ -562,6 +568,7 @@ function huFlowMap(host, G, rows, o){
     const lines = [[r.name, 700, ink], [r.net == null ? "nincs adat" : (r.net >= 0 ? "import " : "export ") + o.fmt.format(Math.abs(r.net)) + " " + o.unit, 600, r.net == null ? ink2 : (r.net >= 0 ? imp : exp)]];
     if (r.sub) lines.push([r.sub, 400, ink2]);
     if (r.sub2) lines.push([r.sub2, 400, ink2]);
+    (r.extra || []).forEach(x => lines.push([x, 400, ink2]));
     lines.forEach(([txt, wt, c], j) => { const t = el("text", {x:lx, y:yy + j * fs * 1.2, "text-anchor":anc, "font-size":fs * (j >= 2 ? .92 : 1), "font-weight":wt, fill:c, stroke:surf, "stroke-width":3.2 * k, "paint-order":"stroke", "stroke-linejoin":"round", "pointer-events":"none"}, svg); t.textContent = txt; });
   });
   const hc = G.labels.HU;
@@ -585,7 +592,9 @@ function flowMap(M){
     const v = net[c][i], P = pts.filter(p => p.country === c);
     const ent = P.filter(p => p.side === "entry").reduce((a, p) => a + (has(p.gwh[i]) ? p.gwh[i] : 0), 0), ext = P.filter(p => p.side === "exit").reduce((a, p) => a + (has(p.gwh[i]) ? p.gwh[i] : 0), 0);
     const nm = NB[c] ? NB[c].n : c;
-    return {code:c, name:nm, net:has(v) ? v : null, sub:has(v) ? "be " + nf0.format(ent) + " · ki " + nf0.format(ext) : "",
+    const byPt = {}; P.forEach(p => { const k = p.label.replace(/\s*\(HU>RS\)/, "").replace(/\s*\(HU\)\s*\/.*$/, "").replace(/-2$/, ""); const q = byPt[k] = byPt[k] || {e:0, x:0, any:false}; if (has(p.gwh[i])){ q.any = true; if (p.side === "entry") q.e += p.gwh[i]; else q.x += p.gwh[i]; } });
+    const extra = Object.keys(byPt).filter(k => byPt[k].any).map(k => { const q = byPt[k], n = q.e - q.x; return (n >= 0 ? "▸ " : "◂ ") + (PTN[k] || k) + (Object.keys(byPt).length > 1 ? " " + nf0.format(Math.abs(n)) : ""); });
+    return {code:c, name:nm, extra, net:has(v) ? v : null, sub:has(v) ? "be " + nf0.format(ent) + " · ki " + nf0.format(ext) : "",
       tip:'<div class="t">' + esc(nm) + '</div>' + (has(v) ? row("var(--c1)", "Belép", nf0.format(ent) + " GWh/nap") + row("var(--c2)", "Kilép", nf0.format(ext) + " GWh/nap") + row("var(--ink2)", "Nettó", signed(v) + " GWh/nap") : "<div>Nincs adat</div>") + P.map(p => row(null, esc(p.label) + (p.side === "entry" ? " (be)" : " (ki)"), has(p.gwh[i]) ? nf0.format(p.gwh[i]) : "–")).join("")};
   });
   const tot = M.tot[i];

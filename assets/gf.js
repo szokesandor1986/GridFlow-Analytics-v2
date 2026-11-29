@@ -114,7 +114,19 @@
     pending++; seen = true;
     return fetch(url, { cache: opt && opt.static ? "default" : "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { done(); return j; }, function (e) { done(); throw e; });
+      .then(function (j) { done(); return GF.sanitizePrices(j); }, function (e) { done(); throw e; });
+  };
+  // Nem euróban közölt day-ahead árak. Az ENTSO-E az ukrán árat hrivnyában (UAH) adja (a felső korlát 15 000 UAH/MWh),
+  // átváltás nélkül nem hasonlítható az euróárakhoz, ezért az €/MWh nézetekből kimarad. Átváltáshoz árfolyamforrás kell (nincs bevezetve).
+  GF.NON_EUR = { UA: "UAH" };
+  GF.sanitizePrices = function (j) {
+    try {
+      if (!j || typeof j !== "object") return j;
+      var cut = function (o) { var any = false; Object.keys(GF.NON_EUR).forEach(function (z) { if (o && o[z]) { delete o[z]; any = true; } }); return any; };
+      if (j.prices && j.prices.zones && cut(j.prices.zones)) j.price_excluded = GF.NON_EUR;
+      if (j.ts && j.zones && j.names && j.zones.HU && j.zones.HU.length === j.ts.length && cut(j.zones)) j.price_excluded = GF.NON_EUR;   // europe.json
+    } catch (e) { /* a szűrés hibája nem akadályozhatja az adat betöltését */ }
+    return j;
   };
   function done() { pending = Math.max(0, pending - 1); if (pending === 0) setTimeout(function () { if (pending === 0) GF.loaded(); }, 80); }
 

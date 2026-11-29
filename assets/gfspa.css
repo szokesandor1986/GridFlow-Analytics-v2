@@ -87,3 +87,15 @@ footer.site{border-top:1px solid var(--grid);background:transparent;margin-top:2
 
 /* a frekvencia-háttérvonal kikapcsolva */
 .hero-freq{display:none}
+
+/* rögzített szűrősávok (ország, időablak): a menü alatt tapadnak, nem mögötte */
+html{scroll-padding-top:calc(var(--nav-h,72px) + 8px)}
+.spa-sec{scroll-margin-top:calc(var(--nav-h,64px))}
+.spa #cWin,.spa #gz_cWin,.spa .ctl{top:calc(var(--nav-h,64px) + 6px)!important}
+.spa .plpanel{top:calc(var(--nav-h,64px) + 10px)!important}
+
+/* modulonkénti láblécek és oldalverziók elrejtése: a forrásokat és a módszert a Módszertan szekció, a verziót az oldal alja adja egyszer */
+.spa .mod footer,.spa .mod #ver,.spa .mod p.note[id=ver]{display:none}
+
+/* a modulok nem szélesíthetik ki az oldalt (vízszintes görgetősáv ellen); a clip nem hoz létre görgetési tárolót, a ragadós sávok működnek */
+.spa-sec{overflow-x:clip}

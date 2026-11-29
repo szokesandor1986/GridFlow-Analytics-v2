@@ -68,7 +68,7 @@
   // ------------------------------------------------------------ elérhetőség
   H.cats = function (zone) { var z = M && M.zones[zone]; return z ? Object.keys(z.cats) : []; };
   H.zones = function () { return M ? Object.keys(M.zones) : []; };
-  H.avail = function (zone, cat) { var z = M && M.zones[zone]; return z && z.cats[cat] || null; };
+  H.avail = function (zone, cat) { if (cat === "price_da" && window.GF && GF.NON_EUR && GF.NON_EUR[zone]) return null; var z = M && M.zones[zone]; return z && z.cats[cat] || null; };
   H.seriesOf = function (zone, cat) { var a = H.avail(zone, cat); return a ? a.series : []; };
   H.seriesLabel = function (cat, id) { var c = CAT && CAT.cats[cat]; return c && c.series[id] || id; };
   H.tiersOf = function (zone, cat) { var a = H.avail(zone, cat); return a ? (mode === "monthly" ? ["m", "y"] : (a.tiers || ["d", "w", "m", "y"])).slice() : []; };
