@@ -26,8 +26,8 @@
 .chart{position:relative;width:100%}
 .tip .sub{color:var(--muted);margin-top:3px}
 td.nm i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
-.mini{position:relative;height:10px;background:var(--neutral);border-radius:5px;min-width:80px}
-.mini b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c1)}
+.minibar{position:relative;height:10px;background:var(--neutral);border-radius:5px;min-width:80px}
+.minibar b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c1)}
 #flowTable,#ntcBox,#genTable{overflow-x:auto}
 @media (max-width:640px){
   .hide-sm{display:none}
@@ -747,7 +747,7 @@ function genSection(){
       const v = M.G[g.k][i], sh = v / M.gen[i] * 100, ic = inst[g.k], cf = ic ? v / ic * 100 : null;
       h += '<tr><td class="nm"><i style="background:' + css(g.c) + '"></i>' + g.n + '</td><td class="r num">' + nf0.format(v) + '</td><td class="r num">' + nf1.format(sh) + ' %</td>' +
         '<td class="r num hide-sm">' + (ic ? nf0.format(ic) : "–") + '</td><td class="r num hide-sm">' + (cf == null ? "–" : nf0.format(cf) + " %") + '</td>' +
-        '<td class="hide-sm" style="width:22%"><div class="mini"><b style="width:' + Math.min(100, sh) + '%;background:' + css(g.c) + '"></b></div></td></tr>';
+        '<td class="hide-sm" style="width:22%"><div class="minibar"><b style="width:' + Math.min(100, sh) + '%;background:' + css(g.c) + '"></b></div></td></tr>';
     });
     box.innerHTML = h + '</tbody></table><p class="note">' + span(i) + '. A beépített teljesítmény az ENTSO-E legutóbbi közölt éves adata; a kihasználtság ehhez viszonyított pillanatnyi terhelés. A háztartási napelemek nagy része nem szerepel a közölt adatokban.</p>';
   }
