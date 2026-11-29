@@ -43,6 +43,9 @@
     <div class="two">
       <div>
         <div class="big" id="flowBig"></div>
+        <p class="hm-sent" id="flowSent"></p>
+        <div class="hm-tiles" id="flowTiles"></div>
+        <div class="hm-list" id="flowList"></div>
         <div class="flow-leg" aria-hidden="true"><span><i style="background:var(--turq)"></i>import</span><span><i style="background:var(--borange)"></i>export</span></div>
         <p class="src" id="flowSrc"></p>
         <details class="how"><summary>Hogyan olvassuk?</summary><p id="flowCap">A nyíl vastagsága és mozgási sebessége a MW értékkel nő. Ahol nincs friss adat, ott nincs nyíl.</p></details>
@@ -53,17 +56,20 @@
 
   <section class="stage band rv" aria-labelledby="h-inv">
     <h2 class="q" id="h-inv">Mennyire inverteres a rendszer?</h2>
-    <p class="lead2">Nap és szél inverteren csatlakozik. Minél több, annál kevesebb a forgó tömeg.</p>
+    <p class="lead2">A nap- és szélerőművek inverteren keresztül csatlakoznak a hálózathoz, és önmagukban nem adnak szinkron forgó tömeget. Minél nagyobb az arányuk a termelésben, annál kevesebb szinkrongép forgó tömege van jelen.</p>
     <div class="two">
       <div>
         <div class="big" id="invBig"></div>
+        <p class="hm-sent" id="invSent"></p>
         <div id="invGauge"></div>
+        <div class="hm-tiles" id="invTiles"></div>
         <p class="src" id="invSrc"></p>
       </div>
       <div>
         <div id="gen"></div>
         <div class="big" id="genBig" style="justify-content:center;margin-top:var(--sp-2)"></div>
         <p class="src" id="genCap" style="text-align:center"></p>
+        <p class="hm-sent" id="genSent" style="text-align:center;margin-inline:auto"></p>
       </div>
     </div>
     <details class="how"><summary>Hogyan számoljuk?</summary><p id="invHow"></p></details>
@@ -189,6 +195,44 @@
     if (r.sum == null) $("flowBig").innerHTML = '<span class="nodata">nincs adat</span>';
     else $("flowBig").innerHTML = '<span class="v">' + GF.esc(GF.nf(Math.abs(r.sum), 0)) + '</span><span class="u">MW nettó ' + (r.sum >= 0 ? "import" : "export") + '</span><span class="w">' + GF.esc(hhmm(D.last_complete_ts)) + (r.missing.length ? " · nem szerepel: " + GF.esc(r.missing.join(", ")) + " (nincs adat)" : "") + '</span>';
     $("flowSrc").innerHTML = Q.chipHTML("calculated", "ENTSO-E", hhmm(D.last_complete_ts));
+    flowsText(D, li);
+  }
+  // Szöveg és számok a határáramlás-térkép mellé: csak a közölt órás értékekből számolva (hiányzó ≠ nulla).
+  function flowsText(D, li) {
+    var nm = function (b) { return b.name || b.code; }, fresh = Date.parse(D.last_complete_ts) - 3 * 3600000;
+    var rows = [];
+    D.borders.forEach(function (b) {
+      if (b.last_ts && Date.parse(b.last_ts) < fresh) return;
+      var n = GFHome.netAt(b, li); if (n != null) rows.push({ name: nm(b), net: n });
+    });
+    if (!rows.length) { $("flowSent").textContent = ""; $("flowTiles").textContent = ""; $("flowList").textContent = ""; return; }
+    var imp = 0, exp = 0; rows.forEach(function (r) { if (r.net > 0) imp += r.net; else exp -= r.net; });
+    var top = rows.slice().sort(function (a, b) { return b.net - a.net; }), net = imp - exp, f0 = function (v) { return GF.nf(v, 0); };
+    var ins = top.filter(function (r) { return r.net > 20; }), outs = top.filter(function (r) { return r.net < -20; }).reverse();
+    var t = "Az utolsó teljes órában a magyar határokon át összesen " + f0(imp) + " MW villamos energia érkezett és " + f0(exp) + " MW távozott, így a nettó egyenleg " + f0(Math.abs(net)) + " MW " + (net >= 0 ? "import" : "export") + ".";
+    if (ins.length) t += " A legnagyobb betáplálás " + ins[0].name + " felől jött (" + f0(ins[0].net) + " MW)" + (ins.length > 1 ? ", utána " + ins[1].name + " (" + f0(ins[1].net) + " MW)" : "") + ".";
+    if (outs.length) t += " Kifelé " + outs.map(function (r) { return r.name + " (" + f0(-r.net) + " MW)"; }).join(", ") + " irányába áramlott.";
+    t += " Ez fizikai áramlás a határkeresztező vezetékeken, nem kereskedelmi menetrend.";
+    $("flowSent").textContent = t;
+    // elmúlt 24 óra: csak azok az órák, amelyekben minden most is szereplő határ adata megvan
+    var use = D.borders.filter(function (b) { return rows.some(function (r) { return r.name === nm(b); }); }), v24 = [];
+    for (var k = li - 23; k <= li; k++) { if (k < 0) continue; var s = 0, ok = true; use.forEach(function (b) { var n = GFHome.netAt(b, k); if (n == null) ok = false; else s += n; }); if (ok) v24.push(s); }
+    var tl = "";
+    function tile(v, u, l) { return '<div class="hm-t"><b>' + v + (u ? ' <small>' + u + '</small>' : "") + "</b><span>" + l + "</span></div>"; }
+    tl += tile(f0(imp), "MW", "érkezik összesen");
+    tl += tile(f0(exp), "MW", "távozik összesen");
+    if (v24.length >= 12) {
+      var av = v24.reduce(function (a, b) { return a + b; }, 0) / v24.length;
+      tl += tile(f0(av), "MW", "24 órás átlag (" + (av >= 0 ? "import" : "export") + ")");
+      tl += tile(f0(Math.min.apply(null, v24)) + "…" + f0(Math.max.apply(null, v24)), "MW", "24 órás nettó tartomány");
+    }
+    $("flowTiles").innerHTML = tl;
+    var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.net); })) || 1, h = "";
+    rows.sort(function (a, b) { return b.net - a.net; }).forEach(function (r) {
+      var w = 50 * Math.abs(r.net) / mx, st = r.net >= 0 ? "left:50%;width:" + w + "%;background:var(--turq)" : "right:50%;width:" + w + "%;background:var(--borange)";
+      h += '<div class="hm-r"><span>' + GF.esc(r.name) + '</span><span class="bar"><i style="' + st + '"></i></span><span class="v">' + (r.net >= 0 ? "+" : "−") + f0(Math.abs(r.net)) + " MW</span></div>";
+    });
+    $("flowList").innerHTML = h;
   }
   function priceSection(D) {
     var host = $("priceC"), P = D && D.prices && D.prices.zones && D.prices.zones.HU, ts = D && D.prices && D.prices.ts;
@@ -221,6 +265,7 @@
           $("invBig").innerHTML = '<span class="v">' + GF.esc(GF.nf(sh[li], 1)) + '</span><span class="u">% nap + szél</span><span class="w">Magyarország · ' + GF.esc(GFHist.longHour(hu.keys[li])) + '</span>';
           GFHome.gauge($("invGauge"), { value: sh[li], max: mx >= 0 ? mx : null });
           $("invSrc").innerHTML = Q.chipHTML("calculated", "ENTSO-E (történeti tár)", "");
+          invText(hu, sh, li, mx, mxi);
           $("invHow").textContent = "Az arány a jelentett nap- és szélerőművi termelés és a teljes jelentett termelés hányadosa. A narancs jelölés az utolsó kb. 13 hónap legmagasabb értéke: " + GF.nf(mx, 1) + " % (" + GFHist.longHour(hu.keys[mxi]) + "). A háztartási méretű rendszerek nincsenek benne. A generátor forgórészének sebessége arányos a kontinentális európai becsült forgó tömeggel (a kb. 13 hónapos medián 8 másodperc/fordulat), tehát szemléltetés, nem fizikai fordulatszám.";
         }
       }
@@ -233,10 +278,31 @@
           drawn = GFHome.generator($("gen"), { value: t[ci], ref: med, refSec: 8 });
           $("genBig").innerHTML = '<span class="v" style="font-size:clamp(32px,5vw,54px)">' + GF.esc(GF.nf(t[ci], 0)) + '</span><span class="u">GWs · kontinentális Európa</span>';
           $("genCap").innerHTML = Q.chipHTML("estimated", "ENTSO-E (történeti tár)", "") + " " + GF.esc(GFHist.longHour(ce.keys[ci]));
+          var pc = Math.round(100 * t[ci] / med), mn = vals[0];
+          $("genSent").textContent = "A kontinentális szinkronterület becsült forgó tömege a vizsgált időszak mediánjának " + pc + " %-a" + (pc < 90 ? ", vagyis a szokásosnál kisebb: a frekvencia egy hirtelen kiesésre gyorsabban reagál." : pc > 110 ? ", vagyis a szokásosnál nagyobb: a frekvencia lassabban mozdul el." : ", tehát a szokásos tartományban van.") + " Az időszak legalacsonyabb értéke " + GF.nf(mn, 0) + " GWs.";
         }
       }
       if (!drawn) { GFHome.nodata($("gen")); $("genBig").innerHTML = ""; $("genCap").textContent = ""; }
     }).catch(fail);
+  }
+
+  // Magyar inverteres arány: magyarázó mondat + számok (jelentett termelésből; háztartási méretű rendszerek nélkül).
+  function invText(hu, sh, li, mx, mxi) {
+    var inv = hu.series.inv, gen = hu.series.gen, f0 = function (v) { return GF.nf(v, 0); }, v = sh[li];
+    var lvl = v < 10 ? "alacsony" : v < 40 ? "mérsékelt" : "magas";
+    var t = "A jelentett magyar termelésben most " + f0(inv[li]) + " MW az inverteres (nap + szél), a teljes " + f0(gen[li]) + " MW-ból, ez " + GF.nf(v, 1) + " %, azaz " + lvl + " arány.";
+    t += v < 10 ? " A termelés döntően szinkrongépekből áll (atom-, gáz-, szén- és vízerőművek), ezek forgó tömege stabilizálja a frekvenciát." : v < 40 ? " A szinkrongépek még többséget adnak, de a nap és a szél már érezhetően csökkenti a forgó tömeg arányát." : " Ilyenkor a termelés jelentős része nem ad természetes forgó tömeget, ezért nagyobb szerep jut a szinkrongépeknek és a hálózati szabályozásnak.";
+    $("invSent").textContent = t;
+    var w = sh.slice(Math.max(0, li - 23), li + 1).filter(function (x) { return x != null; });
+    var tl = "";
+    function tile(a, u, l) { return '<div class="hm-t"><b>' + a + (u ? ' <small>' + u + '</small>' : "") + "</b><span>" + l + "</span></div>"; }
+    tl += tile(f0(inv[li]), "MW", "nap + szél most");
+    if (w.length >= 12) {
+      tl += tile(GF.nf(w.reduce(function (a, b) { return a + b; }, 0) / w.length, 1), "%", "24 órás átlag");
+      tl += tile(GF.nf(Math.max.apply(null, w), 1), "%", "24 órás maximum");
+    }
+    if (mx >= 0) tl += tile(GF.nf(mx, 1), "%", "csúcs az elmúlt ~13 hónapban (" + GF.esc(GFHist.longHour(hu.keys[mxi])) + ")");
+    $("invTiles").innerHTML = tl;
   }
 
   function start() {
