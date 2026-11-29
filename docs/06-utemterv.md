@@ -16,6 +16,7 @@ Minden sor egy commit-méretű részfeladat. A „Commit” oszlop a javasolt co
 | E1 | Főoldal: tartalék a történeti tárból, korjelzés; térkép egyszerűsítése | `Főoldal: tartalék a történeti tárból; térkép egyszerűsítése` | kész |
 | E2 | Elemzések: új szerkezet (kiemelt + adatból rajzolt előnézetek), három adatvezérelt elemzés | `Elemzések: új szerkezet és három adatvezérelt elemzés` | kész |
 | E3 | Nap és szél: penetráció, komplementaritás, forgó tömeg kapcsolata; a rámpa kapacitásra vetítésének kivétele | `Nap és szél elemzés; rámpa per GW kivétele` | kész |
+| E4 | Főoldal: görgethető történet (hero a mért frekvenciával, határáramlás-nyilak, inverteres arány és forgó tömeg tárcsa, ár), mért értékhez kötött animációk | `Főoldal: görgethető történet és mért értékhez kötött animációk` | kész |
 | 5a | Négy víz: típusok, átfolyásos és tározós, e-flow | `Négy víz: típusok és ökológiai minimum vízhozam` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |
 | 5b | Négy víz: szivattyús tározó körfolyamat-hatásfoka | `Négy víz: szivattyús tározó hatásfok` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |
 | 5c | Négy víz: GHG-mérleg, GWP 20/100 csúszka, sávok | `Négy víz: GHG-mérleg és GWP-csúszka` | elvetve (az LCA-írás csak szemléletként szolgált, külön oldal nem készül) |

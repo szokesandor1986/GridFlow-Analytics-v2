@@ -58,6 +58,7 @@ jobs:
           python -I tests/test_plants.py
           python -I tests/test_tokens.py
           node tests/test_gfplants.js
+          node tests/test_gfhome.js
           node tests/test_gfquality.js
           node tests/test_gfday.js
           node tests/test_gfwx.js

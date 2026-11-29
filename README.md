@@ -10,7 +10,7 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belé
 
 | Hely a menüben | Fájl | Mit ad |
 |---|---|---|
-| Főoldal | `index.html` | kiemelt elemzés, legutóbbi publikációk, a rendszer jelenlegi képe, 36 hónapos trendek, kiemelt témák |
+| Főoldal | `index.html` | görgethető történet: a rendszer jelenlegi képe a mért frekvenciával a háttérben, A nap alakja, határáramlás-nyilak, inverteres arány és forgó tömeg tárcsa, day-ahead ár; majd kiemelt elemzés, publikációk, 36 hónapos trendek, kiemelt témák. A mozgás (`assets/gfhome.js`) mindig mért vagy számított értéket követ (nyíl vastagsága és sebessége ~ MW, tárcsa sebessége ~ GWs); hiányzó adatnál „nincs adat” áll, `prefers-reduced-motion` esetén minden statikus. A főoldal szakaszai az EB Garamond betűtípust használják (SIL Open Font License 1.1, saját tárhelyről: `assets/fonts/`, külső szolgáltatás nélkül); a határáramlások az országtérképen (`hu-geo.json`), a forgó tömeg egy szinkron generátor metszetén látszanak |
 | Elemzések | `elemzesek.html` | tíz téma, rögzített tízrészes szerkezet, szűrés témára |
 | **Adatok (belépő)** | `adatok.html` | nyolc csempe a nyolc modulra (statikus, JavaScript nélkül is működik), a rendszerkép négy nézete közvetlen linkkel |
 | Adatok → Aktuális rendszerkép | `rendszerkep.html` | A–G szakasz élő mutatókkal; nézetei: `hatarok.html` (Határok és árak), `muszaki.html` (Rendszerállapot), `europa.html` (Európai piac) |
