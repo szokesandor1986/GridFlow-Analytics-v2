@@ -17,10 +17,11 @@
     else if (spec.kind === "scatter") GFChart.scatter(host, { points: spec.points, xLabel: spec.xLabel, yLabel: spec.yLabel, xUnit: spec.xUnit, yUnit: spec.yUnit, title: spec.title, height: 320 });
     fig.classList.add("drawn");
   }
-  function run() {
+  function run(scope) {
+    var rt = scope && scope.querySelectorAll ? scope : document;
     if (window.GF && GF.loaded) GF.loaded();
-    Array.prototype.forEach.call(document.querySelectorAll("figure.fig"), draw);
-    Array.prototype.forEach.call(document.querySelectorAll(".q-slot[data-q]"), function (el) {
+    Array.prototype.forEach.call(rt.querySelectorAll("figure.fig"), function (f) { if (!f.classList.contains("drawn")) draw(f); });
+    Array.prototype.forEach.call(rt.querySelectorAll(".q-slot[data-q]"), function (el) {
       if (window.GF && GF.qrev) el.innerHTML = "Minőség: " + qchip(el.getAttribute("data-q"), document.body.getAttribute("data-root") || "", false);
     });
   }
@@ -52,5 +53,6 @@
       (p.status === "teljes" ? "" : '<span class="tag-topic" title="' + GF.esc(STATUS_TXT[p.status] || p.status) + '">' + GF.esc(p.status) + "</span>") + "</div>";
     return a;
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+  GFPub.run = run;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { run(); }); else run();
 })();

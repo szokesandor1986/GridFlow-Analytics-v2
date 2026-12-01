@@ -1038,7 +1038,13 @@ function outSection(){
 
 function hupxSection(){
   const card = $("cHupx");
-  if (!HX || !HX.items || !HX.items.length){ card.style.display = "none"; return; }
+  if (!HX){      // nincs hupx.json: ne tűnjön el szó nélkül a kártya
+    card.style.display = SEL.zone === "HU" ? "" : "none";
+    $("hxGantt").innerHTML = '<p class="hint">A HUPX kiesési adata most nem érhető el (hiányzik a kulcs, vagy a platform nem válaszolt a legutóbbi gyűjtéskor). Az ENTSO-E kiesései a fenti kártyán láthatók.</p>';
+    $("hxTable").innerHTML = "";
+    return;
+  }
+  if (!HX.items || !HX.items.length){ card.style.display = "none"; return; }
   if (SEL.zone === "HU") card.style.display = "";
   const lim = NOW.getTime() + 60 * 86400e3;
   const L = HX.items.map(o => Object.assign({}, o, {end:o.open_end || !o.end ? new Date(Math.min(lim, new Date(o.start).getTime() + 60 * 86400e3)).toISOString() : o.end,

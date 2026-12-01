@@ -168,7 +168,12 @@ jobs:
         timeout-minutes: 5
         env:
           HUPX_KEY: ${{ secrets.HUPX_KEY }}
-        run: python hupx.py --out dist/hupx.json
+        run: |
+          # Az előző élő hupx.json visszahozása: ha a kulcs hiányzik vagy a HUPX átmenetileg nem válaszol, a kiesések kártyája
+          # nem tűnhet el az oldalról (a hupx.py sikertelen lekérésnél nem ír fájlt). Siker esetén a friss fájl felülírja.
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          curl -fsS --max-time 30 "$base/hupx.json" -o dist/hupx.json || rm -f dist/hupx.json
+          python hupx.py --out dist/hupx.json
 
       # JAO (Core flow-based) felderítő próba: a mezőneveket a logban és a jao_probe.json-ban rögzíti. Hiba esetén nem akadályoz.
       - name: JAO felderítő próba

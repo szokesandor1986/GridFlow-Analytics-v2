@@ -158,7 +158,9 @@
     bar.appendChild(b); reader.appendChild(bar);
     var box = document.createElement("div"); box.className = "mod an-inline"; reader.appendChild(box);
     reader.__open = href;
-    S.mount(box, href).then(function () { if (reader.scrollIntoView) reader.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    S.mount(box, href).then(function () {
+      try { if (root.GFPub && root.GFPub.run) root.GFPub.run(box); } catch (e) { if (root.console) console.error("[gfspa] ábrák: ", e); }
+      if (reader.scrollIntoView) reader.scrollIntoView({ behavior: "smooth", block: "start" }); });
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = S;
