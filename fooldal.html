@@ -308,7 +308,7 @@
   function start() {
     if (!window.GFPub || !window.GFChart || !window.GFQ || !window.GFDay || !window.GFStage || !window.GFHome || !window.GFAn || !window.GFHist) { setTimeout(start, 20); return; }
     Q = window.GFQ;
-    Promise.all([GFPub.load(demo).catch(function () { return null; }), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
+    Promise.all([Promise.resolve(null), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
       GF.loaded();
       var idx = r[0], E = r[1], D = r[2], H = r[3], F = r[4], ref = (E && E.generated_utc) || (D && D.generated_utc);
       GF.banners($("banners"), { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja." });

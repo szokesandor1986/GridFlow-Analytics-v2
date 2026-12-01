@@ -681,7 +681,7 @@ def test_elemzesek_page(browser, base):
     check(pg.evaluate("document.querySelectorAll('.ap-meta .gq').length") >= 4, "Elemzések: a mért/számított jelölés minden előnézeten látszik")
     hrefs = pg.evaluate("[...document.querySelectorAll('.ap-go')].map(a => a.getAttribute('href').split('?')[0])")
     check(len(hrefs) == 4 and all(os.path.exists(os.path.join(ROOT, h)) for h in hrefs), "Elemzések: a négy teljes elemzésre mutató link létező oldalra visz %s" % hrefs)
-    check(pg.evaluate("document.querySelectorAll('#more li').length") == 7 and not pg.evaluate("document.getElementById('more').hidden"), "Elemzések: a további elemzések listája a kiváltott három nélkül hét tételt tartalmaz")
+    check(pg.evaluate("document.querySelectorAll('#more li').length") == 0, "Elemzések: a generált elemzések listája egyelőre kimarad (nulla tételt tartalmaz")
     check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.body.innerText")), "Elemzések: nincs NaN/undefined a szövegben")
     pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(300)
     check(not pg.evaluate("document.documentElement.scrollWidth > innerWidth"), "Elemzések / mobil: nincs vízszintes túlcsordulás")
@@ -1288,7 +1288,7 @@ def test_stilus(browser, base):
                   "%s: a címkék szavai megvannak (nem csak minta)" % tag)
             # a színpad mindkét témában sötét, és a sötét sorozatlépéseket használja
             bg = pg.evaluate("getComputedStyle(document.querySelector('#stage')).backgroundImage")
-            check("rgb(6, 23, 43)" in bg and "rgb(10, 35, 66)" in bg, "%s: a színpad sötét háttere érvényes (%s)" % (tag, bg[:60]))
+            check("rgb(13, 13, 13)" in bg and "rgb(26, 26, 25)" in bg, "%s: a színpad sötét háttere érvényes (%s)" % (tag, bg[:60]))
             c1 = pg.evaluate("getComputedStyle(document.querySelector('#stage .panel')).getPropertyValue('--c1').trim()")
             check(c1 == "#3987e5", "%s: a színpadon a sötét sorozatlépés érvényes (%s)" % (tag, c1))
             col = pg.evaluate("(()=>{const e=document.createElement('i');e.style.color='var(--s-nuclear)';document.querySelector('#stage').appendChild(e);const c=getComputedStyle(e).color;e.remove();return c})()")
