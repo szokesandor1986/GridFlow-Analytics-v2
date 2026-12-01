@@ -129,16 +129,31 @@
 
   // Lefedettség egyetlen forrásból (ENTSO-E): az országos beépített teljesítmény (14.1.A) és a 100 MW feletti egységek egyedi
   // beépített teljesítménye (14.1.B). A „térképen” érték az egységek közül azoké, amelyekhez a nyilvántartásban van koordináta.
+  // Az ENTSO-E egységlistán nem minden tétel egyedi erőmű: vannak gyűjtő (szabályozási központ) és olvashatatlan kódnevű tételek
+  // (pl. „MAVIRGYuz”, 3452 MW nap: ennyi nem lehet egyetlen erőmű). Ezeket nem számoljuk az azonosított erőművek közé.
+  P.unitKind = function (u) {
+    var n = P.norm(u.name).trim();
+    if (/szabalyoz(o|asi)\s+kozpont/.test(n)) return "center";
+    if (/^[^\s]+$/.test(String(u.name).trim()) && /[a-zA-ZÁÉÍÓÖŐÚÜŰ]/.test(u.name) && (u.name === String(u.name).toUpperCase() || /(uz|R|SZK)$/.test(u.name) || /\d/.test(u.name))) return "code";
+    return "named";
+  };
+  // Lefedettség egyetlen forrásból (ENTSO-E): országos beépített teljesítmény (14.1.A) és az egységek beépített teljesítménye (14.1.B).
+  // identified = névvel azonosítható egységek; mapped = ebből a nyilvántartásban koordinátával rendelkezők; aggregated = gyűjtő/kódnevű tételek.
   P.coverageUnits = function (plants, installed, fuels, unitCap) {
     var map = { nuclear: ["nuclear"], gas: ["gas"], coal: ["coal"], solar: ["solar"], wind: ["wind"], hydro: ["hydro"], other: ["other", "bio"] };
     return Object.keys(fuels).map(function (f) {
       var nat = null;
       if (installed) { var any = false, sm = 0; map[f].forEach(function (g) { if (installed[g] != null) { any = true; sm += installed[g]; } }); nat = any ? sm : null; }
       var us = (unitCap || []).filter(function (u) { return map[f].indexOf(u.group) >= 0 && u.mw > 0; });
-      var unitMW = us.reduce(function (a, u) { return a + u.mw; }, 0), mapped = us.filter(function (u) { var m = P.matchName(plants, u.name, u.group); return m && m.plant; });
-      var mappedMW = mapped.reduce(function (a, u) { return a + u.mw; }, 0);
-      return { fuel: f, label: fuels[f], national: nat, unitN: us.length, unitMW: unitMW, mappedN: mapped.length, mappedMW: mappedMW,
-        share: nat ? unitMW / nat : null, mapShare: nat ? mappedMW / nat : null, over: nat != null && unitMW > nat * 1.02 };
+      var sum = function (a) { return a.reduce(function (x, u) { return x + u.mw; }, 0); };
+      var isMapped = function (u) { var m = P.matchName(plants, u.name, u.group); return !!(m && m.plant); };
+      var agg = us.filter(function (u) { return !isMapped(u) && P.unitKind(u) !== "named"; }), ident = us.filter(function (u) { return isMapped(u) || P.unitKind(u) === "named"; }), mapped = us.filter(isMapped);
+      var idMW = sum(ident), mappedMW = sum(mapped);
+      return { fuel: f, label: fuels[f], national: nat, unitN: us.length, unitMW: sum(us), identN: ident.length, identMW: idMW, mappedN: mapped.length, mappedMW: mappedMW,
+        aggN: agg.length, aggMW: sum(agg),
+        // az azonosított egységek összege az igazi kapacitás alsó korlátja: ha nagyobb az országos táblázatnál, a két ENTSO-E táblázat eltér
+        over: nat != null && idMW > nat * 1.02,
+        share: nat ? Math.min(1, idMW / nat) : null, mapShare: nat ? Math.min(1, idMW > nat ? mappedMW / idMW : mappedMW / nat) : null };
     });
   };
 

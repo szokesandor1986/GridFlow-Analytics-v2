@@ -197,5 +197,10 @@ console.log("[piktogramok]");
   ok(cn.unitMW === 1000 && cn.unitN === 2 && Math.abs(cn.share - 0.5) < 1e-9, "az egységösszeg és részarány az ENTSO-E országos értékéből számol");
   ok(cn.mappedN === 2 && cn.mappedMW === 1000, "a koordinátás (párosított) egységek külön számolódnak");
   ok(cg.unitMW === 300 && cg.mappedMW === 0, "a nyilvántartásban nem szereplő egység nem kerül a térképre");
+  ok(P.unitKind({ name: "MVM szabályozási központ" }) === "center" && P.unitKind({ name: "MAVIRGYuz" }) === "code" && P.unitKind({ name: "Mátrai Erőmű" }) === "named" && P.unitKind({ name: "Alpiq Csepel Erőmű" }) === "named", "a gyűjtő és a kódnevű tételek felismerhetők, a névvel bíró erőmű nem");
+  const ca = P.coverageUnits(plants, { solar: 9000 }, reg.fuels, [{ name: "MAVIRGYuz", group: "solar", mw: 3452 }, { name: "Valami Naperőmű", group: "solar", mw: 10 }]).find((x) => x.fuel === "solar");
+  ok(ca.aggMW === 3452 && ca.identMW === 10 && ca.share < 0.01, "a gyűjtő tétel nem számít bele az azonosított lefedettségbe");
+  const cx = P.coverageUnits(plants, { gas: 200 }, reg.fuels, [{ name: "PAKS X", group: "gas", mw: 300 }]).find((x) => x.fuel === "gas");
+  ok(cx.over === true && cx.share <= 1 && cx.mapShare <= 1, "ha az egységek összege meghaladja az országos értéket, a hányados nem lépi át a 100 %-ot");
   ok(cw.unitN === 0 && cw.share === 0 && cw.national === 330, "egyedi egység nélküli típusnál az országos érték marad, nincs kitalált lefedés");
 }

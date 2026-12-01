@@ -87,7 +87,7 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
   </section>
 
   <section class="card" aria-labelledby="h-cov">
-    <h2 id="h-cov">Mit lát az ENTSO-E, és ebből mennyi van a térképen?</h2>
+    <h2 id="h-cov">Beépített kapacitás: mit lát az ENTSO-E, és ebből mennyi van a térképen?</h2>
     <p class="hint" id="covHint"></p>
     <div class="cov" id="cov"></div>
     <p class="note" id="covNote"></p>
@@ -226,29 +226,32 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
 
   // ------------------------------------------------------------------ további kártyák
   function coverage() {
-    // Mindkét szám az ENTSO-E-ből jön: országos beépített teljesítmény (14.1.A) és az egyedileg közölt, 100 MW feletti egységek
-    // beépített teljesítménye (14.1.B). A nyílt nyilvántartás névleges értéke nem kerül hányadosba (más körű, régebbi adat).
+    // Mindkét szám az ENTSO-E-ből jön: országos beépített teljesítmény (14.1.A) és az egységek beépített teljesítménye (14.1.B).
+    // A gyűjtő (szabályozási központ) és kódnevű tételek nem egyedi erőművek, ezért külön szerepelnek, a lefedettségbe nem számítanak.
     var UC = (S.E && S.E.unit_capacity) || [], box = $("cov"), h = "";
     if (!S.E || !S.E.installed_mw) { $("covHint").textContent = "Az ENTSO-E országos beépített teljesítménye most nem érhető el, ezért a lefedettség nem számolható."; box.innerHTML = ""; $("covNote").textContent = ""; return; }
-    if (!UC.length) { $("covHint").textContent = "Az egységek egyedi beépített teljesítménye (ENTSO-E 14.1.B) még nem érkezett meg, ezért csak az országos érték látszik."; }
+    if (!UC.length) { $("covHint").textContent = "Az egységek beépített teljesítménye (ENTSO-E 14.1.B) még nem érkezett meg, ezért csak az országos érték látszik."; }
     var cov = GFPlants.coverageUnits(S.plants, S.E.installed_mw, S.fuels, UC);
-    var nat = cov.reduce(function (a, c) { return a + (c.national || 0); }, 0), un = cov.reduce(function (a, c) { return a + c.unitMW; }, 0), mp = cov.reduce(function (a, c) { return a + c.mappedMW; }, 0);
-    if (UC.length) $("covHint").textContent = "Az ENTSO-E szerint Magyarország beépített termelői kapacitása " + nf(nat, 0) + " MW. Ebből " + nf(un, 0) + " MW-ot (" + UC.length + " egység) egyedileg közöl (100 MW feletti egységek), és ebből " + nf(mp, 0) + " MW-hoz van koordináta a nyílt nyilvántartásban, így azt a térkép el tudja helyezni.";
+    var T = function (k) { return cov.reduce(function (a, c) { return a + (c[k] || 0); }, 0); };
+    if (UC.length) $("covHint").textContent = "Az ENTSO-E szerint Magyarország beépített termelői kapacitása " + nf(T("national"), 0) + " MW (kapacitás, nem aktuális termelés). Az ENTSO-E " + UC.length + " egységet közöl egyedileg (100 MW feletti egységek). Ebből " + nf(T("identMW"), 0) + " MW névvel azonosítható erőmű, " + nf(T("mappedMW"), 0) + " MW-hoz van koordináta a nyílt nyilvántartásban (ezt tudja a térkép elhelyezni), " + nf(T("aggMW"), 0) + " MW pedig gyűjtő vagy kódnevű tétel, amelyet nem tudunk egyedi erőműként azonosítani.";
     var over = [], smallOnly = [];
     cov.forEach(function (c) {
       if (c.national == null) return;
-      var sh = c.share == null ? 0 : Math.min(1, c.share), ms = c.mapShare == null ? 0 : Math.min(sh, c.mapShare), txt;
+      var sh = c.share == null ? 0 : c.share, ms = c.mapShare == null ? 0 : Math.min(sh, c.mapShare), txt, agg = c.aggN ? "<br><small>+ " + nf(c.aggMW, 0) + " MW gyűjtő/kódnevű tétel (" + c.aggN + "), nem számítjuk bele</small>" : "";
       if (!UC.length) txt = nf(c.national, 0) + " MW országos";
       else if (!c.unitN) { txt = nf(c.national, 0) + " MW országos<br><small>egyedi egység nincs közölve</small>"; smallOnly.push(c.label.toLowerCase()); }
-      else { txt = nf(c.unitMW, 0) + " / " + nf(c.national, 0) + " MW (" + nf(c.share * 100, 0) + " %)<br><small>" + c.unitN + " egység, ebből térképen: " + c.mappedN + " (" + nf(c.mappedMW, 0) + " MW)</small>"; if (c.over) over.push(c.label.toLowerCase()); }
+      else if (!c.identN) { txt = nf(c.national, 0) + " MW országos<br><small>nincs névvel azonosítható egyedi erőmű</small>" + agg; smallOnly.push(c.label.toLowerCase()); }
+      else if (c.over) { sh = 1; ms = c.identMW ? Math.min(1, c.mappedMW / c.identMW) : 0; txt = nf(c.identMW, 0) + " MW azonosított erőműben<br><small>az országos táblázat: " + nf(c.national, 0) + " MW (eltér); " + c.identN + " erőmű, térképen: " + c.mappedN + " (" + nf(c.mappedMW, 0) + " MW)</small>" + agg; over.push(c.label.toLowerCase() + " (" + nf(c.identMW, 0) + " vs. " + nf(c.national, 0) + " MW)"); }
+      else txt = nf(c.identMW, 0) + " / " + nf(c.national, 0) + " MW (" + nf(c.share * 100, 0) + " %)<br><small>" + c.identN + " erőmű, ebből térképen: " + c.mappedN + " (" + nf(c.mappedMW, 0) + " MW)</small>" + agg;
       h += '<div class="l"><span style="--fc:var(--f-' + c.fuel + ')">' + icon(c.fuel, 18) + "</span><span>" + esc(c.label) + "</span></div>" +
-        '<div class="bar" style="--fc:var(--f-' + c.fuel + ')" role="img" aria-label="' + esc(c.label) + ": " + (c.unitN ? nf(c.share * 100, 0) + " % egyedileg közölt, " + nf(c.mapShare * 100, 0) + " % térképen" : "egyedi egység nincs közölve") + '"><i class="u" style="width:' + (sh * 100) + '%"></i><i style="width:' + (ms * 100) + '%"></i></div>' +
+        '<div class="bar" style="--fc:var(--f-' + c.fuel + ')" role="img" aria-label="' + esc(c.label) + ": " + (c.identN ? (c.over ? "az azonosított erőművek összege meghaladja az országos táblázatot" : nf(c.share * 100, 0) + " % azonosított erőmű") + ", ebből " + c.mappedN + " térképen" : "nincs azonosítható egyedi erőmű") + '"><i class="u" style="width:' + (sh * 100) + '%"></i><i style="width:' + (ms * 100) + '%"></i></div>' +
         '<div class="v">' + txt + "</div>";
     });
     box.innerHTML = h;
-    $("covNote").textContent = "A halvány sáv az ENTSO-E által egyedileg közölt egységek részaránya az országos kapacitásból, a telt sáv ebből az, ami a térképen koordinátával szerepel. " +
-      (smallOnly.length ? "A következőknél az ENTSO-E nem közöl egyedi egységet (kis vagy elosztott termelők, a háztartási méretűek is): " + smallOnly.join(", ") + ". Ez adatszerkezeti határ, nem hiba. " : "") +
-      (over.length ? "A következőknél az egységek összege meghaladja az országos értéket (" + over.join(", ") + "): a két ENTSO-E táblázat időpontja vagy besorolása eltér, ezért a százalék tájékoztató. " : "") +
+    $("covNote").textContent = "Az ábra a beépített teljesítőképességet (kapacitást, MW) mutatja, nem az aktuális termelést: egy téli estén a naperőművek kapacitása ugyanannyi, mint nyáron, termelésük viszont nulla. A halvány sáv a névvel azonosítható erőművek részaránya az országos kapacitásból, a telt sáv ebből az, ami a térképen koordinátával szerepel. " +
+      "A „szabályozási központ” és a kódnevű tételek (például MAVIRGYuz, SINERGYR) az ENTSO-E egységlistáján szerepelnek, de nem azonosíthatók egyedi erőműként: egy ilyen tétel több kisebb termelőt vagy egy gyűjtő szabályozási csoportot is jelenthet (például 3452 MW naperőmű nem lehet egyetlen erőmű), ezért a lefedettségbe nem számítanak. " +
+      (smallOnly.length ? "A következőknél nincs névvel azonosítható egyedi erőmű: " + smallOnly.join(", ") + ". Ez adatszerkezeti határ, nem hiba. " : "") +
+      (over.length ? "Az ENTSO-E két táblázata (országos és egységenkénti beépített teljesítmény) eltér ezeknél: " + over.join(", ") + ". Az egységek összege az igazi kapacitás alsó korlátja, ezért százalékot nem számolunk; az eltérés oka időpont- vagy besorolási különbség lehet. " : "") +
       "A térkép koordinátái nyílt adatbázisból valók, kitalált erőművet nem teszünk fel.";
   }
   function unmatched() {
