@@ -12,6 +12,7 @@
 <script src="assets/gfquality.js"></script>
 <script src="assets/gfchart.js" defer></script>
 <script src="assets/gfplants.js" defer></script>
+<script src="assets/gfcap.js" defer></script>
 <style>
 .plgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
 @media (max-width:920px){.plgrid{grid-template-columns:minmax(0,1fr)}}
@@ -58,6 +59,39 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
 .note{margin:10px 0 0;color:var(--ink2);font-size:13.5px;max-width:90ch}
 .olist{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}
 .olist li{border-left:3px solid var(--borange);padding:2px 0 2px 10px}
+
+.tc-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px 28px;align-items:start}
+@media (max-width:960px){.tc-grid{grid-template-columns:minmax(0,1fr)}}
+.tc-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--ink2)}
+.tc-head{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:12px;font-size:12px;font-weight:650;color:var(--ink2);padding:6px 0;border-bottom:2px solid var(--grid)}
+@media (max-width:760px){.tc-head{display:none}}
+.tc-row{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:4px 12px;align-items:center;padding:9px 0 7px;border-bottom:1px solid var(--grid)}
+@media (max-width:760px){.tc-row{grid-template-columns:minmax(0,1fr)}.tc-s{grid-column:1!important}}
+.tc-mw{min-width:0}
+.tc-mw .trk{position:relative;height:16px;border-radius:5px;background:color-mix(in srgb,var(--muted) 38%,transparent);min-width:3px}
+.tc-mw .trk .g{position:absolute;left:0;top:0;height:100%;border-radius:5px;background:var(--fc);min-width:2px}
+.tc-mw .trk.over{outline:2px solid var(--borange)}
+.tc-mw small{display:block;margin-top:3px;color:var(--ink2);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tc-ut{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:10px;align-items:center}
+.tc-l{display:flex;align-items:center;gap:8px;font-size:14px}
+.tc-bar{position:relative;height:16px;border-radius:7px;background:var(--neutral);overflow:hidden}
+.tc-bar .f{position:absolute;left:0;top:0;height:100%;background:var(--fc);min-width:2px}
+.tc-bar .u{position:absolute;top:0;height:100%;background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 5px);opacity:.75}
+.tc-bar .a{position:absolute;top:-2px;height:18px;width:2px;background:var(--ink)}
+.tc-bar.over{outline:2px solid var(--borange);outline-offset:-1px}
+.tc-v{text-align:right;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700}
+.tc-s{grid-column:2/4;color:var(--muted);font-size:12.5px;margin:-1px 0 0}
+.tc-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:12.5px;color:var(--ink2)}
+.tc-leg span{display:inline-flex;align-items:center;gap:6px}
+.tc-leg i{display:inline-block;width:14px;height:10px;border-radius:3px}
+.tm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+@media (max-width:860px){.tm-grid{grid-template-columns:minmax(0,1fr)}}
+.tm-cell h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:12px 0 2px;font-size:15px}
+.tm-cell h3 small{font-weight:500;color:var(--ink2);font-size:13px}
+.tm-ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+details.eqd{border-top:1px solid var(--grid);margin-top:18px;padding-top:6px}
+details.eqd>summary{cursor:pointer;font-weight:650;padding:10px 0;color:var(--ink)}
+details.eqd .card{border-top:0;padding-top:8px}
 </style>
 </head>
 <body data-section="adatok" data-page="eromuvek.html">
@@ -73,6 +107,29 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
 
   <noscript><p class="card plain">Az erőművi térkép böngészőben, JavaScripttel jelenik meg. A <a href="modszertan.html">Módszertan</a> leírja, honnan származnak az adatok.</p></noscript>
 
+  <section class="card" id="cTech" aria-labelledby="h-tech">
+    <h2 id="h-tech">Kapacitás és tényleges termelés technológiánként</h2>
+    <p class="hint">Beépített teljesítmény és az utolsó közölt óra termelése (ENTSO-E). A kihasználtság a beépített kapacitáshoz viszonyított teljesítményarány, nem műszaki rendelkezésre állás.</p>
+    <div class="tc-meta" id="tcMeta"></div>
+    <div class="tc-head" aria-hidden="true"><span>Technológia</span><span>Beépített teljesítmény (szürke) és tényleges termelés (színes), MW</span><span>Kihasználtság</span></div>
+    <div id="tcRows"></div>
+    <div class="tc-leg" id="tcLeg"></div>
+    <p class="note" id="tcNote"></p>
+  </section>
+
+  <section class="card" id="cTime" aria-labelledby="h-time">
+    <h2 id="h-time">Termelés időben technológiánként</h2>
+    <p class="hint">Óránkénti termelés a beépített teljesítmény (szaggatott vonal) mellett. Az üres szakasz hiányzó adat, nem nulla.</p>
+    <div class="tm-ctl chips" id="tmCtl" role="group" aria-label="Időablak"></div>
+    <div class="tm-grid" id="tmGrid"></div>
+  </section>
+
+  <section class="card" id="cBlk" aria-labelledby="h-blk">
+    <h2 id="h-blk">Erőművi egységek és blokkok</h2>
+    <p class="hint">Blokkszintű termelés (ENTSO-E, 100 MW feletti egységek), bejelentett kiesések (ENTSO-E) és a HUPX REMIT-közlései. Ahol egy egység termelése nem ismert, csak a rendelkezésre álló kapacitás látszik.</p>
+    <div class="mod" id="blkMod" data-notitle data-only="#cUnits,#cOut,#cHupx" data-src="muszaki.html"><p class="hint">Az egységadatok betöltése…</p></div>
+  </section>
+
   <section class="card" aria-labelledby="h-map">
     <h2 id="h-map">Erőművi térkép</h2>
     <div class="fchips" id="fchips" role="group" aria-label="Szűrés energiaforrásra"></div>
@@ -80,43 +137,48 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
       <div>
         <div id="map" role="region" aria-label="Interaktív erőművi térkép"></div>
         <div class="legend2" id="legend" aria-label="A jelek jelentése"></div>
-        <p class="note">Egy jel egy erőmű: a méret a beépített teljesítménnyel nő, az alak és a szín az energiaforrást mutatja. Kattints (vagy érintsd meg) egy jelet a részletekért. Nagyítás: + és − gomb, két ujjas csípés, Ctrl + görgő; mozgatás: húzás.</p>
+        <p class="note">Egy jel egy erőmű: a méret a beépített teljesítménnyel nő, az alak és a szín az energiaforrást mutatja. Kattints egy jelet a részletekért; nagyítás: + és − gomb, két ujjas csípés, Ctrl + görgő.</p>
       </div>
       <aside class="plpanel" id="panel" aria-live="polite" aria-label="Az erőmű adatai"></aside>
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-cov">
-    <h2 id="h-cov">Beépített kapacitás: mit lát az ENTSO-E, és ebből mennyi van a térképen?</h2>
-    <p class="hint" id="covHint"></p>
-    <div class="cov" id="cov"></div>
-    <p class="note" id="covNote"></p>
-  </section>
+  <details class="eqd">
+    <summary>Az erőművek táblázata (a térkép szöveges változata)</summary>
+    <section class="card" aria-labelledby="h-all">
+      <h2 id="h-all">Az erőművek táblázata</h2>
+      <div class="tbl" id="allTable"></div>
+    </section>
+  </details>
 
-  <section class="card" aria-labelledby="h-inst" id="cInst" hidden>
-    <h2 id="h-inst">Beépített teljesítmény két független forrásból</h2>
-    <p class="hint" id="instHint"></p>
-    <div class="tbl" id="instTbl"></div>
-    <div class="chart" id="instChart" role="img" aria-label="Beépített teljesítmény alakulása típusonként, MW"></div>
-    <p class="note" id="instNote"></p>
-  </section>
+  <details class="eqd">
+    <summary>Adatlefedettség és forrásellenőrzés</summary>
+    <section class="card" aria-labelledby="h-cov">
+      <h2 id="h-cov">Beépített kapacitás: mit lát az ENTSO-E, és ebből mennyi van a térképen?</h2>
+      <p class="hint" id="covHint"></p>
+      <div class="cov" id="cov"></div>
+      <p class="note" id="covNote"></p>
+    </section>
 
-  <section class="card" aria-labelledby="h-un">
-    <h2 id="h-un">Egységek, amelyeket nem tudtunk erőműhöz rendelni</h2>
-    <p class="hint" id="unHint"></p>
-    <div class="tbl" id="unTable"></div>
-  </section>
+    <section class="card" aria-labelledby="h-inst" id="cInst" hidden>
+      <h2 id="h-inst">Beépített teljesítmény két független forrásból</h2>
+      <p class="hint" id="instHint"></p>
+      <div class="tbl" id="instTbl"></div>
+      <div class="chart" id="instChart" role="img" aria-label="Beépített teljesítmény alakulása típusonként, MW"></div>
+      <p class="note" id="instNote"></p>
+    </section>
 
-  <section class="card" aria-labelledby="h-all">
-    <h2 id="h-all">Az erőművek táblázata</h2>
-    <p class="hint">Ugyanazok az erőművek, mint a térképen, szöveges, billentyűzettel bejárható formában.</p>
-    <div class="tbl" id="allTable"></div>
-  </section>
+    <section class="card" aria-labelledby="h-un">
+      <h2 id="h-un">Egységek, amelyeket nem tudtunk erőműhöz rendelni</h2>
+      <p class="hint" id="unHint"></p>
+      <div class="tbl" id="unTable"></div>
+    </section>
 
-  <section class="card" aria-labelledby="h-src">
-    <h2 id="h-src">Források és korlátok</h2>
-    <div id="srcText"></div>
-  </section>
+    <section class="card" aria-labelledby="h-src">
+      <h2 id="h-src">Források és korlátok</h2>
+      <div id="srcText"></div>
+    </section>
+  </details>
 </main>
 
 <script>
@@ -222,6 +284,76 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
     var series = [{ id: "sum", label: us.length > 1 ? "Összesen" : us[0].name, values: tot, color: "var(--f-" + p.fuel + ")" }];
     if (us.length > 1) us.forEach(function (u, k) { series.push({ id: "u" + k, label: u.name, values: idx.map(function (i) { return u.mw[i]; }), color: "var(--ink2)", dash: ["2 3", "6 3", "1 4", "8 3 2 3"][k % 4] }); });
     GFChart.line($("pchart"), { labels: labels, series: series, unit: "MW", dec: 0, height: 190, zero: true, title: p.name + " – termelés, MW (ENTSO-E egységadat, budapesti idő)" });
+  }
+
+  // ------------------------------------------------------------------ technológiánkénti kapacitás és termelés
+  var TMETA = { nuclear: "Atomenergia", gas: "Földgáz", coal: "Szén és lignit", solar: "Napenergia", wind: "Szélenergia", bio: "Biomassza", hydro: "Vízenergia", other: "Egyéb termelők" };
+  function tech() {
+    var T = S.E && window.GFCap ? GFCap.table(S.E, { nowMs: S.now }) : null;
+    if (!T) {
+      $("tcMeta").innerHTML = NO; $("tcRows").innerHTML = '<p class="hint">Az ENTSO-E termelési és beépített teljesítmény adata most nem érhető el, ezért a kihasználtság nem számolható. Nullát vagy becsült értéket nem teszünk a helyére.</p>';
+      $("tcLeg").innerHTML = ""; $("tcNote").textContent = ""; $("cTime").hidden = true; return;
+    }
+    S.T = T;
+    var hhmm = GF.stamp(T.ts);
+    $("tcMeta").innerHTML = GFQ.chipHTML("measured", "ENTSO-E", (/(\d{1,2}:\d{2})/.exec(hhmm) || [0, hhmm])[1]) + " beépített teljesítmény, tényleges termelés · " + GFQ.chipHTML("calculated", "GridFlow", "") + " kihasználtság, rendelkezésre álló teljesítmény · utolsó közölt óra: " + esc(hhmm);
+    var maxI = Math.max.apply(null, T.rows.map(function (r) { return r.installed || 0; })) || 1, h = "";
+    T.rows.forEach(function (r) {
+      var fc = "var(--s-" + r.group + ")", trkW = r.installed ? Math.max(0.6, 100 * r.installed / maxI) : 0;
+      var genFrac = r.gen != null && r.installed ? Math.min(100, 100 * r.gen / r.installed) : 0;
+      var nums = r.installed == null ? "beépített teljesítmény: nincs adat" : (r.gen == null ? "nincs közölt termelés" : nf(r.gen, 0)) + " / " + nf(r.installed, 0) + " MW";
+      var aria = r.label + ": " + (r.gen == null ? "nincs közölt termelés" : nf(r.gen, 0) + " MW termelés") + (r.installed != null ? ", " + nf(r.installed, 0) + " MW beépített teljesítmény" : "") + (r.util != null ? ", kihasználtság " + nf(r.util, 0) + " %" : "");
+      var un = r.installed && r.unavailable ? '<u class="u" style="left:' + (100 * (r.installed - r.unavailable) / r.installed).toFixed(1) + "%;width:" + (100 * r.unavailable / r.installed).toFixed(1) + '%"></u>' : "";
+      var avg = r.util24 != null ? '<b class="a" style="left:calc(' + Math.min(100, r.util24).toFixed(1) + '% - 1px)"></b>' : "";
+      var sub = [];
+      if (r.avg24 != null) sub.push("24 órás átlag: " + (r.util24 != null ? nf(r.util24, 0) + " % (" + nf(r.avg24, 0) + " MW)" : nf(r.avg24, 0) + " MW"));
+      if (r.available != null) sub.push("rendelkezésre álló: " + nf(r.available, 0) + " MW" + (r.unavailable ? " (bejelentett kiesés: " + nf(r.unavailable, 0) + " MW)" : ", nincs bejelentett kiesés"));
+      else sub.push("rendelkezésre állás: nincs hiteles egységszintű adat");
+      if (r.over) sub.push('<span style="color:var(--borange)">⚠ meghaladja a beépített teljesítményt: a két ENTSO-E adat lefedettsége eltér</span>');
+      var pct = r.util == null ? '<span class="nodata">nincs adat</span>' : (r.over ? "&gt;100" : nf(r.util, r.util < 10 ? 1 : 0)) + " %";
+      h += '<div class="tc-row"><div class="tc-l"><span style="--fc:' + fc + '">' + (r.group === "bio" ? '<svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true" focusable="false"><circle r="6.5" style="fill:color-mix(in srgb,var(--s-bio) 30%,transparent);stroke:var(--s-bio);stroke-width:1.6"/></svg>' : icon(r.group, 18)) + "</span><span>" + esc(r.label) + "</span></div>" +
+        '<div class="tc-mw" style="--fc:' + fc + '"><div class="trk' + (r.over ? " over" : "") + '" style="width:' + trkW.toFixed(1) + '%" role="img" aria-label="' + esc(aria) + '"><i class="g" style="width:' + genFrac.toFixed(1) + '%"></i></div><small>' + esc(nums) + "</small></div>" +
+        '<div class="tc-ut" style="--fc:' + fc + '"><div class="tc-bar' + (r.over ? " over" : "") + '" role="img" aria-label="' + esc(aria) + '"><i class="f" style="width:' + (r.util == null ? 0 : Math.min(100, r.util).toFixed(1)) + '%"></i>' + un + avg + '</div><span class="tc-v">' + pct + "</span></div>" +
+        '<div class="tc-s">' + sub.join(" · ") + "</div></div>";
+    });
+    $("tcRows").innerHTML = h;
+    $("tcLeg").innerHTML = '<span><i style="background:color-mix(in srgb,var(--muted) 38%,transparent)"></i>beépített teljesítmény</span><span><i style="background:var(--ink2)"></i>tényleges termelés</span>' +
+      '<span><i style="background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 5px)"></i>bejelentett kiesés</span><span><i style="width:3px;border-radius:0;background:var(--ink)"></i>24 órás átlag</span>';
+    $("tcNote").textContent = "Kihasználtság (%) = tényleges termelés (MW) / beépített teljesítmény (MW) × 100: az aktuális kapacitáshoz viszonyított teljesítményarány, nem az erőmű műszaki rendelkezésre állása. " +
+      "Rendelkezésre álló teljesítmény = beépített teljesítmény mínusz az egyedileg azonosítható egységek bejelentett kiesése; ahol nincs ilyen egységadat, nem becsüljük. " +
+      "A napenergia termelése az ENTSO-E adatában nem teljes körű (a háztartási méretű rendszerek nagy része hiányzik), ezért a kihasználtsága alsó érték.";
+  }
+
+  // ------------------------------------------------------------------ termelés időben, technológiánként
+  var dayFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric" });
+  var hFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", hourCycle: "h23" });
+  function timeCharts() {
+    if (!S.T || !window.GFChart) { $("cTime").hidden = true; return; }
+    var WINS = [["48 óra", 48], ["7 nap", 168]], sel = S.tw || 168;
+    var ctl = $("tmCtl"); ctl.innerHTML = "";
+    WINS.forEach(function (w) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = w[0]; b.setAttribute("aria-pressed", String(w[1] === sel));
+      b.addEventListener("click", function () { S.tw = w[1]; timeCharts(); });
+      ctl.appendChild(b);
+    });
+    var grid = $("tmGrid"); grid.innerHTML = "";
+    S.T.rows.forEach(function (r) {
+      var sr = GFCap.series(S.E, r.group, S.T.idx, sel);
+      var cell = document.createElement("div"); cell.className = "tm-cell";
+      cell.innerHTML = "<h3>" + esc(r.label) + "<small>" + (r.gen == null ? "nincs adat" : nf(r.gen, 0) + " MW" + (r.util != null ? " · " + (r.over ? ">100" : nf(r.util, r.util < 10 ? 1 : 0)) + " %" : "")) + "</small></h3>";
+      var host = document.createElement("div"); host.className = "chart"; cell.appendChild(host); grid.appendChild(cell);
+      var ticks = [], lastDay = null;
+      sr.ts.forEach(function (t, i) { var d = dayFmt.format(new Date(t)), hh = hFmt.format(new Date(t)); if (d !== lastDay && (hh === "00" || i === 0)) { ticks.push({ i: i, label: d }); lastDay = d; } });
+      var series = [{ id: r.group, label: r.label + ", termelés", values: sr.values }];
+      if (r.installed) series.push({ id: "inst", label: "Beépített teljesítmény", values: sr.values.map(function () { return r.installed; }), color: "var(--ink2)", dash: "6 4" });
+      if (r.available != null && r.unavailable) series.push({ id: "avail", label: "Rendelkezésre álló (a mostani kiesésekkel)", values: sr.values.map(function () { return r.available; }), color: "var(--muted)", dash: "2 4" });
+      GFChart.line(host, { labels: sr.ts.map(function (t) { return tShort(t); }), series: series, unit: "MW", dec: 0, height: 190, zero: true, ticks: ticks.length ? ticks : undefined, noLegend: true, title: r.label + " – termelés és beépített teljesítmény, MW" });
+    });
+  }
+
+  function blocks() {
+    if (window.GFSpa && GFSpa.lazy) GFSpa.lazy($("cBlk"));
+    else $("blkMod").innerHTML = '<p class="hint">Az egységszintű nézet az egyoldalas felületen érhető el: <a href="index.html#eromuvek">Erőművek</a>.</p>';
   }
 
   // ------------------------------------------------------------------ további kártyák
@@ -333,6 +465,8 @@ table.pt .nodata{font-size:12.5px;color:var(--muted)}
       if (!E) miss.push("egységszintű termelési és kiesési adatok (engineer.json)");
       var st0 = GF.banners($("banners"), { demo: demo || !!(E && E.demo), generatedUtc: E && E.generated_utc, staleHours: 3, missing: miss, what: "az egységszintű adatok", demoText: "A kitalált minta csak az oldal működését mutatja; az egységek és értékek nem valósak." });
       $("meta").innerHTML = GF.stateTag(st0) + (E && E.generated_utc ? "<span>Egységadat generálva: " + esc(GF.stamp(E.generated_utc)) + "</span>" : "");
+      S.E = E; S.I = r[3]; S.now = demo && E && E.generated_utc ? +new Date(E.generated_utc) : Date.now();
+      tech(); timeCharts(); blocks();
       if (!PL || !G) { $("map").innerHTML = '<p class="hint" style="padding:16px">Az erőművi nyilvántartás vagy a térképgeometria nem tölthető be, ezért a térkép nem jelenik meg.</p>'; return; }
       S.plants = PL.plants; S.fuels = PL.fuels; S.srcMeta = PL.sources; S.E = E; S.I = r[3]; S.visible = {};
       S.now = demo && E && E.generated_utc ? +new Date(E.generated_utc) : Date.now();

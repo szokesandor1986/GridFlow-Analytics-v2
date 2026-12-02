@@ -90,6 +90,7 @@
         var n = document.createElement("h3"); n.className = "mod-title"; n.id = h.id || ""; n.innerHTML = h.innerHTML; h.parentNode.replaceChild(n, h);
       });
       S.relink(box);
+      S.partition(box);
       var doc = scopedDocument(box);
       pg.scripts.forEach(function (code, i) {
         try { (new Function("document", code))(doc); }
@@ -108,6 +109,19 @@
       m.textContent = "Ez a rész most nem érhető el."; box.appendChild(m); box.removeAttribute("aria-busy");
     });
     return box.__mounted;
+  };
+
+  // Ugyanaz a modulfájl több helyen is megjelenhet, eltérő részekkel: data-only="#a,#b" csak a megnevezett kártyákat mutatja,
+  // data-hide="#x" a megnevezetteket rejti. A rejtett elemek a DOM-ban maradnak (a modul szkriptje azonosító szerint hivatkozik rájuk), csak nem látszanak.
+  S.partition = function (box) {
+    var only = box.getAttribute("data-only"), hide = box.getAttribute("data-hide");
+    if (only) {
+      var sel = only.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      Array.prototype.forEach.call(box.children, function (c) {
+        if (!sel.some(function (q) { return c.matches(q) || c.querySelector(q); })) c.setAttribute("hidden", "");
+      });
+    }
+    if (hide) hide.split(",").forEach(function (q) { q = q.trim(); if (q) Array.prototype.forEach.call(box.querySelectorAll(q), function (n) { n.setAttribute("hidden", ""); }); });
   };
 
   // Modulok közti hivatkozások átírása szakaszra görgetésre

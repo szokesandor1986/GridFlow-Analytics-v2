@@ -182,12 +182,12 @@ def main():
         check(not [w for w in BAD_WORDS if w in text], "%s: nincs hibás szóhasználat („áram” az energia helyett)" % name)
         check("javascript:" not in raw, "%s: nincs javascript: hivatkozás" % name)
 
-    print("[Rendszerkép szekciók]")
+    print("[Rendszerkép: egyetlen műszaki ábra]")
     P = parse(os.path.join(ROOT, "rendszerkep.html"))
-    letters = [c for c in "ABCDEFG"]
-    check(all("sz" + c in P.ids and "k" + c in P.ids for c in letters), "az A–G szekciók és mutatósoraik megvannak")
-    jumps = [l for l in P.links if l.startswith("#sz")]
-    check(sorted(jumps) == sorted("#sz" + c for c in letters), "hét ugrólink, mind az A–G szekcióra mutat %s" % jumps)
+    check(all(i in P.ids for i in ("rkCard", "rk", "rkFoot", "rkText")), "a rendszerkép ábrájának, forrássorának és szöveges változatának tartója megvan")
+    rk = open(os.path.join(ROOT, "rendszerkep.html"), encoding="utf-8").read()
+    check("assets/gfsystem.js" in rk and "GFSystem.mount" in rk, "a rendszerkép a közös GFSystem modellből rajzol")
+    check("<details" in rk and "Az ábra értékei szövegesen" in rk, "az ábra értékei szövegesen is elérhetők (nyitható táblázat)")
 
     print("[Adatok belépőoldal]")
     A = parse(os.path.join(ROOT, "adatok.html"))

@@ -21,6 +21,8 @@
 <script src="assets/gfan.js"></script>
 <script src="assets/gfhome.js"></script>
 <script src="assets/gfplants.js"></script>
+<script src="assets/gfcap.js"></script>
+<script src="assets/gfsystem.js"></script>
 <script src="assets/gfwx.js"></script>
 <script src="assets/gfwxchart.js"></script>
 <script src="assets/gfstress.js"></script>
@@ -58,10 +60,13 @@
 <main id="main" tabindex="-1" class="spa">
   <div id="demoBanner"></div>
 
-  <section id="rendszerallapot" class="spa-sec" aria-label="Rendszerállapot">
+  <section id="rendszerallapot" class="spa-sec" aria-labelledby="h-rendszerallapot">
+    <header class="sec-head"><p class="num">01</p><h2 id="h-rendszerallapot">Rendszerállapot</h2><p class="sec-sub">A magyar villamosenergia-rendszer az utolsó közölt órában: összetevők és kapcsolataik, alatta a részletes mutatók.</p></header>
+    <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
+
+    <header class="sub-head" id="reszletes"><h3>Részletes rendszerállapot</h3><p>Termelés, fogyasztás, import, ár és frekvencia, és hogyan változnak.</p></header>
     <div class="mod" data-src="fooldal.html"><p class="hint">A rendszerállapot betöltése…</p></div>
-    <details class="mod-fold"><summary>Rendszerkép: a rendszer összetevői</summary><div class="mod" data-src="rendszerkep.html"></div></details>
-    <details class="mod-fold"><summary>Részletes rendszerállapot (termelés, fogyasztás, ár, frekvencia)</summary><div class="mod" data-src="muszaki.html"></div></details>
+    <div class="mod" data-notitle data-hide="#snap,#cUnits,#cOut,#cHupx" data-src="muszaki.html"></div>
   </section>
 
   <section id="terkepek" class="spa-sec" aria-labelledby="h-terkepek">
@@ -82,8 +87,8 @@
   </section>
 
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
-    <header class="sec-head"><p class="num">05</p><h2 id="h-eromuvek">Erőművek</h2><p class="sec-sub">Termelőegységek térképen, technológiánként, ahol van ellenőrzött egységszintű adat.</p></header>
-    <div class="mod" data-src="eromuvek.html"><p class="hint">Az erőművi adatok betöltése…</p></div>
+    <header class="sec-head"><p class="num">05</p><h2 id="h-eromuvek">Erőművek</h2><p class="sec-sub">Beépített teljesítmény és tényleges termelés technológiánként, majd blokkszinten és térképen, ahol van ellenőrzött egységszintű adat.</p></header>
+    <div class="mod" data-notitle data-src="eromuvek.html"><p class="hint">Az erőművi adatok betöltése…</p></div>
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">

@@ -132,7 +132,7 @@ def test_all_pages(browser, base):
                 tag = "%s / %s / %s" % (name, label, scheme)
                 check(not errs, "%s: nincs JS- vagy konzolhiba %s" % (tag, errs[:2]))
                 check(ov <= 0, "%s: nincs vízszintes túlcsordulás (%s px)" % (tag, ov))
-                check(n_card >= 2 and n_svg >= 1, "%s: tartalom megjelent (kártya %d, ábra %d)" % (tag, n_card, n_svg))
+                check(n_card >= (1 if name in ("fooldal", "rendszerkep") else 2) and n_svg >= 1, "%s: tartalom megjelent (kártya %d, ábra %d)" % (tag, n_card, n_svg))
                 if scheme == "light" and label == "asztali":
                     menu = pg.evaluate("[...document.querySelectorAll('header.site nav.mainnav a')].map(a=>a.getAttribute('href'))")
                     cur = pg.evaluate("[...document.querySelectorAll('header.site nav.mainnav a[aria-current]')].map(a=>a.getAttribute('href'))")
@@ -620,17 +620,10 @@ def test_index_page(browser, base):
     check(pg.evaluate("document.querySelectorAll('#stage svg [data-layer].dim').length") > 0, "Kezdőlap: a lépés elhalványítja a többi réteget")
     pg.click("#sgSteps button >> nth=0")
     check(pg.evaluate("document.querySelectorAll('#stage .tview table').length") == 1, "Kezdőlap: táblázatos nézet van")
-    check(pg.evaluate("document.querySelectorAll('#trends .card svg').length") >= 3, "Kezdőlap: három trendábra kirajzolódik")
-    # --- történet-szakaszok: hat sáv, a mozgás mért értéket követ, hiányzó adat nem nulla
-    check(pg.evaluate("document.querySelectorAll('main section.band').length") >= 3, "Kezdőlap: legalább három történet-sáv (nap alakja, határok, inverteres arány, ár)")
-    check(pg.evaluate("document.querySelectorAll('#flows svg .fl-b').length") >= 5, "Kezdőlap: a határok nyilai kirajzolódnak")
-    check(pg.evaluate("document.querySelectorAll('#flows svg .fl-line').length") >= 1, "Kezdőlap: van legalább egy nyíl irányjelzéssel")
-    check(pg.evaluate("document.querySelectorAll('#flows svg .fl-line.flow').length") == pg.evaluate("document.querySelectorAll('#flows svg .fl-line').length"), "Kezdőlap: minden nyíl mozog (csökkentett mozgás nélkül)")
-    d = pg.evaluate("Array.from(document.querySelectorAll('#flows svg .fl-line.flow')).map(l => [parseFloat(l.getAttribute('stroke-width')), parseFloat(l.style.animationDuration)])")
-    check(all(a > 0 and b > 0 for a, b in d), "Kezdőlap: a nyilak vastagsága és sebessége pozitív")
-    check(pg.evaluate("document.querySelectorAll('#flows svg').length") == 1 and pg.evaluate("!!document.querySelector('#flowBig .v, #flowBig .nodata')"), "Kezdőlap: a határok kulcsszáma vagy a „nincs adat” megvan")
+    # --- a Kezdőlap a Részletes rendszerállapot első része: mutatók, a nap alakja, ár. A határtérkép, az inverteres arány és a trendek más szakaszban vannak.
+    check(pg.evaluate("document.querySelectorAll('main section.band').length") >= 2, "Kezdőlap: a nap alakja és az ár sávja megvan")
+    check(pg.evaluate("document.querySelectorAll('#flows, #trends, #invBig').length") == 0, "Kezdőlap: az áramlástérkép, az inverteres arány és a trendek nem ismétlődnek (Térképek, Forgó tömeg, Historikus adatok)")
     check(pg.evaluate("document.querySelectorAll('#priceC svg').length") == 1, "Kezdőlap: az ár ábrája kirajzolódik")
-    check(pg.evaluate("!!document.querySelector('#invBig .v, #invBig .nodata')"), "Kezdőlap: az inverteres arány kulcsszáma vagy a „nincs adat” megvan")
     txt = pg.evaluate("document.body.innerText")
     check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Kezdőlap: nincs NaN/undefined a szövegben")
     check(not errs, "Kezdőlap: nincs JS-hiba %s" % errs[:2])
@@ -758,100 +751,98 @@ def test_publication_pages(browser, base):
             pg.close()
 
 
+def rk_pick(E):
+    """A rendszerkép pillanatképének órája (assets/gfsystem.js pickIdx), a demo adatból, a megjelenítéstől függetlenül újraszámolva."""
+    iso = lambda s: _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    ts, la, G, fl = E["hourly_ts"], E["load"]["actual"], E["generation"], E["flows"]
+    act = [c for c in fl if any(v is not None for v in fl[c]["phys_net"])]
+    lim = iso(E["generated_utc"]) + _dt.timedelta(hours=1)
+    best = -1
+    for i in range(len(ts) - 1, -1, -1):
+        if iso(ts[i]) > lim or la[i] is None:
+            continue
+        c = sum(1 for g in G if G[g][i] is not None)
+        if c < 5:
+            continue
+        if best < 0:
+            best = i
+        if c == len(G) and all(fl[k]["phys_net"][i] is not None for k in act):
+            return i
+        if best - i > 6:
+            break
+    return best
+
+
 def test_rendszerkep(browser, base):
-    E, D, F = jl("demo-engineer.json"), jl("demo-data.json"), jl("demo-frequency.json")
+    E, F = jl("demo-engineer.json"), jl("demo-frequency.json")
     errs = []
     pg = open_page(browser, base, "rendszerkep", {"width": 1280, "height": 900}, "light", errs, wait=3500)
-    ids = pg.evaluate("[...document.querySelectorAll('section.hub')].map(s=>s.id)")
-    check(ids == ["sz" + c for c in "ABCDEFG"], "Rendszerkép: az A–G szakaszok sorrendben megvannak %s" % ids)
-    check(all(len(kpis(pg, "#k" + c)) >= 2 for c in "ABCDEFG"), "Rendszerkép: minden szakasznak legalább két mutatója van")
+    check(pg.evaluate("document.querySelectorAll('#rk svg.rk-svg').length") == 1, "Rendszerkép: az ábra egyetlen SVG-ben kirajzolódik")
+    check(pg.evaluate("document.querySelectorAll('#rk svg text').length") > 40, "Rendszerkép: az ábrán feliratok és értékek vannak")
+    check(pg.evaluate("document.querySelectorAll('#rk svg .rk-pipe').length") >= 5, "Rendszerkép: az energiaáramlás vonalai kirajzolódnak")
     txt = pg.evaluate("document.body.innerText")
     check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Rendszerkép: nincs NaN/undefined a szövegben")
+    check(pg.evaluate("document.querySelectorAll('#rkFoot .gq').length") >= 2, "Rendszerkép: az adat minősége (mért / számított) és a forrás látszik")
+    check("Utolsó közölt óra" in pg.evaluate("document.getElementById('meta').innerText"), "Rendszerkép: az utolsó közölt óra ki van írva")
 
-    # --- újraszámolás a demo adatból
+    # --- újraszámolás a demo adatból (szöveges változat = az ábra számai)
     n = len(E["hourly_ts"])
-    la, lf = E["load"]["actual"], E["load"]["forecast"]
-    li = max(i for i in range(n) if la[i] is not None)
-    A = kpis(pg, "#kA")
-    check(num(A[0]["n"]) == rnd(la[li]), "Rendszerkép A: a legutóbbi fogyasztás egyezik a demo adattal (%s)" % A[0]["n"].replace("\n", " "))
-    ei = max(i for i in range(n) if la[i] is not None and lf[i] is not None)
-    check(num(A[2]["n"]) == rnd(la[ei] - lf[ei]), "Rendszerkép A: az előrejelzéstől való eltérés egyezik (%s)" % A[2]["n"].replace("\n", " "))
-    groups = [g for g in ("nuclear", "gas", "coal", "solar", "wind", "bio", "hydro", "other") if g in E["generation"]]
-    gi = max(i for i in range(n) if all(E["generation"][g][i] is not None for g in groups))
-    tot = sum(E["generation"][g][gi] for g in groups)
-    check(num(A[1]["n"]) == rnd(tot), "Rendszerkép A: a jelentett termelés összege egyezik (%s)" % A[1]["n"].replace("\n", " "))
-    B = kpis(pg, "#kB")
-    check(num(B[0]["n"]) == rnd(100 * E["generation"]["solar"][gi] / tot, 1), "Rendszerkép B: a napenergia részaránya egyezik (%s)" % B[0]["n"].replace("\n", " "))
-    f = E["co2"]["factors"]
-    co2 = sum(E["generation"][g][gi] * f[g] for g in groups) / tot
-    check(num(B[2]["n"]) == rnd(co2), "Rendszerkép B: a CO₂-intenzitás egyezik (%s)" % B[2]["n"].replace("\n", " "))
-    C = kpis(pg, "#kC")
-    ni = D["hourly_ts"].index(D["last_complete_ts"])
-    check(num(C[0]["n"]) == rnd(D["net_import_mw"][ni]), "Rendszerkép C: a nettó import egyezik (%s)" % C[0]["n"].replace("\n", " "))
-    nets = [(abs(b["import_mw"][ni] - b["export_mw"][ni]), b["name"]) for b in D["borders"] if b["import_mw"][ni] is not None and b["export_mw"][ni] is not None]
-    mx = max(nets)
-    check(num(C[1]["n"]) == rnd(mx[0]) and mx[1] in C[1]["k"], "Rendszerkép C: a legnagyobb nettó áramlás és a határ neve egyezik (%s, %s)" % (mx[1], C[1]["n"].replace("\n", " ")))
-    Dk = kpis(pg, "#kD")
-    ts, P = D["prices"]["ts"], D["prices"]["zones"]["HU"]
-    ref = D["generated_utc"]
-    pi = max(i for i in range(len(ts)) if ts[i] <= ref and P[i] is not None)
-    check(num(Dk[0]["n"]) == rnd(P[pi], 1), "Rendszerkép D: a jelenlegi day-ahead ár egyezik (%s)" % Dk[0]["n"].replace("\n", " "))
-    day = local_day(ref)
-    vals = [P[i] for i in range(len(ts)) if local_day(ts[i]) == day and P[i] is not None]
-    check(num(Dk[1]["n"]) == rnd(sum(vals) / len(vals), 1) and num(Dk[2]["n"]) == rnd(min(vals), 1), "Rendszerkép D: a mai időátlag és minimum egyezik (%s; %s)" % (Dk[1]["n"].replace("\n", " "), Dk[2]["n"].replace("\n", " ")))
-    Ek = kpis(pg, "#kE")
+    i = rk_pick(E)
+    rows = {k: v for k, v in pg.evaluate("[...document.querySelectorAll('#rkText tr')].map(r => [r.querySelector('th').textContent, r.querySelector('td').textContent])")}
+    la, G = E["load"]["actual"], E["generation"]
+    check(num(rows["Fogyasztás"]) == rnd(la[i]), "Rendszerkép: a fogyasztás egyezik a demo adattal (%s)" % rows["Fogyasztás"])
+    labels = {"nuclear": "Atomenergia", "gas": "Földgáz", "coal": "Szén és lignit", "solar": "Napenergia", "wind": "Szélenergia", "bio": "Biomassza", "hydro": "Vízenergia", "other": "Egyéb termelők"}
+    bad = [lab for g, lab in labels.items() if g in G and G[g][i] is not None and num(rows[lab]) != rnd(G[g][i])]
+    check(not bad, "Rendszerkép: mind a nyolc technológia termelése egyezik a demo adattal %s" % bad)
+    tot = sum(G[g][i] for g in labels if g in G and G[g][i] is not None)
+    check(num(rows["Közölt termelés összesen"]) == rnd(tot), "Rendszerkép: a közölt termelés összege egyezik (%s)" % rows["Közölt termelés összesen"])
+    names = {"SK": "Szlovákia", "UA": "Ukrajna", "RO": "Románia", "RS": "Szerbia", "HR": "Horvátország", "SI": "Szlovénia", "AT": "Ausztria"}
+    nets = {}
+    for code, nm in names.items():
+        v = E["flows"].get(code, {}).get("phys_net", [None] * n)[i]
+        r = rows[nm + ", fizikai nettó áramlás"]
+        if v is None:
+            check(r == "nincs adat", "Rendszerkép: a hiányzó határ (%s) „nincs adat”, nem nulla" % nm)
+        else:
+            nets[code] = v
+            check(num(r) == rnd(v), "Rendszerkép: %s fizikai nettó áramlása egyezik (%s)" % (nm, r))
+    net = sum(nets.values())
+    check(num(rows["Nettó import"]) == rnd(net), "Rendszerkép: a nettó import a közlő határok összege (%s)" % rows["Nettó import"])
+    if len(G) == 8 and all(G[g][i] is not None for g in G):
+        res = la[i] - tot - net
+        check(num(rows["Nem közölt rész (számított)"]) == rnd(res), "Rendszerkép: a nem közölt rész = fogyasztás − közölt termelés − nettó import (%s)" % rows["Nem közölt rész (számított)"])
     m = F["minute"]
-    mi = max(i for i in range(len(m["mean"])) if m["mean"][i] is not None)
-    check(num(Ek[0]["n"]) == rnd(m["mean"][mi], 3), "Rendszerkép E: az utolsó perc átlagfrekvenciája egyezik (%s)" % Ek[0]["n"].replace("\n", " "))
-    dk = max(k for k, v in F["daily"].items() if v.get("min") is not None and v.get("cov", 0) >= 0.9)
-    check(num(Ek[1]["n"]) == rnd(F["daily"][dk]["min"], 3) and num(Ek[2]["n"]) == rnd(F["daily"][dk]["max"], 3), "Rendszerkép E: a legutóbbi nap szélső értékei egyeznek")
-    Fk = kpis(pg, "#kF")
-    now = _dt.datetime.fromisoformat(E["generated_utc"].replace("Z", "+00:00"))
-    iso = lambda s: _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
-    act = [o for o in E["outages_gen"] if iso(o["start"]) <= now < iso(o["end"])]
-    check(num(Fk[0]["n"]) == len(act), "Rendszerkép F: az érvényes kiesések száma egyezik (%s)" % Fk[0]["n"].replace("\n", " "))
-    check(num(Fk[1]["n"]) == rnd(sum(o["nominal_mw"] - o["avail_mw"] for o in act)), "Rendszerkép F: a nem rendelkezésre álló kapacitás egyezik (%s)" % Fk[1]["n"].replace("\n", " "))
-    Gk = kpis(pg, "#kG")
-    sol, wnd = E["generation"]["solar"], E["generation"]["wind"]
-    res = [None if la[i] is None or sol[i] is None or wnd[i] is None else la[i] - sol[i] - wnd[i] for i in range(n)]
-    ri = max(i for i in range(n) if res[i] is not None)
-    check(num(Gk[0]["n"]) == rnd(res[ri]), "Rendszerkép G: a legutóbbi maradék terhelés egyezik (%s)" % Gk[0]["n"].replace("\n", " "))
-    byday = {}
-    for i, t in enumerate(E["hourly_ts"]):
-        d = _dt.datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(BUD)
-        byday.setdefault(d.strftime("%Y-%m-%d"), []).append((d.hour, res[i]))
-    full = [d for d in sorted(byday) if sum(1 for _, v in byday[d] if v is not None) >= 22]
-    dd = full[-1]
-    mid = [v for h, v in byday[dd] if v is not None and 10 <= h <= 15]
-    eve = [v for h, v in byday[dd] if v is not None and 17 <= h <= 21]
-    check(num(Gk[1]["n"]) == rnd(min(mid)) and num(Gk[2]["n"]) == rnd(max(eve)), "Rendszerkép G: a legutóbbi teljes nap déli minimuma és esti maximuma egyezik (%s)" % dd)
-    # --- a szakaszok hivatkozásai létező oldalra és horgonyra mutatnak
-    links = pg.evaluate("[...document.querySelectorAll('section.hub .hublinks a')].map(a=>a.getAttribute('href'))")
-    bad = []
-    for h in links:
-        f_, _, frag = h.partition("#")
-        full_ = os.path.join(ROOT, f_)
-        if not os.path.exists(full_):
-            bad.append(h)
-        elif frag and ('id="%s"' % frag) not in open(full_, encoding="utf-8").read():
-            bad.append(h)
-    check(not bad and len(links) >= 20, "Rendszerkép: a szakaszok %d hivatkozása létező oldalra és horgonyra mutat %s" % (len(links), bad))
+    mi = max(k for k in range(len(m["mean"])) if m["mean"][k] is not None)
+    check(num(rows["Hálózati frekvencia"]) == rnd(m["mean"][mi], 3), "Rendszerkép: az utolsó perc átlagfrekvenciája egyezik (%s)" % rows["Hálózati frekvencia"])
+    check(rows["Tárolás"].startswith("nincs"), "Rendszerkép: a tárolásról nincs kitalált érték")
     check(not errs, "Rendszerkép: nincs JS-hiba %s" % errs[:2])
+    # --- a szöveges változat nyitható, nem rejtett kötelező információ
+    check(pg.evaluate("!!document.querySelector('details summary')"), "Rendszerkép: az értékek szöveges változata nyitható")
+    # --- keskeny kijelzőn álló elrendezés, vízszintes görgetés nélkül
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.wait_for_timeout(900)
+    check(overflow(pg) <= 0, "Rendszerkép / mobil: nincs vízszintes túlcsordulás")
+    check(pg.evaluate("document.querySelector('#rk svg').viewBox.baseVal.width") == 420, "Rendszerkép / mobil: az álló elrendezés töltődik be")
     pg.close()
 
-    # --- hiányzó termelési adat: „nincs adat”, nem nulla, és a hiány a sávban is látszik
+    # --- csökkentett mozgás: nincs animáció
+    pg = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    pg.goto(base + "/rendszerkep.html?demo=1&modul=1")
+    pg.wait_for_timeout(3000)
+    anim = pg.evaluate("[...document.querySelectorAll('#rk svg *')].filter(e => { const a = getComputedStyle(e).animationName; return a && a !== 'none'; }).length")
+    check(anim == 0, "Rendszerkép / csökkentett mozgás: nincs mozgó elem (%s)" % anim)
+    pg.close()
+
+    # --- hiányzó rendszerirányítói fájl: nincs kitalált szám, a hiány kimondva
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
     pg.goto(base + "/rendszerkep.html?demo=1&modul=1")
-    pg.wait_for_timeout(3000)
-    for c in "ABFG":
-        ks = kpis(pg, "#k" + c)
-        check(all(k["nodata"] for k in ks), "Rendszerkép / hiányzó engineer.json: a(z) %s szakasz minden mutatója „nincs adat”" % c)
-    check(not re.search(r"(?<![\d,])0\s*MW", pg.evaluate("document.querySelector('#kA').innerText + document.querySelector('#kG').innerText")), "Rendszerkép / hiányzó engineer.json: nincs kitalált 0 MW")
-    check(len(kpis(pg, "#kC")) >= 2 and not kpis(pg, "#kC")[0]["nodata"], "Rendszerkép / hiányzó engineer.json: a C szakasz a data.json-ból él tovább")
-    check("Hiányzó adat" in pg.evaluate("document.getElementById('banners').innerText"), "Rendszerkép / hiányzó engineer.json: a hiány sávban is látszik")
+    pg.wait_for_timeout(3500)
+    body = pg.evaluate("document.getElementById('rk').innerText")
+    check(not re.search(r"(?<![\d,])0\s*MW", body), "Rendszerkép / hiányzó engineer.json: nincs kitalált 0 MW")
+    check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.body.innerText")), "Rendszerkép / hiányzó engineer.json: nincs NaN/undefined")
     check(not errs, "Rendszerkép / hiányzó engineer.json: nincs kezeletlen JS-hiba %s" % errs[:2])
     pg.close()
 
@@ -1096,6 +1087,10 @@ def _eromu_expect():
     return {"paks_units": len(paks), "paks_mw": sum(last(u) for u in paks), "wind_nat": E["installed_mw"]["wind"]}
 
 
+# az Erőművek lap „Az erőművek táblázata” és „Adatlefedettség” részei nyitható blokkok: a vizsgálatok nyitva nézik őket
+OPEN_EQD = "document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('details.eqd').forEach(d => { d.open = true; }));"
+
+
 def test_eromuvek(browser, base):
     reg = jl("plants.json")
     plants = reg["plants"]
@@ -1105,6 +1100,7 @@ def test_eromuvek(browser, base):
     for label, vp in VIEW:
         errs = []
         pg = browser.new_page(viewport=vp)
+        pg.add_init_script(OPEN_EQD)
         pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
         pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
         pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
@@ -1201,12 +1197,14 @@ def test_eromuvek(browser, base):
     # mélyhivatkozás és ismeretlen azonosító
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.goto("%s/eromuvek.html?demo=1&modul=1&p=%s" % (base, paks["id"]))
     pg.wait_for_timeout(2200)
     check("Paksi Atomerőmű" in pg.inner_text("#panel h3") and pg.query_selector("#map g.pm-pl.on") is not None, "Erőművek: a ?p= mélyhivatkozás kijelöli az erőművet betöltéskor")
     pg.close()
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.goto("%s/eromuvek.html?demo=1&modul=1&p=nincs-ilyen" % base)
     pg.wait_for_timeout(2200)
@@ -1216,6 +1214,7 @@ def test_eromuvek(browser, base):
     # éles mód engineer.json nélkül: nincs egységadat → minden jel „csak beépített teljesítmény”, a hiány nem nulla
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" and "Failed to load resource" not in m.text else None)
     pg.route("**/engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
@@ -1231,6 +1230,7 @@ def test_eromuvek(browser, base):
     # elavult egységadat: a demo egységadat „éles” módban (valós idő szerint ~napokkal régebbi) → nem termel, hanem „nem friss”
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     body = open(os.path.join(ROOT, "demo-engineer.json"), encoding="utf-8").read()
     pg.route("**/engineer.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=body))
@@ -1244,6 +1244,7 @@ def test_eromuvek(browser, base):
     # ismeretlen ENTSO-E egység: a nem párosított listában jelenik meg, a térkép nem találgat
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     E = jl("demo-engineer.json")
     E["units"].append({"name": "TELJESEN ISMERETLEN BLOKK", "type": "Fossil Gas", "group": "gas", "mw": [123.0] * len(E["hourly_ts"])})
@@ -1257,9 +1258,75 @@ def test_eromuvek(browser, base):
     check(not errs, "Erőművek / ismeretlen egység: nincs JS-hiba %s" % errs[:2])
     pg.close()
 
+    # --- Kapacitás és tényleges termelés technológiánként: a kihasználtság = termelés / beépített teljesítmény, a demo adatból újraszámolva
+    E = jl("demo-engineer.json")
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
+    pg.wait_for_timeout(2800)
+    groups = [("nuclear", "Atomenergia"), ("gas", "Földgáz"), ("coal", "Szén és lignit"), ("solar", "Napenergia"), ("wind", "Szélenergia"), ("bio", "Biomassza"), ("hydro", "Vízenergia"), ("other", "Egyéb termelők")]
+    iso = lambda s: _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    lim = iso(E["generated_utc"]) + _dt.timedelta(hours=1)
+    gi = max(i for i, s in enumerate(E["hourly_ts"]) if iso(s) <= lim and sum(1 for g in E["generation"] if E["generation"][g][i] is not None) >= 5)
+    rows = pg.evaluate("[...document.querySelectorAll('#tcRows .tc-row')].map(r => ({l: r.querySelector('.tc-l').innerText.trim(), v: r.querySelector('.tc-v').innerText, mw: r.querySelector('.tc-mw small').innerText}))")
+    check([r["l"] for r in rows] == [lab for _, lab in groups], "Erőművek / kapacitás: nyolc technológiai sor a megállapodott sorrendben %s" % [r["l"] for r in rows])
+    bad = []
+    for (g, lab), r in zip(groups, rows):
+        inst, gen = E["installed_mw"].get(g), E["generation"][g][gi]
+        if inst and gen is not None:
+            u = 100 * gen / inst
+            exp = rnd(u, 1 if u < 10 else 0)
+            if abs(num(r["v"]) - exp) > 1e-9 or ("%d" % rnd(gen)) not in re.sub(r"[\s  ]", "", r["mw"]) or ("%d" % rnd(inst)) not in re.sub(r"[\s  ]", "", r["mw"]):
+                bad.append((lab, r["v"], r["mw"], exp))
+    check(not bad, "Erőművek / kapacitás: a kihasználtság, a termelés és a beépített teljesítmény egyezik a demo adattal %s" % bad[:2])
+    meta = pg.inner_text("#tcMeta")
+    check("ENTSO-E" in meta and "kihasználtság" in meta.lower(), "Erőművek / kapacitás: a forrás, az időpont és a számított jelleg látszik")
+    note = pg.inner_text("#tcNote")
+    check("kapacitáshoz viszonyított" in note and "nem az erőmű műszaki rendelkezésre állása" in note, "Erőművek / kapacitás: a kihasználtság pontos fogalma kimondva (nem műszaki rendelkezésre állás)")
+    check(pg.evaluate("document.querySelectorAll('#tmGrid .tm-cell svg').length") >= 8, "Erőművek / idősorok: mind a nyolc technológia idősora kirajzolódik")
+    check(pg.evaluate("document.querySelectorAll('#tmCtl button').length") == 2, "Erőművek / idősorok: 48 órás és 7 napos időablak")
+    pg.click("#tmCtl button >> nth=0")
+    pg.wait_for_timeout(500)
+    check(pg.evaluate("document.querySelectorAll('#tmGrid .tm-cell svg').length") >= 8 and pg.evaluate("document.querySelector('#tmCtl button[aria-pressed=true]').textContent") == "48 óra", "Erőművek / idősorok: az időablak váltása újrarajzol")
+    txt = pg.inner_text("main")
+    check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Erőművek / kapacitás: nincs NaN/undefined")
+    check(overflow(pg) <= 0, "Erőművek / kapacitás: nincs vízszintes túlcsordulás")
+    check(not errs, "Erőművek / kapacitás: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+    # hiányzó termelési csoport: „nincs adat”, nem nulla és nem becslés
+    E2 = jl("demo-engineer.json")
+    E2["generation"]["bio"] = [None] * len(E2["hourly_ts"])
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(E2)))
+    pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
+    pg.wait_for_timeout(2800)
+    rows = pg.evaluate("[...document.querySelectorAll('#tcRows .tc-row')].map(r => ({l: r.querySelector('.tc-l').innerText.trim(), v: r.querySelector('.tc-v').innerText, mw: r.querySelector('.tc-mw small').innerText}))")
+    bio = [r for r in rows if r["l"] == "Biomassza"][0]
+    check("nincs adat" in bio["v"] and "nincs közölt termelés" in bio["mw"], "Erőművek / kapacitás: a hiányzó biomassza-termelés „nincs adat”, nem 0 %% (%s | %s)" % (bio["v"], bio["mw"]))
+    check(not errs, "Erőművek / kapacitás hiánnyal: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+    # nincs engineer.json: érthető üzenet, nincs kitalált kihasználtság
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-engineer.json*", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)
+    pg.wait_for_timeout(2800)
+    check("nem érhető el" in pg.inner_text("#tcRows") and pg.evaluate("document.querySelectorAll('#tcRows .tc-row').length") == 0, "Erőművek / kapacitás engineer.json nélkül: érthető üzenet, nincs kitalált kihasználtság")
+    check(pg.evaluate("document.getElementById('cTime').hidden"), "Erőművek / kapacitás engineer.json nélkül: az idősorok kártya el van rejtve, nem üres")
+    check(not errs, "Erőművek / kapacitás engineer.json nélkül: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
     # a nyilvántartás hiánya: érthető üzenet, hiba nélkül
     errs = []
     pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.add_init_script(OPEN_EQD)
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.route("**/plants.json*", lambda r: r.fulfill(status=404, body="nincs"))
     pg.goto("%s/eromuvek.html?demo=1&modul=1" % base)

@@ -49,6 +49,17 @@ def main():
 
         scroll_all(pg)
         check(pg.evaluate("document.querySelectorAll('svg').length") > 100, "az ábrák kirajzolódtak (%d svg)" % pg.evaluate("document.querySelectorAll('svg').length"))
+        # --- Rendszerállapot: a rendszerkép közvetlenül látszik, a részletes rész kiemelt (nem nyitható blokk), az egységszintű kártyák nem ismétlődnek
+        check(pg.evaluate("document.querySelectorAll('#rendszerallapot svg.rk-svg').length") == 1, "Rendszerállapot: az egységes rendszerkép-ábra közvetlenül látszik")
+        check(pg.evaluate("!!document.querySelector('#rendszerallapot #reszletes') && document.querySelectorAll('#rendszerallapot details.mod-fold').length === 0"), "Rendszerállapot: a Részletes rendszerállapot önálló, nem összecsukott rész")
+        check(pg.evaluate("['cGen', 'cLoad', 'fq_cNow', 'cBal'].every(id => { const e = document.querySelector('#rendszerallapot #' + id); return e && e.offsetParent !== null; }) && ['snap', 'cUnits', 'cOut', 'cHupx'].every(id => { const e = document.querySelector('#rendszerallapot #' + id); return !e || e.offsetParent === null; })"), "Rendszerállapot: a részletes mutatók (termelés, fogyasztás, frekvencia, egyensúly) látszanak; a pillanatkép és az egységszintű kártyák nem ismétlődnek")
+        check(pg.evaluate("document.querySelectorAll('#rendszerallapot [data-src=\"muszaki.html\"] #freqL, #rendszerallapot .mod[data-src=\"muszaki.html\"] .card').length") > 5, "Rendszerállapot: a részletes kártyák betöltődtek")
+        # --- Erőművek: kapacitás–termelés technológiánként, idősorok, egységszintű rész egyszer, a rendszerállapot adata nem ismétlődik
+        check(pg.evaluate("document.querySelectorAll('#eromuvek #tcRows .tc-row').length") == 8, "Erőművek: nyolc technológiai sor a kapacitás és a tényleges termelés mellett")
+        check(pg.evaluate("document.querySelectorAll('#eromuvek #tmGrid .tm-cell svg').length") >= 8, "Erőművek: mind a nyolc technológia idősora kirajzolódik")
+        check(pg.evaluate("!!document.querySelector('#eromuvek #blkMod #unitHeat svg') && !!document.querySelector('#eromuvek #blkMod #outTx')"), "Erőművek: a blokkszintű termelés és a kiesések az Erőművek szakaszban jelennek meg")
+        check(pg.evaluate("[...document.querySelectorAll('#eromuvek #blkMod > *')].filter(e => e.offsetParent !== null).map(e => e.id).sort().join()") == "cHupx,cOut,cUnits", "Erőművek: az egységszintű modul csak a három egységszintű kártyát mutatja %s" % pg.evaluate("[...document.querySelectorAll('#eromuvek #blkMod > *')].filter(e => e.offsetParent !== null).map(e => e.id).sort().join()"))
+        check(pg.evaluate("document.querySelectorAll('#eromuvek .mod-title').length") == 0 or pg.evaluate("[...document.querySelectorAll('#eromuvek .mod-title')].every(e => e.offsetParent === null)"), "Erőművek: nincs ismétlődő szakaszcím")
         check(pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, "nincs vízszintes túlcsordulás (asztali)")
         # azonos energiahordozó = azonos szín
         cols = pg.evaluate("(()=>{const g=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();return ['nuclear','gas','wind','solar'].map(k=>g('--s-'+k)===g('--f-'+k))})()")
