@@ -145,7 +145,7 @@ ok(negAl(-150).c.state === "alert" && /legalacsonyabb −?150/.test(negAl(-150).
 R = A.detect({ D: merge(priceData({ peak: 906.97 }), netData(500)), E: null, F: null, H: null, nowMs: NOW });
 ok(!!find(R, "price:2026-12-03") && find(R, "price:2026-12-03").history === null, "engineer/history nélkül is jelez, előzmény nélkül (nem találgat)");
 ok(!R.checks.some((c) => c.id === "net") && !R.alerts.some((a) => a.kind === "net"), "nettó import/export jelzés nincs (nincs elég hosszú összehasonlító sor)");
-ok(find(R, "price:2026-12-03").facts.length === 1, "engineer nélkül csak a szomszédos zónák ténye marad");
+ok(find(R, "price:2026-12-03").facts.map((f) => f.id).join() === "neighbours,hupxOutages" && find(R, "price:2026-12-03").facts[1].q === null && /nincs adat/.test(find(R, "price:2026-12-03").facts[1].text), "engineer és HUPX nélkül a szomszédos zónák ténye és egy „nincs adat” sor marad");
 
 console.log("[frekvencia]");
 R = A.detect({ D: merge(priceData(), netData(500)), E: eng(), F: freq({ 100: -0.22 }), H: hist(), nowMs: NOW });
@@ -171,6 +171,71 @@ eq(find(R, "unplanned"), undefined, "500 MW tervezett kiesés: nincs jelzés");
 R = A.detect({ D: merge(priceData(), netData(500)), E: eng({ outages: [{ start: iso(NOW - HOUR), end: iso(NOW + DAY), avail_mw: 1400, nominal_mw: 2000, name: "Paksi Atomerőmű", group: "nuclear", planned: false }] }), F: freq(), H: hist(), nowMs: NOW });
 eq(find(R, "unplanned").level, "high", "600 MW nem tervezett kiesés: magas");
 ok(/Paksi/.test(find(R, "unplanned").facts[0].text), "a jelzés megnevezi az egységet");
+
+
+console.log("[HUPX-közlések: nem tervezett kiesés]");
+// hupx.json minta: a valós szerkezet mezői (hupx.py convert)
+const hx = (o) => Object.assign({ name: "X egység", participant: "Termelő Zrt.", type: "Fossil Gas", event_type: "Production unavailability", start: iso(NOW - 3 * HOUR), end: iso(NOW + 2 * DAY), open_end: false, planned: false, nominal_mw: 500, avail_mw: 250, unavail_mw: 250, reason: "Forced outage", reason_hu: "Üzemzavar", published: iso(NOW - 2 * HOUR), version: 1 }, o);
+const hupx = (items, genMs) => ({ generated_utc: iso(genMs != null ? genMs : NOW - 10 * MIN), count: items.length, items });
+const base = (X, E) => A.detect({ D: merge(priceData(), netData(500)), E: E || eng(), F: freq(), H: hist(), X: X, nowMs: NOW });
+let X = hupx([hx({ name: "PA_gép6", unavail_mw: 253 })]);
+R = base(X);
+eq(find(R, "unplanned").level, "info", "HUPX 253 MW nem tervezett (az ENTSO-E-ben nincs): figyelem");
+ok(/HUPX/.test(find(R, "unplanned").summary) && !/Legalább/.test(find(R, "unplanned").summary), "egy forrásból: nincs „legalább”, a forrás megnevezve");
+ok(/PA_gép6: 253 MW/.test(find(R, "unplanned").facts[0].text) && /Üzemzavar/.test(find(R, "unplanned").facts[0].text), "a tény megnevezi az egységet, a nagyságot és az okot");
+eq(find(R, "unplanned").facts[0].q.source, "HUPX IIP (REMIT)", "a tény forrása: HUPX IIP (REMIT)");
+ok(/csak egy forrás/.test(chk(R, "unplanned").now) || /ENTSO-E: .* HUPX: 253/.test(chk(R, "unplanned").now), "az ellenőrzési sor mindkét forrást kiírja: " + chk(R, "unplanned").now);
+R = base(hupx([hx({ unavail_mw: 600 })]));
+eq(find(R, "unplanned").level, "high", "HUPX 600 MW nem tervezett: magas");
+R = base(hupx([hx({ planned: true, unavail_mw: 900 })]));
+eq(find(R, "unplanned"), undefined, "HUPX 900 MW tervezett kiesés: nincs jelzés");
+ok(/0 MW nem tervezett, 900 MW tervezett/.test(chk(R, "unplanned").now), "a tervezett összeg látszik, de nem jelez: " + chk(R, "unplanned").now);
+R = base(hupx([hx({ start: iso(NOW + DAY), end: iso(NOW + 2 * DAY), unavail_mw: 700 }), hx({ start: iso(NOW - 3 * DAY), end: iso(NOW - HOUR), unavail_mw: 700 })]));
+eq(find(R, "unplanned"), undefined, "a még nem kezdődött és a már véget ért közlés nem számít „most”");
+R = base(hupx([hx({ open_end: true, end: null, unavail_mw: 300 })]));
+eq(find(R, "unplanned").level, "info", "nyitott végű közlés érvényes");
+ok(/nyitott végű/.test(find(R, "unplanned").facts[0].text), "a nyitott vég kimondva");
+R = base(hupx([hx({ event_type: "Transmission unavailability", unavail_mw: 800 }), hx({ event_type: "Consumption unavailability", unavail_mw: 800 })]));
+eq(find(R, "unplanned"), undefined, "csak termelői kiesés számít (átviteli és fogyasztói nem)");
+R = base(hupx([hx({ unavail_mw: null, nominal_mw: 500, avail_mw: 100 })]));
+eq(find(R, "unplanned").value, 400, "hiányzó kieső MW-nél a névleges − elérhető számít");
+R = base(hupx([hx({ unavail_mw: null, nominal_mw: null, avail_mw: null }), hx({ name: "Y", unavail_mw: 250 })]));
+eq(find(R, "unplanned").value, 250, "a MW nélküli közlés nem számít nullának, nem torzítja az összeget");
+ok(/1 közlésnél nincs MW-érték/.test(chk(R, "unplanned").now), "a MW nélküli közlés száma kiírva");
+R = base(hupx([hx({ unavail_mw: 400 })], NOW - 10 * HOUR));
+eq(find(R, "unplanned"), undefined, "elavult HUPX-fájl (10 óra) nem ad jelzést");
+ok(/HUPX: nincs friss adat/.test(chk(R, "unplanned").now), "az elavultság kimondva: " + chk(R, "unplanned").now);
+R = base(null);
+ok(/HUPX: nincs adat/.test(chk(R, "unplanned").now) && chk(R, "unplanned").state === "ok", "HUPX nélkül az ENTSO-E-alapú ellenőrzés marad, a hiány kimondva");
+R = A.detect({ D: merge(priceData(), netData(500)), E: null, F: freq(), H: hist(), X: null, nowMs: NOW });
+eq(chk(R, "unplanned").state, "nodata", "egyik forrás sincs: „nincs adat”, nem nyugodt");
+R = A.detect({ D: merge(priceData(), netData(500)), E: null, F: freq(), H: hist(), X: hupx([hx({ unavail_mw: 450 })]), nowMs: NOW });
+eq(find(R, "unplanned").value, 450, "ENTSO-E nélkül a HUPX önmagában is jelez");
+
+console.log("[két forrás együtt]");
+const entsoeUp = (mw) => eng({ outages: [{ start: iso(NOW - HOUR), end: iso(NOW + DAY), avail_mw: 2000 - mw, nominal_mw: 2000, name: "Paksi Atomerőmű", group: "nuclear", planned: false }] });
+R = base(hupx([hx({ unavail_mw: 250 })]), entsoeUp(300));
+eq(find(R, "unplanned").value, 300, "két forrás: a nagyobbik számít, nem az összeg (550 helyett 300)");
+ok(/^Legalább 300 MW/.test(find(R, "unplanned").summary), "két forrásnál „legalább”: " + find(R, "unplanned").summary);
+ok(/nem párosíthatók/.test(find(R, "unplanned").note) && /ENTSO-E: 300 MW nem tervezett/.test(find(R, "unplanned").note) && /HUPX: 250 MW nem tervezett/.test(find(R, "unplanned").note), "a megjegyzés mindkét forrás számát és a párosíthatatlanságot kimondja");
+R = base(hupx([hx({ unavail_mw: 450 })]), entsoeUp(300));
+eq(find(R, "unplanned").value, 450, "két forrás: a HUPX nagyobb, azt mutatjuk");
+ok(/HUPX IIP/.test(find(R, "unplanned").q.source) && /ENTSO-E/.test(find(R, "unplanned").q.source), "a minősítő mindkét forrást nevezi");
+noBad(R, "nincs NaN/undefined a kétforrásos eredményben");
+
+console.log("[HUPX-tény az áremelkedés jelzésben]");
+const peakX = hupx([hx({ name: "PA_gép3+4", planned: true, unavail_mw: 506, start: iso(D2 - DAY), end: iso(D2 + 5 * DAY) }), hx({ name: "Gönyű", unavail_mw: 428, start: iso(D2), end: iso(D2 + 2 * DAY) }), hx({ name: "Későn kezdődő", unavail_mw: 111, start: iso(PEAK + DAY), end: iso(PEAK + 2 * DAY) })]);
+R = A.detect({ D: merge(priceData({ peak: 906.97 }), netData(500)), E: eng(), F: freq(), H: hist(), X: peakX, nowMs: NOW });
+let hf = find(R, "price:2026-12-03").facts.filter((f) => f.id === "hupxOutages")[0];
+ok(!!hf && hf.q && hf.q.source === "HUPX IIP (REMIT)", "van HUPX-tény a csúcs idejére, forrással");
+ok(/nem tervezett 428 MW, tervezett 506 MW, összesen 2 közlés/.test(hf.text), "a tény a csúcs idején érvényes közléseket összegzi (a későbbi nem): " + hf.text);
+ok(/PA_gép3\+4 506 MW/.test(hf.text) && /Gönyű 428 MW \(nem tervezett\)/.test(hf.text) && !/Későn/.test(hf.text), "megnevezi a legnagyobbakat, a nem tervezettet jelöli");
+ok(/nem adjuk össze/.test(hf.text), "kimondja, hogy a két forrás nem adható össze");
+ok(find(R, "price:2026-12-03").facts.map((f) => f.id).indexOf("hupxOutages") === find(R, "price:2026-12-03").facts.map((f) => f.id).indexOf("outages") + 1, "a HUPX-tény az ENTSO-E kiesési tény után áll");
+R = A.detect({ D: merge(priceData({ peak: 906.97 }), netData(500)), E: eng(), F: freq(), H: hist(), X: hupx([], NOW - 20 * HOUR), nowMs: NOW });
+hf = find(R, "price:2026-12-03").facts.filter((f) => f.id === "hupxOutages")[0];
+ok(hf.q === null && /nincs friss adat/.test(hf.text), "elavult fájlnál az ártény „nincs friss adat”, nem „0 MW”");
+noBad(R, "nincs NaN/undefined");
 
 console.log("[rendezés, szétválasztás]");
 R = A.detect({ D: merge(priceData({ peak: 906.97, negToday: -5 }), netData(500)), E: eng({ imb: 800 }), F: freq({ 100: -0.12 }), H: hist(), nowMs: NOW });

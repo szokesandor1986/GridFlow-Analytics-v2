@@ -114,7 +114,7 @@ class Page:
 
 
 def run(base, browser):
-    u = base + "/historikus.html?demo=1"
+    u = base + "/historikus.html?demo=1&modul=1"
 
     print("[alapnézet]")
     p = Page(browser, u)

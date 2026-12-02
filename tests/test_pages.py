@@ -1457,15 +1457,15 @@ def _demo_json(name):
         return json.load(f)
 
 
-def alert_routes(pg, peak=None, strip_outage=False, freq_dev=None, imb=None, fail=False):
+def alert_routes(pg, peak=None, strip_outage=False, freq_dev=None, imb=None, fail=False, strip_entsoe=False):
     """A figyelő tesztadata: a demo fájlokat módosítva adja vissza (a lemezen lévő fájlok nem változnak).
     peak: a holnapi (2026-11-24 magyar idő) 16:00–17:00 óra négy negyedórás ára 'peak', 'peak-7', 'peak-17', 'peak-27' €/MWh;
-    strip_outage: a demo nem tervezett kiesése nélkül (nyugodt állapot); freq_dev: a frekvencia egy perces átlaga 50 Hz + freq_dev;
+    strip_outage: a demo nem tervezett kiesése nélkül, sem az ENTSO-E-, sem a HUPX-adatban (nyugodt állapot); strip_entsoe: csak az ENTSO-E-adatból hiányzik a nem tervezett kiesés (a HUPX-ban megvan); freq_dev: a frekvencia egy perces átlaga 50 Hz + freq_dev;
     imb: az eltérési ár egy órában; fail: minden adatfájl 404."""
     def ok(body):
         return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
     if fail:
-        for n in ("data", "engineer", "frequency", "history"):
+        for n in ("data", "engineer", "frequency", "history", "hupx"):
             pg.route("**/demo-%s.json*" % n, lambda r: r.fulfill(status=404, body="nincs"))
         return
     D = _demo_json("demo-data.json")
@@ -1479,7 +1479,7 @@ def alert_routes(pg, peak=None, strip_outage=False, freq_dev=None, imb=None, fai
                     D["prices"]["zones"][z][i] = round(v * base, 2)
     pg.route("**/demo-data.json*", ok(D))
     E = _demo_json("demo-engineer.json")
-    if strip_outage:
+    if strip_outage or strip_entsoe:
         E["outages_gen"] = [o for o in E["outages_gen"] if o.get("planned")]
     if imb is not None:
         i = E["hourly_ts"].index("2026-11-23T10:00:00Z")
@@ -1489,6 +1489,10 @@ def alert_routes(pg, peak=None, strip_outage=False, freq_dev=None, imb=None, fai
     if freq_dev is not None:
         F["minute"]["mean"][600] = 50 + freq_dev
     pg.route("**/demo-frequency.json*", ok(F))
+    X = _demo_json("demo-hupx.json")
+    if strip_outage:
+        X["items"] = [i for i in X["items"] if i.get("planned")]
+    pg.route("**/demo-hupx.json*", ok(X))
 
 
 def test_figyelo(browser, base):
@@ -1527,6 +1531,21 @@ def test_figyelo(browser, base):
     check(all(s.split(":")[1] != "alert" for s in states), "Figyelő / nyugodt: egy mutató sem jelez %s" % states)
     check(sorted(x.split(":")[0] for x in states) == ["freq", "imb", "price", "unplanned"], "Figyelő / nyugodt: négy mutató van, nettó import jelzés nincs %s" % states)
     check(not errs, "Figyelő / nyugodt: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+    # --- 2b. a nem tervezett kiesés csak a HUPX közléseiben van (az ENTSO-E-ben nincs): a jelzés így is megjelenik, a forrás megnevezve
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+    alert_routes(pg, strip_entsoe=True)
+    pg.goto(base + "/figyelo.html?demo=1&modul=1")
+    pg.wait_for_timeout(2500)
+    check(pg.evaluate("document.querySelectorAll('.fg-card[data-alert=unplanned]').length") == 1, "Figyelő / HUPX: az ENTSO-E nélkül is jelez a HUPX nem tervezett kiesése")
+    card = pg.evaluate("document.querySelector('.fg-card[data-alert=unplanned]').innerText")
+    check("HUPX" in card and "425" in card, "Figyelő / HUPX: a kártya a HUPX-ot nevezi meg, 425 MW-tal %s" % card[:200].replace("\n", " "))
+    now = pg.evaluate("document.querySelector('tr[data-check=unplanned] [data-l=Most]').textContent")
+    check("ENTSO-E: 0 MW nem tervezett" in now and "HUPX: 425 MW nem tervezett" in now, "Figyelő / HUPX: az ellenőrzési sor mindkét forrást kiírja: %s" % now)
+    check(not errs, "Figyelő / HUPX: nincs JS-hiba %s" % errs[:2])
     pg.close()
 
     # --- 3. a 2026-12-03-i eset mása: 906,97 €/MWh holnapi csúcs

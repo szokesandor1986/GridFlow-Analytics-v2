@@ -150,19 +150,19 @@
     d.innerHTML = '<summary>Mit figyelünk, és milyen küszöbökkel</summary>' + checksTable(R);
     host.appendChild(d);
     var f = document.createElement("p"); f.className = "fg-foot";
-    f.textContent = "Ellenőrizve: " + GF.stamp(new Date(nowMs).toISOString()) + ". Források: ENTSO-E Transparency Platform, Energy-Charts (frekvencia). Az adatok kb. 20 percenként frissülnek, a holnapi árak az aukció (kb. 13 óra) után érkeznek.";
+    f.textContent = "Ellenőrizve: " + GF.stamp(new Date(nowMs).toISOString()) + ". Források: ENTSO-E Transparency Platform, HUPX Inside Information Platform (REMIT-közlések, a nem tervezett kiesésekhez), Energy-Charts (frekvencia). Az adatok kb. 20 percenként frissülnek, a holnapi árak az aukció (kb. 13 óra) után érkeznek.";
     host.appendChild(f);
   }
 
   function start() {
     if (!window.GFAlert || !window.GFQ || !window.GFChart || !window.GFCap) { setTimeout(start, 20); return; }
-    Promise.all([j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json"), j(demo ? "demo-history.json" : "history.json")]).then(function (r) {
+    Promise.all([j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json"), j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-hupx.json" : "hupx.json")]).then(function (r) {
       GF.loaded();
-      var D = r[0], E = r[1], F = r[2], H = r[3], ref = (D && D.generated_utc) || (E && E.generated_utc);
+      var D = r[0], E = r[1], F = r[2], H = r[3], X = r[4], ref = (D && D.generated_utc) || (E && E.generated_utc);
       GF.banners($("banners"), { demo: demo || !!((D && D.demo) || (E && E.demo)), generatedUtc: ref, staleHours: 3, what: "a figyelő adatai", demoText: "A kitalált minta csak az oldal működését mutatja, a jelzések nem valósak." });
       var nowMs = demo && ref ? Date.parse(ref) : Date.now();
       if (!D && !E && !F) { $("fg").innerHTML = '<p class="hint">A jelzésekhez szükséges adatfájlok most nem érhetők el, ezért a rendkívüli jelenségek ellenőrzése nem végezhető el. Ez nem jelent nyugodt állapotot.</p>'; return; }
-      var R = GFAlert.detect({ D: D, E: E, F: F, H: H, nowMs: nowMs });
+      var R = GFAlert.detect({ D: D, E: E, F: F, H: H, X: X, nowMs: nowMs });
       render($("fg"), R, nowMs, ref);
     });
   }

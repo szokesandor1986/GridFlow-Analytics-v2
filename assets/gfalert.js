@@ -1,6 +1,7 @@
 /* GridFlow – rendkívüli jelenségek észlelése (a Rendszerállapot szakasz tetején).
    Tiszta számítások, Node-ban tesztelhetők (tests/test_gfalert.js). Csak a meglévő adatfájlok mezőit használja:
-   data.json (prices), engineer.json (outages_gen, imbalance, solar_wind_forecast, load, flows), frequency.json (minute), history.json (months).
+   data.json (prices), engineer.json (outages_gen, imbalance, solar_wind_forecast, load, flows), frequency.json (minute), history.json (months),
+   hupx.json (a HUPX Inside Information Platform REMIT-közlései: a nem tervezett kiesések forrása, mert az ENTSO-E kiesési adata a gyakorlatban csak tervezett tételt tartalmaz).
    A nettó import/export jelzése szándékosan nincs: a data.json csak kb. egy hétnyi órát tart, ebből a „szokatlan” nem állapítható meg megbízhatóan.
    Elvek: a küszöbök egy helyen vannak (A.CFG) és a Módszertanban le vannak írva; a hiányzó adat nem nulla („nincs adat”);
    a jelzés a mért vagy közölt értékre vonatkozik, az okokat csak együttjárásként mutatja („ugyanekkor látszik”), nem állít ok–okozatot;
@@ -16,7 +17,7 @@
     negprice: { warn: -100, high: -300 },                      // €/MWh, HU day-ahead (a nap legalacsonyabb értéke); az enyhén negatív ár (néhány óra/hó) rendszeres, nem jelzés
     freq: { warn: 0.10, extreme: 0.20, staleHours: 6 },       // Hz eltérés 50 Hz-től, percátlag
     imb: { warn: 700, high: 1500 },                            // €/MWh eltérési ár az elmúlt 24 órában
-    unplanned: { warn: 200, high: 500 },                       // MW összes nem tervezett, azonosítható kiesés
+    unplanned: { warn: 200, high: 500, staleHours: 6 },       // MW összes nem tervezett, azonosítható kiesés; a HUPX-fájl ennél régebbi állapotát nem használjuk
     net: { pct: 99, floorMw: 1500, minDays: 14 }               // nettó import/export a saját adatablak szélső 1 %-ában és legalább ekkora
   };
   A.LEVELS = { info: "FIGYELEM", high: "MAGAS", extreme: "RENDKÍVÜLI" };
@@ -39,6 +40,35 @@
     var today = dayKey(nowMs), tomorrow = dayKey(nowMs + 864e5);
     return key === today ? "ma" : key === tomorrow ? "holnap" : key;
   }
+
+
+  // ------------------------------------------------------------------ HUPX IIP (REMIT) kiesések
+  var DT = new Intl.DateTimeFormat("hu-HU", { timeZone: TZ, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  function dt(ms) { return DT.format(new Date(ms)); }
+  function clip(t, n) { t = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; }
+
+  // A hupx.json termelői kiesései a megadott pillanatban. state: "nodata" (nincs fájl), "stale" (túl régi), "ok".
+  // Hiányzó MW-érték nem nulla: az ilyen közlést külön számoljuk (noMw), az összegbe nem kerül.
+  A.hupxAt = function (X, atMs, nowMs, cfg) {
+    var c = (cfg || A.CFG).unplanned;
+    if (!X || !Array.isArray(X.items)) return { state: "nodata", items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
+    var gen = Date.parse(X.generated_utc);
+    if (isFinite(gen) && nowMs - gen > c.staleHours * 3600e3) return { state: "stale", generatedMs: gen, items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
+    var out = { state: "ok", generatedMs: isFinite(gen) ? gen : null, items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
+    X.items.forEach(function (it) {
+      if (!it || !/production|generation/i.test(String(it.event_type || ""))) return;          // csak termelői kiesés
+      var st = Date.parse(it.start), en = it.open_end || !it.end ? Infinity : Date.parse(it.end);
+      if (!isFinite(st) || st > atMs || !(en > atMs)) return;                                    // az adott pillanatban nem érvényes
+      var d = num(it.unavail_mw) ? it.unavail_mw : (num(it.nominal_mw) && num(it.avail_mw) ? it.nominal_mw - it.avail_mw : null);
+      if (!num(d) || d <= 0) { out.noMw++; return; }
+      var o = { name: it.name || it.title || "ismeretlen egység", participant: it.participant || "", d: d, planned: !!it.planned, startMs: st, endMs: en, reason: it.reason_hu || it.reason || "" };
+      out.items.push(o);
+      if (o.planned) { out.pl += d; out.planned.push(o); } else { out.up += d; out.unplanned.push(o); }
+    });
+    out.unplanned.sort(function (a, b) { return b.d - a.d; });
+    out.planned.sort(function (a, b) { return b.d - a.d; });
+    return out;
+  };
 
   // ------------------------------------------------------------------ ár
   // Napokra bontott ár: legmagasabb, legalacsonyabb, átlag, óránkénti átlag legnagyobb értéke, a küszöb feletti szakaszok.
@@ -108,7 +138,7 @@
   function levelFor(v, c) { return v >= c.extreme ? "extreme" : v >= c.high ? "high" : v >= c.elevated ? "info" : null; }
 
   // „Ugyanekkor az adatokban” – együttjárás, nem ok.
-  function priceFacts(day, o) {
+  function priceFactsBase(day, o) {
     var D = o.D, E = o.E, facts = [], zones = (D.prices && D.prices.zones) || {};
     // 1) szomszédos zónák ugyanabban az időpontban
     var nb = [];
@@ -192,6 +222,27 @@
         });
       } else facts.push({ id: "daNet", label: "Day-ahead menetrend szerinti nettó import a csúcsórában", text: "erre az órára nincs adat", q: null });
     }
+    return facts;
+  }
+
+
+  // A HUPX-közlések szerinti kiesések a csúcs időpontjában (együttjárás, nem ok).
+  function hupxFact(day, o) {
+    var lab = "Kiesések a HUPX közlései szerint a csúcs idején", H = A.hupxAt(o.X, day.maxMs, o.nowMs, o.cfg);
+    if (H.state !== "ok") return { id: "hupxOutages", label: lab, text: H.state === "stale" ? "nincs friss adat (a HUPX-közlések utolsó frissítése régebbi, mint " + o.cfg.unplanned.staleHours + " óra)" : "nincs adat (a HUPX-közlések nem érhetők el)", q: null };
+    var top = H.items.slice().sort(function (a, b) { return b.d - a.d; }).slice(0, 3).map(function (x) { return x.name + " " + nf(x.d, 0) + " MW" + (x.planned ? "" : " (nem tervezett)"); });
+    return {
+      id: "hupxOutages", label: lab,
+      text: "nem tervezett " + nf(H.up, 0) + " MW, tervezett " + nf(H.pl, 0) + " MW, összesen " + H.items.length + " közlés" + (top.length ? "; a legnagyobbak: " + top.join(", ") : "") +
+        (H.noMw ? ". " + H.noMw + " közlésnél nincs MW-érték, ezeket nem számoltuk be" : "") + ". Az ENTSO-E kiesési adatával nem párosítható egységenként, ezért az összegeket nem adjuk össze.",
+      q: { kind: "measured", source: "HUPX IIP (REMIT)", time: "" }
+    };
+  }
+  function priceFacts(day, o) {
+    var facts = priceFactsBase(day, o), i = -1;
+    facts.forEach(function (f, k) { if (f.id === "outages") i = k; });
+    var hf = hupxFact(day, o);
+    if (i >= 0) facts.splice(i + 1, 0, hf); else facts.push(hf);
     return facts;
   }
 
@@ -298,27 +349,52 @@
   }
 
   // ------------------------------------------------------------------ nem tervezett kiesés
+  // Két forrás: az ENTSO-E kiesési dokumentumai (outages_gen) és a HUPX IIP közlései (hupx.json). A két forrás egységei nem párosíthatók
+  // (az ENTSO-E-tételnek nincs EIC-kódja), ezért az összegeket nem adjuk össze: a nagyobbikat mutatjuk („legalább”), így nincs kétszeres számolás.
   function outageAlerts(o, checks) {
     var E = o.E, c = o.cfg.unplanned, lab = "Nem tervezett kiesés (azonosítható egységek)", rule = "≥ " + c.warn + " / " + c.high + " MW";
-    if (!E || !root.GFCap || !E.hourly_ts) { checks.push({ id: "unplanned", label: lab, rule: rule, state: "nodata", now: "nincs adat" }); return []; }
-    var T = root.GFCap.table(E, { nowMs: o.nowMs, atMs: o.nowMs });
-    if (!T) { checks.push({ id: "unplanned", label: lab, rule: rule, state: "nodata", now: "nincs adat" }); return []; }
-    var up = 0, pl = 0, list = [];
-    T.rows.forEach(function (r) {
-      (r.outages || []).forEach(function (x) {
-        if (x.planned) pl += x.d; else { up += x.d; list.push({ g: r.label, name: x.name, d: x.d }); }
-      });
-    });
+    var eUp = null, ePl = null, eList = [];
+    if (E && root.GFCap && E.hourly_ts) {
+      var T = root.GFCap.table(E, { nowMs: o.nowMs, atMs: o.nowMs });
+      if (T) {
+        eUp = 0; ePl = 0;
+        T.rows.forEach(function (r) {
+          (r.outages || []).forEach(function (x) {
+            if (x.planned) ePl += x.d; else { eUp += x.d; eList.push({ g: r.label, name: x.name, d: x.d }); }
+          });
+        });
+      }
+    }
+    var H = A.hupxAt(o.X, o.nowMs, o.nowMs, o.cfg), hOk = H.state === "ok";
+    if (eUp == null && !hOk) {
+      checks.push({ id: "unplanned", label: lab, rule: rule, state: "nodata", now: H.state === "stale" ? "nincs friss adat (a HUPX-közlések frissítése régebbi, mint " + c.staleHours + " óra)" : "nincs adat" });
+      return [];
+    }
+    var parts = [
+      eUp != null ? "ENTSO-E: " + nf(eUp, 0) + " MW nem tervezett, " + nf(ePl, 0) + " MW tervezett" : "ENTSO-E: nincs adat",
+      hOk ? "HUPX: " + nf(H.up, 0) + " MW nem tervezett, " + nf(H.pl, 0) + " MW tervezett" + (H.noMw ? " (" + H.noMw + " közlésnél nincs MW-érték)" : "") : H.state === "stale" ? "HUPX: nincs friss adat" : "HUPX: nincs adat"
+    ];
+    var hUp = hOk ? H.up : 0, up = Math.max(eUp || 0, hUp), fromH = hOk && hUp >= (eUp || 0) && hUp > 0, both = eUp != null && hOk, overlap = (eUp || 0) > 0 && hUp > 0;   // „legalább”: csak ha mindkét forrás jelez, és az egységek átfedése nem zárható ki
     var lvl = up >= c.high ? "high" : up >= c.warn ? "info" : null;
-    checks.push({ id: "unplanned", label: lab, rule: rule, state: lvl ? "alert" : "ok", now: nf(up, 0) + " MW nem tervezett, " + nf(pl, 0) + " MW tervezett" });
+    checks.push({ id: "unplanned", label: lab, rule: rule, state: lvl ? "alert" : "ok", now: parts.join("; ") + (both ? "" : " (csak egy forrás alapján)") });
     if (!lvl) return [];
-    list.sort(function (a, b) { return b.d - a.d; });
+    var facts, src;
+    if (fromH) {
+      src = both ? "HUPX IIP (REMIT), ENTSO-E" : "HUPX IIP (REMIT)";
+      facts = H.unplanned.slice(0, 4).map(function (x) {
+        return { id: "u", label: x.participant || "HUPX-közlés", text: x.name + ": " + nf(x.d, 0) + " MW kiesés, " + dt(x.startMs) + " – " + (isFinite(x.endMs) ? dt(x.endMs) : "nyitott végű") + (x.reason ? ", " + clip(x.reason, 70) : ""), q: { kind: "measured", source: "HUPX IIP (REMIT)", time: "" } };
+      });
+    } else {
+      src = both ? "ENTSO-E, HUPX IIP (REMIT)" : "ENTSO-E";
+      eList.sort(function (a, b) { return b.d - a.d; });
+      facts = eList.slice(0, 4).map(function (x) { return { id: "u", label: x.g, text: x.name + ": " + nf(x.d, 0) + " MW kiesés", q: { kind: "measured", source: "ENTSO-E", time: "" } }; });
+    }
     return [{
       id: "unplanned", kind: "unplanned", level: lvl, rank: RANK[lvl], title: "Nagy nem tervezett kiesés",
       when: "most", value: up, unit: "MW",
-      summary: nf(up, 0) + " MW nem tervezett kiesés van bejelentve az azonosítható egységeknél. A tervezett kiesések (" + nf(pl, 0) + " MW) nem számítanak bele.",
-      facts: list.slice(0, 4).map(function (x) { return { id: "u", label: x.g, text: x.name + ": " + nf(x.d, 0) + " MW kiesés", q: { kind: "measured", source: "ENTSO-E", time: "" } }; }),
-      q: { kind: "measured", source: "ENTSO-E", time: "" }, link: "#eromuvek"
+      summary: (overlap ? "Legalább " : "") + nf(up, 0) + " MW nem tervezett kiesés van közölve az azonosítható egységeknél (" + (fromH ? "HUPX" : "ENTSO-E") + "). A tervezett kiesések nem számítanak bele.",
+      note: overlap ? "A két forrás egységei nem párosíthatók, ezért az összegeket nem adjuk össze, hanem a nagyobbat mutatjuk. " + parts.join("; ") + ". Az időpontok budapesti idő szerintiek." : "Az időpontok budapesti idő szerintiek.",
+      facts: facts, q: { kind: "measured", source: src, time: "" }, link: "#eromuvek"
     }];
   }
 
