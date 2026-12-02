@@ -51,7 +51,8 @@
     opt = opt || {};
     var idx = C.lastIdx(E, opt.nowMs, 5);
     if (idx < 0) return null;
-    var ts = E.hourly_ts, t = Date.parse(ts[idx]), inst = E.installed_mw || {}, G = E.generation, rows = [];
+    // opt.atMs: a bejelentett kiesések erre a pillanatra érvényesek (pl. a holnapi árcsúcs idejére); a tényleges termelés mindig az utolsó közölt órára vonatkozik.
+    var ts = E.hourly_ts, t = opt.atMs != null ? opt.atMs : Date.parse(ts[idx]), inst = E.installed_mw || {}, G = E.generation, rows = [];
     var outs = (E.outages_gen || []).filter(function (o) { return o.start && o.end && active(o, t); });
     C.GROUPS.forEach(function (gl) {
       var g = gl[0], gen = G[g] && num(G[g][idx]) ? G[g][idx] : null, ic = num(inst[g]) && inst[g] > 0 ? inst[g] : null;

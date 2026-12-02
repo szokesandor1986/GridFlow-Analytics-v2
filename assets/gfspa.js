@@ -12,7 +12,7 @@
 
   // fájl -> szakasz azonosító (a modulok közti hivatkozások átírásához)
   var SECTION_OF = {
-    "index.html": "rendszerallapot", "fooldal.html": "rendszerallapot", "rendszerkep.html": "rendszerallapot", "muszaki.html": "rendszerallapot",
+    "index.html": "rendszerallapot", "figyelo.html": "figyelo", "fooldal.html": "rendszerallapot", "rendszerkep.html": "rendszerallapot", "muszaki.html": "rendszerallapot",
     "hatarok.html": "terkepek", "elemzesek.html": "elemzesek", "europa.html": "piac", "nemzetkozi.html": "piac",
     "eromuvek.html": "eromuvek", "idojaras.html": "idojaras", "foldgaz.html": "idojaras",
     "historikus.html": "historikus", "forgotomeg.html": "historikus", "stresszradar.html": "historikus",

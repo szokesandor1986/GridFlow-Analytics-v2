@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#figyelo");}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rendkívüli jelenségek – figyelő | GridFlow Analytics</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A magyar villamosenergia-rendszer rendkívüli jelenségeinek jelzése: szélsőséges day-ahead ár, nagy frekvenciaeltérés, magas eltérési ár, nagy nem tervezett kiesés. Rögzített, nyilvános küszöbökkel.">
+<link rel="stylesheet" href="assets/gf.css">
+<script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
+<script src="assets/gfchart.js" defer></script>
+<script src="assets/gfcap.js" defer></script>
+<script src="assets/gfalert.js" defer></script>
+<style>
+.fg-wrap{display:grid;gap:14px}
+.fg-calm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border:1px solid var(--grid);border-left:6px solid var(--bgreen);border-radius:10px;background:var(--surface);padding:12px 16px}
+.fg-calm b{font-size:16px}
+.fg-calm span{color:var(--ink2);font-size:14px}
+.fg-ok{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--bgreen);color:#fff;font-weight:800;font-size:14px;line-height:1}
+:root[data-theme="dark"] .fg-ok{color:#0d0d0d}
+.fg-card{--al:#7a5900;--alink:#ffffff;border:1px solid var(--grid);border-left:8px solid var(--al);border-radius:10px;background:var(--surface);padding:16px 18px 14px}
+.fg-card.fg-high{--al:#a14a00}
+.fg-card.fg-extreme{--al:#b3261e;border-left-width:12px;border-color:var(--al)}
+:root[data-theme="dark"] .fg-card{--al:#c98500;--alink:#0d0d0d}
+:root[data-theme="dark"] .fg-card.fg-high{--al:#e29547}
+:root[data-theme="dark"] .fg-card.fg-extreme{--al:#e66767}
+.fg-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.fg-badge{display:inline-flex;align-items:center;gap:6px;background:var(--al);color:var(--alink);border-radius:6px;padding:3px 10px;font-size:12.5px;font-weight:800;letter-spacing:.07em}
+.fg-badge::before{content:"";width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid currentColor}
+.fg-extreme .fg-badge::after{content:"!!";font-weight:900;letter-spacing:0}
+.fg-high .fg-badge::after{content:"!";font-weight:900;letter-spacing:0}
+.fg-when{color:var(--ink2);font-size:14px}
+.fg-card h3{font-size:clamp(19px,2.4vw,24px);line-height:1.2;margin:0 0 8px;color:var(--ink)}
+.fg-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;align-items:start}
+.fg-big{font-size:clamp(34px,5vw,50px);font-weight:750;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fg-big small{font-size:.38em;font-weight:600;color:var(--ink2);letter-spacing:0;margin-left:6px}
+.fg-card p{margin:8px 0 0;font-size:15px;line-height:1.5;max-width:68ch}
+.fg-card p.fg-hist{color:var(--ink)}
+.fg-card p.fg-note{color:var(--ink2);font-size:13.5px}
+.fg-chart{min-width:0}
+.fg-facts{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.fg-facts li{border-top:1px solid var(--grid);padding-top:8px;font-size:14.5px;line-height:1.45}
+.fg-facts li b{display:block;font-size:13px;color:var(--ink2);font-weight:650;letter-spacing:.01em}
+.fg-facts li .nodata{color:var(--muted)}
+.fg-facts .gq{margin-right:6px}
+.fg-sum{cursor:pointer;color:var(--link);font-size:14.5px;margin-top:12px}
+.fg-link{margin:10px 0 0;font-size:14px}
+.fg-chk{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.fg-chk th,.fg-chk td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+.fg-chk thead th{font-size:12.5px;color:var(--ink2);font-weight:650}
+.fg-st{display:inline-flex;align-items:center;gap:6px;font-weight:650;white-space:nowrap}
+.fg-st i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bgreen)}
+.fg-st.fg-s-alert i{background:var(--borange);border-radius:2px;transform:rotate(45deg)}
+.fg-st.fg-s-nodata i{background:none;border:2px solid var(--muted)}
+.fg-foot{margin:8px 0 0;font-size:13px;color:var(--ink2)}
+@media (max-width:760px){
+  .fg-main{grid-template-columns:minmax(0,1fr)}
+  .fg-chk thead{display:none}
+  .fg-chk,.fg-chk tbody,.fg-chk tr,.fg-chk td{display:block;width:100%;box-sizing:border-box}
+  .fg-chk tr{border-bottom:1px solid var(--grid);padding:6px 0}
+  .fg-chk td{border:0;padding:2px 4px}
+  .fg-chk td::before{content:attr(data-l) ": ";color:var(--ink2);font-size:12.5px}
+}
+</style>
+</head>
+<body data-section="adatok" data-page="figyelo.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<main>
+  <div id="banners"></div>
+  <header>
+    <h1>Rendkívüli jelenségek</h1>
+    <p class="sub">A szélsőséges ár, a nagy frekvenciaeltérés, a magas eltérési ár és a nagy nem tervezett kiesés jelzése rögzített, nyilvános küszöbökkel.</p>
+  </header>
+  <noscript><p class="card plain">A jelzések böngészőben, JavaScripttel jelennek meg. A küszöbök a Módszertanban olvashatók.</p></noscript>
+  <div class="fg-wrap" id="fg" role="region" aria-label="Rendkívüli jelenségek" aria-live="polite"><p class="hint">A rendkívüli jelenségek ellenőrzése…</p></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var demo = new URLSearchParams(location.search).has("demo");
+  var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
+  var esc = GF.esc, nf = GF.nf;
+  var tFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var dFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit" });
+  var hFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", hourCycle: "h23" });
+  var STATE = { ok: "rendben", alert: "jelzés", nodata: "nincs adat" };
+
+  function chip(q) { return q ? window.GFQ.chipHTML(q.kind, q.source, q.time) : ""; }
+  function num(v, d) { return new Intl.NumberFormat("hu-HU", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).format(v); }
+
+  function chart(host, a) {
+    if (!a.chart || !window.GFChart) return;
+    var c = a.chart, ts = c.ts, labels = ts.map(function (t) { return tFmt.format(new Date(t)); }), ticks = [], last = null;
+    ts.forEach(function (t, i) { var d = dFmt.format(new Date(t)); if (d !== last && (hFmt.format(new Date(t)) === "00" || i === 0)) { ticks.push({ i: i, label: d }); last = d; } });
+    var mx = Math.max.apply(null, c.values.filter(function (v) { return v != null; }));
+    var series = [{ id: "price", label: "HU day-ahead ár", values: c.values }];
+    var names = ["figyelem", "magas", "rendkívüli"], cols = ["var(--c4)", "var(--borange)", "var(--c8)"];
+    (c.thresholds || []).forEach(function (th, k) {
+      if (th <= mx * 1.02) series.push({ id: "th" + k, label: "Küszöb: " + names[k] + " (" + num(th) + ")", values: c.values.map(function () { return th; }), color: cols[k], dash: "6 4" });
+    });
+    window.GFChart.line(host, { labels: labels, series: series, unit: "€/MWh", dec: 0, height: 220, ticks: ticks.length ? ticks : undefined, zero: false, title: "HU day-ahead ár, €/MWh (budapesti idő)" });
+  }
+
+  function card(a, first) {
+    var el = document.createElement("article");
+    el.className = "fg-card fg-" + a.level; el.setAttribute("data-alert", a.id); el.setAttribute("data-level", a.level);
+    var h = '<div class="fg-top"><span class="fg-badge">' + esc(GFAlert.LEVELS[a.level]) + '</span><span class="fg-when">' + esc(a.when) + "</span>" + chip(a.q) + "</div>";
+    h += "<h3>" + esc(a.title) + "</h3>";
+    var val = a.unit === "Hz" ? num(a.value, 3) : a.unit === "€/MWh" ? num(a.value, Math.abs(a.value) < 1000 && a.kind === "price" ? 2 : 0) : num(a.value, 0);
+    var left = '<div class="fg-big">' + esc(val) + "<small>" + esc(a.unit) + "</small></div><p>" + esc(a.summary) + "</p>";
+    if (a.history) left += '<p class="fg-hist">' + esc(a.history) + "</p>";
+    if (a.note) left += '<p class="fg-note">' + esc(a.note) + "</p>";
+    h += '<div class="fg-main"><div>' + left + '</div><div class="fg-chart"></div></div>';
+    if (a.facts && a.facts.length) {
+      var fh = a.facts.map(function (f) {
+        return "<li><b>" + esc(f.label) + "</b>" + (f.q ? chip(f.q) + " " : "") + (f.q ? esc(f.text) : '<span class="nodata">' + esc(f.text) + "</span>") + "</li>";
+      }).join("");
+      h += '<details class="fg-fold"' + (first ? " open" : "") + '><summary class="fg-sum">' + (a.kind === "price" ? "Ugyanekkor az adatokban (együttjárás, nem ok-okozat)" : "Részletek") + '</summary><ul class="fg-facts">' + fh + "</ul>" +
+        (a.kind === "price" ? '<p class="fg-note">A piaci ajánlatok, az időjárás okozta fogyasztás és a határkeresztmetszeti korlátok nem szerepelnek az adatainkban, ezért az ár okát ezekből nem állapítjuk meg.</p>' : "") + "</details>";
+    }
+    if (a.link) h += '<p class="fg-link"><a class="more" href="' + esc(a.link) + '">Tovább a részletekhez</a></p>';
+    el.innerHTML = h;
+    if (a.chart) chart(el.querySelector(".fg-chart"), a);
+    else el.querySelector(".fg-main").style.gridTemplateColumns = "minmax(0,1fr)";
+    return el;
+  }
+
+  function checksTable(R) {
+    var rows = R.checks.map(function (c) {
+      return '<tr data-check="' + esc(c.id) + '"><td data-l="Mutató"><b>' + esc(c.label) + '</b></td><td data-l="Jelzési szabály">' + esc(c.rule) + '</td><td data-l="Most">' + esc(c.now) + '</td><td data-l="Állapot"><span class="fg-st fg-s-' + c.state + '"><i aria-hidden="true"></i>' + esc(STATE[c.state]) + "</span></td></tr>";
+    }).join("");
+    return '<table class="fg-chk"><thead><tr><th scope="col">Mutató</th><th scope="col">Jelzési szabály</th><th scope="col">Most</th><th scope="col">Állapot</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<p class="fg-foot">A küszöbök rögzítettek, nem hivatalos riasztási szintek; a Módszertanban le vannak írva. A „nincs adat” nem jelent nyugodt állapotot.</p>';
+  }
+
+  function render(host, R, nowMs, ref) {
+    host.innerHTML = "";
+    var nOk = R.checks.filter(function (c) { return c.state === "ok"; }).length, nNo = R.checks.filter(function (c) { return c.state === "nodata"; }).length;
+    if (!R.alerts.length) {
+      var calm = document.createElement("div"); calm.className = "fg-calm"; calm.setAttribute("data-state", "calm");
+      calm.innerHTML = '<span class="fg-ok" aria-hidden="true">✓</span><b>Nincs rendkívüli jelenség a figyelt mutatókban</b><span>' + nOk + " mutató rendben" + (nNo ? ", " + nNo + " mutatóhoz nincs friss adat" : "") + "</span>";
+      host.appendChild(calm);
+    } else {
+      R.alerts.forEach(function (a, i) { host.appendChild(card(a, i === 0)); });
+    }
+    var d = document.createElement("details"); d.className = "how fg-how";
+    d.innerHTML = '<summary>Mit figyelünk, és milyen küszöbökkel</summary>' + checksTable(R);
+    host.appendChild(d);
+    var f = document.createElement("p"); f.className = "fg-foot";
+    f.textContent = "Ellenőrizve: " + GF.stamp(new Date(nowMs).toISOString()) + ". Források: ENTSO-E Transparency Platform, Energy-Charts (frekvencia). Az adatok kb. 20 percenként frissülnek, a holnapi árak az aukció (kb. 13 óra) után érkeznek.";
+    host.appendChild(f);
+  }
+
+  function start() {
+    if (!window.GFAlert || !window.GFQ || !window.GFChart || !window.GFCap) { setTimeout(start, 20); return; }
+    Promise.all([j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json"), j(demo ? "demo-history.json" : "history.json")]).then(function (r) {
+      GF.loaded();
+      var D = r[0], E = r[1], F = r[2], H = r[3], ref = (D && D.generated_utc) || (E && E.generated_utc);
+      GF.banners($("banners"), { demo: demo || !!((D && D.demo) || (E && E.demo)), generatedUtc: ref, staleHours: 3, what: "a figyelő adatai", demoText: "A kitalált minta csak az oldal működését mutatja, a jelzések nem valósak." });
+      var nowMs = demo && ref ? Date.parse(ref) : Date.now();
+      if (!D && !E && !F) { $("fg").innerHTML = '<p class="hint">A jelzésekhez szükséges adatfájlok most nem érhetők el, ezért a rendkívüli jelenségek ellenőrzése nem végezhető el. Ez nem jelent nyugodt állapotot.</p>'; return; }
+      var R = GFAlert.detect({ D: D, E: E, F: F, H: H, nowMs: nowMs });
+      render($("fg"), R, nowMs, ref);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+</body>
+</html>

@@ -251,6 +251,29 @@ nav.hubjump{margin:14px 0 18px}
     </ul>
   </section>
 
+  <section class="card sec" id="rendkivuli" aria-labelledby="h-rk">
+    <h2 id="h-rk">Rendkívüli jelenségek jelzése</h2>
+    <p>Az oldal tetején lévő jelző azt mutatja, hogy a már közölt adatok szerint van-e szélsőséges jelenség. Nem előrejelzés, nem hivatalos riasztás és nem ok-okozati magyarázat: rögzített, itt közölt küszöbökhöz hasonlítja a közölt vagy mért értékeket. A küszöbök a <code>assets/gfalert.js</code> elejének <code>CFG</code> objektumában vannak, egy helyen, és a jelzés ugyanezeket a számokat használja.</p>
+    <div class="tbl"><table class="mt">
+      <thead><tr><th scope="col">Mutató</th><th scope="col">Jelzés szabálya</th><th scope="col">Honnan a küszöb</th></tr></thead>
+      <tbody>
+        <tr><td>Day-ahead ár (HU), ma és holnap</td><td>a nap legmagasabb ára ≥ 300 (FIGYELEM), ≥ 500 (MAGAS), ≥ 800 (RENDKÍVÜLI) €/MWh</td><td>A 2019. január és 2026. október közötti 94 teljes hónap csúcs-óraárának medián értéke kb. 290, 75. percentilise kb. 460, 90. percentilise kb. 700 €/MWh (a történeti tár 2026. novemberi állapota szerint).</td></tr>
+        <tr><td>Negatív day-ahead ár</td><td>a nap legalacsonyabb ára ≤ −100 (FIGYELEM), ≤ −300 (MAGAS) €/MWh</td><td>Az enyhén negatív ár tavasszal és nyáron havonta több tíz órán át előfordul, ezért nem jelzés. A 94 teljes hónapból 6-ban volt a havi legalacsonyabb óraár −100 €/MWh vagy ennél alacsonyabb.</td></tr>
+        <tr><td>Hálózati frekvencia</td><td>az utolsó 24 óra percátlagának eltérése az 50 Hz-től ≥ 100 mHz (MAGAS), ≥ 200 mHz (RENDKÍVÜLI)</td><td>A kontinentális Európa szinkronterületén a szabványos frekvenciasáv ±50 mHz, a megengedett legnagyobb állandósult eltérés 200 mHz (a 2017/1485 EU-rendelet, SO GL paraméterei). A percátlag a rövid kilengést elsimítja.</td></tr>
+        <tr><td>Eltérési ár</td><td>az utolsó 24 óra legmagasabb értéke ≥ 700 (FIGYELEM), ≥ 1500 (MAGAS) €/MWh</td><td>Még nem kalibrált: az utolsó vizsgált héten a napi legmagasabb eltérési ár 315 és 414 €/MWh között volt. A küszöb az éles adatok alapján módosítható.</td></tr>
+        <tr><td>Nem tervezett kiesés</td><td>a névvel azonosítható egységek bejelentett, nem tervezett kiesésének összege ≥ 200 (FIGYELEM), ≥ 500 (MAGAS) MW</td><td>Egy nagy gáz- vagy atomerőművi egység kiesésének nagyságrendje. A tervezett kiesés és a kódnevű, nem azonosítható tétel nem számít bele.</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><b>A hiány nem nyugalom.</b> Ha egy mutatóhoz nincs friss adat, az „nincs adat” állapotot kap, és az állapotsor kimondja. Ha egyik adatfájl sem érhető el, a jelző nem állítja, hogy minden rendben van.</li>
+      <li><b>A másnapi ár közölt érték.</b> A day-ahead ár az aukció eredménye, nem előrejelzés. Az ENTSO-E az aukció után, a kora délutáni órákban közli, az oldal adatai pedig kb. 20 percenként frissülnek, ezért a jelzés ennyi késéssel követi a közlést.</li>
+      <li><b>Felbontás.</b> A day-ahead ár 2025. október 1. óta 15 perces. A jelző a 15 perces csúcsot mutatja, a történeti összevetés viszont óránkénti átlaggal számol, mert a történeti tár óránkénti, és a havi csúcsok is óránkénti átlagok. Az összevetésben a folyamatban lévő, részleges hónap nincs benne.</li>
+      <li><b>Együttjárás, nem ok.</b> Az ár jelzésénél az ugyanabban az időpontban látható adatok szerepelnek: szomszédos zónák ára, az atomerőmű bejelentett rendelkezésre állása és a kiesések összege, a magyar nap- és szélerőművi előrejelzés, a day-ahead menetrend szerinti nettó import. Ezek nem magyarázzák meg az árat. A piaci ajánlatok, a hőmérséklet okozta fogyasztás és a határkeresztmetszeti korlátok (NTC) nem szerepelnek az adatainkban, mert az ENTSO-E az NTC-t jelenleg nem közli, ezért a határkapacitás telítődése nem mutatható ki.</li>
+      <li><b>Nettó import és export.</b> Ennek jelzése szándékosan nincs: a <code>data.json</code> csak kb. egy hétnyi órát tart, ebből nem állapítható meg megbízhatóan, mi szokatlan. Hosszabb, óránkénti összehasonlító sorral pótolható.</li>
+      <li><b>Nincs napló.</b> A jelző a jelenlegi állapotot mutatja, a korábbi jelzéseket nem őrzi meg.</li>
+    </ul>
+  </section>
+
   <section class="card sec" id="korlatok" aria-labelledby="h-kor">
     <h2 id="h-kor">Ismert korlátok</h2>
     <div class="warnbox">Az oldal tájékoztató jellegű. Az adatok késve érkeznek, utólag módosulhatnak, és a közlők hibái vagy kimaradásai átöröklődnek.</div>

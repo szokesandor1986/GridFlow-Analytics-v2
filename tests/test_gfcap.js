@@ -62,4 +62,12 @@ ok(C.series(E, "gas", 25, 999).values.length === 26, "rövid adatnál nem hossza
 ok(C.series(E, "gas", 25, 4).values.every((v) => v === 1800), "az értékek a csoportéi");
 ok(C.kind("MAVIRGYuz") === "code" && C.kind("MVM szabályozási központ") === "center" && C.kind("Paksi Atomerőmű") === "named", "gyűjtő és kódnevű tétel felismerése");
 
+console.log("[a kiesések tetszőleges pillanatra: atMs]");
+const Tf = C.table(E, { nowMs: now, atMs: Date.parse(H(45)) }), Rf = {}; Tf.rows.forEach((r) => { Rf[r.group] = r; });
+ok(Tf.idx === 25 && Rf.nuclear.gen === 1500, "az atMs a tényleges termelést nem változtatja (az utolsó közölt óra marad)");
+near(Rf.nuclear.unavailable, 900, 1e-9, "a későbbi pillanatban érvényes nem tervezett kiesés (900 MW) látszik");
+ok(Rf.nuclear.available === 1100 && Rf.nuclear.outages.length === 1 && Rf.nuclear.outages[0].planned === false, "rendelkezésre álló = 2000 − 900, a kiesés nem tervezett");
+const Tn = C.table(E, { nowMs: now }), Rn = Tn.rows[0];
+near(Rn.unavailable, 250, 1e-9, "atMs nélkül változatlan: az utolsó óra kiesése (250 MW, tervezett)");
+
 console.log("\nMINDEN OK (" + n + " ellenőrzés)");

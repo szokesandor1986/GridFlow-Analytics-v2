@@ -27,7 +27,7 @@ SUB = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]       
 NSMENU = ["index.html", "elemzesek.html", "rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html",
           "modszertan.html", "rolunk.html"]                                      # a JavaScript nélküli tartalék menü
 SECTION_OF = {"index": "spa", "fooldal": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "figyelo", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 BAD_WORDS = ("áramrendszer", "áramtermel", "áramot termel", "áramár", "áramfogyaszt", "áramimport", "áramexport")
 VOID = {"meta", "link", "br", "hr", "img", "input", "source", "area", "base", "col", "embed", "param", "track", "wbr"}

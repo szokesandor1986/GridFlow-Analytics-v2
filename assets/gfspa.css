@@ -104,3 +104,16 @@ html{scroll-padding-top:calc(var(--nav-h,72px) + 8px)}
 
 /* a modulok nem szélesíthetik ki az oldalt (vízszintes görgetősáv ellen); a clip nem hoz létre görgetési tárolót, a ragadós sávok működnek */
 .spa-sec{overflow-x:clip}
+
+/* ---- rendkívüli jelenségek jelzése (az oldal tetején; nyugodt állapotban egyetlen keskeny sor) */
+.spa-alert{padding:14px 0 0;scroll-margin-top:64px}
+.spa-alert .mod{margin:0 0 6px}
+.spa-alert .mod header{margin:0 0 6px}
+.spa-alert .mod .meta{font-size:12.5px;color:var(--muted)}
+.spa-alert .mod .fg-card{padding:16px 18px 14px;background:var(--surface);border:1px solid var(--grid);border-left:8px solid var(--al)}
+.spa-alert .mod .fg-card.fg-extreme{border-left-width:12px;border-color:var(--al)}
+.spa-alert .mod .fg-calm{padding:10px 14px}
+.spa-alert .mod .fg-card h3{font-family:inherit;font-weight:700;margin:0 0 8px}
+.spa-alert .mod details.how{margin-top:10px;font-size:14.5px;color:var(--ink2)}
+.spa-alert .mod details.how summary{cursor:pointer;color:var(--link)}
+#rendszerallapot{padding-top:28px}

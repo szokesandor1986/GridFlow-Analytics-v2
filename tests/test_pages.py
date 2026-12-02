@@ -1022,7 +1022,7 @@ def test_nemzetkozi(browser, base):
 
 
 def test_static_pages(browser, base):
-    for name, anchors in (("modszertan", ["alapelvek", "forrasok", "minoseg", "idokezeles", "kepletek", "publikaciok", "nemzetkozi", "eromuvek", "idojaras-energia", "forgo-tomeg", "korlatok", "frissites"]),
+    for name, anchors in (("modszertan", ["alapelvek", "forrasok", "minoseg", "idokezeles", "kepletek", "publikaciok", "nemzetkozi", "eromuvek", "idojaras-energia", "forgo-tomeg", "rendkivuli", "korlatok", "frissites"]),
                           ("rolunk", ["celok", "kinalat", "fuggetlenseg", "adatvedelem", "kapcsolat", "hivatkozas"])):
         for label, vp in VIEW:
             errs = []
@@ -1452,6 +1452,159 @@ def test_adatok(browser, base):
     ctx.close()
 
 
+def _demo_json(name):
+    with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def alert_routes(pg, peak=None, strip_outage=False, freq_dev=None, imb=None, fail=False):
+    """A figyelő tesztadata: a demo fájlokat módosítva adja vissza (a lemezen lévő fájlok nem változnak).
+    peak: a holnapi (2026-11-24 magyar idő) 16:00–17:00 óra négy negyedórás ára 'peak', 'peak-7', 'peak-17', 'peak-27' €/MWh;
+    strip_outage: a demo nem tervezett kiesése nélkül (nyugodt állapot); freq_dev: a frekvencia egy perces átlaga 50 Hz + freq_dev;
+    imb: az eltérési ár egy órában; fail: minden adatfájl 404."""
+    def ok(body):
+        return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+    if fail:
+        for n in ("data", "engineer", "frequency", "history"):
+            pg.route("**/demo-%s.json*" % n, lambda r: r.fulfill(status=404, body="nincs"))
+        return
+    D = _demo_json("demo-data.json")
+    if peak is not None:
+        ts = D["prices"]["ts"]
+        for i, t in enumerate(ts):
+            if t.startswith("2026-11-24T15:"):
+                q = int(t[14:16]) // 15
+                v = [peak, peak - 7, peak - 17, peak - 27][q]
+                for z, base in (("HU", 1.0), ("AT", 0.85), ("SK", 0.9), ("RO", 0.95), ("HR", 0.9), ("SI", 0.85)):
+                    D["prices"]["zones"][z][i] = round(v * base, 2)
+    pg.route("**/demo-data.json*", ok(D))
+    E = _demo_json("demo-engineer.json")
+    if strip_outage:
+        E["outages_gen"] = [o for o in E["outages_gen"] if o.get("planned")]
+    if imb is not None:
+        i = E["hourly_ts"].index("2026-11-23T10:00:00Z")
+        E["imbalance"]["long"][i] = imb
+    pg.route("**/demo-engineer.json*", ok(E))
+    F = _demo_json("demo-frequency.json")
+    if freq_dev is not None:
+        F["minute"]["mean"][600] = 50 + freq_dev
+    pg.route("**/demo-frequency.json*", ok(F))
+
+
+def test_figyelo(browser, base):
+    bad = r"\b(NaN|undefined|null|Infinity)\b"
+    H = _demo_json("demo-history.json")["months"]
+
+    # --- 1. a demo adattal (van egy nem tervezett kiesés): jelzőkártya, minden nézetben és módban hibamentes
+    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
+        for scheme in ("light", "dark"):
+            errs = []
+            pg = browser.new_page(viewport=vp, color_scheme=scheme)
+            pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+            pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
+            pg.goto(base + "/figyelo.html?demo=1&modul=1")
+            pg.wait_for_timeout(2500)
+            tag = "Figyelő / demo / %s / %s" % (label, scheme)
+            check(not errs, "%s: nincs JS- vagy konzolhiba %s" % (tag, errs[:2]))
+            check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás (%s px)" % (tag, overflow(pg)))
+            check(pg.evaluate("document.querySelectorAll('.fg-card[data-alert=unplanned]').length") == 1, "%s: a demo nem tervezett kiesése jelzést ad" % tag)
+            check(pg.evaluate("document.querySelectorAll('.fg-chk tbody tr').length") == 4, "%s: az ellenőrzési táblázat négy mutatót sorol" % tag)
+            check(not re.search(bad, pg.evaluate("document.body.innerText")), "%s: nincs NaN/undefined a szövegben" % tag)
+            pg.close()
+
+    # --- 2. nyugodt állapot: egy keskeny sor, nem kártya
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+    alert_routes(pg, strip_outage=True)
+    pg.goto(base + "/figyelo.html?demo=1&modul=1")
+    pg.wait_for_timeout(2500)
+    txt = pg.evaluate("document.getElementById('fg').innerText")
+    check(pg.evaluate("document.querySelectorAll('.fg-calm').length") == 1 and pg.evaluate("document.querySelectorAll('.fg-card').length") == 0, "Figyelő / nyugodt: egy keskeny állapotsor van, jelzőkártya nincs")
+    check("Nincs rendkívüli jelenség" in txt, "Figyelő / nyugodt: kimondja, hogy nincs rendkívüli jelenség")
+    check(pg.evaluate("document.querySelector('.fg-calm').getBoundingClientRect().height") < 90, "Figyelő / nyugodt: az állapotsor alacsony (nem foglal helyet)")
+    states = pg.evaluate("[...document.querySelectorAll('.fg-chk tbody tr')].map(r=>r.dataset.check+':'+r.querySelector('.fg-st').className.split('fg-s-')[1])")
+    check(all(s.split(":")[1] != "alert" for s in states), "Figyelő / nyugodt: egy mutató sem jelez %s" % states)
+    check(sorted(x.split(":")[0] for x in states) == ["freq", "imb", "price", "unplanned"], "Figyelő / nyugodt: négy mutató van, nettó import jelzés nincs %s" % states)
+    check(not errs, "Figyelő / nyugodt: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+    # --- 3. a 2026-12-03-i eset mása: 906,97 €/MWh holnapi csúcs
+    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
+        for scheme in ("light", "dark"):
+            errs = []
+            pg = browser.new_page(viewport=vp, color_scheme=scheme)
+            pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+            pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
+            alert_routes(pg, peak=906.97, strip_outage=True)
+            pg.goto(base + "/figyelo.html?demo=1&modul=1")
+            pg.wait_for_timeout(2800)
+            tag = "Figyelő / 906,97 / %s / %s" % (label, scheme)
+            first = pg.evaluate("(document.querySelector('.fg-card')||{dataset:{}}).dataset.level")
+            check(first == "extreme", "%s: az első kártya rendkívüli szintű (%s)" % (tag, first))
+            c = pg.query_selector(".fg-card.fg-extreme")
+            ctext = c.inner_text() if c else ""
+            check("906,97" in ctext and "RENDKÍVÜLI" in ctext, "%s: a kártya a pontos értéket és a szint szavát mutatja" % tag)
+            check("Rendkívül magas day-ahead ár holnap" in ctext, "%s: a cím kimondja, hogy holnapi ár" % tag)
+            check(pg.evaluate("document.querySelectorAll('.fg-card .fg-chart svg').length") >= 1, "%s: az ársor ábrája kirajzolódik" % tag)
+            check(pg.evaluate("document.querySelectorAll('.fg-card .fg-facts li').length") >= 4, "%s: a kísérő tények megvannak" % tag)
+            check(pg.evaluate("document.querySelectorAll('.fg-card .fg-facts .gq').length") >= 3, "%s: a tények mellett minőségjelzés van" % tag)
+            check("együttjárás, nem ok-okozat" in ctext, "%s: a tények szakasza kimondja, hogy együttjárás, nem ok" % tag)
+            hv = sorted(m["price"]["max"] for m in H.values() if m.get("price") and not m.get("partial") and m["price"].get("max") is not None)
+            check("óta eltelt %d teljes hónap" % len(hv) in re.sub(r"\s+", " ", ctext), "%s: az előzmény a demo történeti adatok teljes hónapjaiból számol (%d hónap)" % (tag, len(hv)))
+            check(not re.search(bad, pg.evaluate("document.body.innerText")), "%s: nincs NaN/undefined" % tag)
+            check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás (%s px)" % (tag, overflow(pg)))
+            check(not errs, "%s: nincs JS- vagy konzolhiba %s" % (tag, errs[:2]))
+            pg.close()
+
+    # --- 4. több jelzés együtt: frekvencia, eltérési ár; sorrend szint szerint
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    alert_routes(pg, peak=620, strip_outage=False, freq_dev=-0.21, imb=1700)
+    pg.goto(base + "/figyelo.html?demo=1&modul=1")
+    pg.wait_for_timeout(2800)
+    got = pg.evaluate("[...document.querySelectorAll('.fg-card')].map(c => c.dataset.alert + ':' + c.dataset.level)")
+    check(got[0].startswith("freq:extreme"), "Figyelő / több jelzés: a legsúlyosabb (frekvencia, rendkívüli) az első %s" % got)
+    check(set(a.split(":")[0] for a in got) >= {"freq", "price", "imb", "unplanned"}, "Figyelő / több jelzés: frekvencia, ár, eltérési ár és kiesés is megjelenik %s" % got)
+    order = {"extreme": 3, "high": 2, "info": 1}
+    lv = [order[a.split(":")[-1]] for a in got]
+    check(lv == sorted(lv, reverse=True), "Figyelő / több jelzés: szint szerint csökkenő sorrend")
+    pg.close()
+
+    # --- 5. hiányzó adatfájlok: nem „nyugodt”, hanem kimondja, hogy nem tudja ellenőrizni
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+    alert_routes(pg, fail=True)
+    pg.goto(base + "/figyelo.html?demo=1&modul=1")
+    pg.wait_for_timeout(2500)
+    t = pg.evaluate("document.getElementById('fg').innerText")
+    check("nem végezhető el" in t and "Nincs rendkívüli jelenség" not in t, "Figyelő / nincs adatfájl: nem állítja, hogy minden rendben van")
+    check(not errs, "Figyelő / nincs adatfájl: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+
+    # --- 6. az egyoldalas felületen az oldal tetején van, a menü előtti első szakasz
+    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
+        errs = []
+        pg = browser.new_page(viewport=vp)
+        pg.on("pageerror", lambda e: errs.append("JS: " + str(e)[:160]))
+        pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
+        alert_routes(pg, peak=906.97, strip_outage=True)
+        pg.goto(base + "/index.html?demo=1")
+        pg.wait_for_timeout(4500)
+        tag = "Figyelő / főoldal / " + label
+        order_ids = pg.evaluate("[...document.querySelectorAll('main > section')].map(s => s.id).slice(0, 3)")
+        check(order_ids[:2] == ["figyelo", "rendszerallapot"], "%s: a figyelő a Rendszerállapot előtt van %s" % (tag, order_ids))
+        check(pg.evaluate("document.querySelectorAll('#figyelo .fg-card.fg-extreme').length") == 1, "%s: a rendkívüli kártya a főoldalon megjelenik" % tag)
+        top = pg.evaluate("document.querySelector('#figyelo').getBoundingClientRect().top")
+        check(top < 260, "%s: a jelzés az oldal tetején, görgetés nélkül látszik (top=%d px)" % (tag, top))
+        check(pg.evaluate("document.querySelectorAll('#figyelo .mod-title, #figyelo h1').length") == 0 or pg.evaluate("[...document.querySelectorAll('#figyelo h1, #figyelo .mod-title')].every(e => e.getBoundingClientRect().height === 0)"), "%s: a modul saját főcíme nem látszik" % tag)
+        nav = pg.evaluate("[...document.querySelectorAll('header.site nav.mainnav a')].map(a => a.getAttribute('href'))")
+        check("#figyelo" not in nav, "%s: a figyelő nem külön menüpont (a számozott szakaszok nem csúsznak el)" % tag)
+        check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás (%s px)" % (tag, overflow(pg)))
+        check(not errs, "%s: nincs JS- vagy konzolhiba %s" % (tag, errs[:2]))
+        pg.close()
+
+
 def main():
     with serve() as base, sync_playwright() as pw:
         browser = launch(pw)
@@ -1459,7 +1612,7 @@ def main():
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok) if not only or any(o in f.__name__ for o in only)]:
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)
             if not only or "subpath" in only:

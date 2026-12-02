@@ -11,6 +11,7 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belé
 | Hely a menüben | Fájl | Mit ad |
 |---|---|---|
 | Főoldal | `index.html` | görgethető történet: a rendszer jelenlegi képe a mért frekvenciával a háttérben, A nap alakja, határáramlás-nyilak, inverteres arány és forgó tömeg tárcsa, day-ahead ár; majd kiemelt elemzés, publikációk, 36 hónapos trendek, kiemelt témák. A mozgás (`assets/gfhome.js`) mindig mért vagy számított értéket követ (nyíl vastagsága és sebessége ~ MW, tárcsa sebessége ~ GWs); hiányzó adatnál „nincs adat” áll, `prefers-reduced-motion` esetén minden statikus. A főoldal szakaszai az EB Garamond betűtípust használják (SIL Open Font License 1.1, saját tárhelyről: `assets/fonts/`, külső szolgáltatás nélkül); a határáramlások az országtérképen (`hu-geo.json`), a forgó tömeg egy szinkron generátor metszetén látszanak |
+| **Rendkívüli jelenségek** (a főoldal tetején) | `figyelo.html` + `assets/gfalert.js` | a már közölt adatokból jelzi, ha szélsőséges az ár (holnapi és mai day-ahead, HU), nagy a frekvenciaeltérés, magas az eltérési ár, vagy nagy a nem tervezett kiesés; nyugodt állapotban egyetlen keskeny sor. Rögzített küszöbök (`CFG`), a Módszertan `#rendkivuli` pontjában leírva |
 | Elemzések | `elemzesek.html` | tíz téma, rögzített tízrészes szerkezet, szűrés témára |
 | **Adatok (belépő)** | `adatok.html` | nyolc csempe a nyolc modulra (statikus, JavaScript nélkül is működik), a rendszerkép négy nézete közvetlen linkkel |
 | Adatok → Aktuális rendszerkép | `rendszerkep.html` | egységes műszaki rendszerábra (termelés technológiánként → átviteli hálózat → elosztóhálózat → fogyasztás, határkeresztező import/export, frekvencia és egyenleg); a részletes mutatók a `fooldal.html` + `muszaki.html` modulokban, a főoldalon a Rendszerállapot szakaszban; nézetei: `hatarok.html` (Határok és árak), `muszaki.html` (Rendszerállapot), `europa.html` (Európai piac) |
@@ -24,6 +25,16 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belé
 | Adatok → Módszertan és adatforrások | `modszertan.html` | források, adatminőségi címkék (`#minoseg`), képletek, összevonási szabályok, az erőművi térkép szabályai (`#eromuvek`), korlátok |
 | (Módszertanból) **Vizuális nyelv** | `stilus.html` | **színek, adatminőség-jelölések (mért / számított / becsült / előrejelzett / hiányzó), skálák, mozgásnyelv**; `noindex`, a Módszertan #minoseg pontjáról is hivatkozott; segédkönyvtár: `assets/gfquality.js` |
 | (lábléc) Rólunk | `rolunk.html` | célok, függetlenség, adatvédelem, kapcsolat, hivatkozás |
+
+### Rendkívüli jelenségek jelzése (`figyelo.html`, `assets/gfalert.js`)
+
+- **Cél:** ha a közölt adatok szerint szélsőséges jelenség van (például a 2026-12-03-ra közölt, 906,97 €/MWh-s holnapi csúcs), az oldal tetején feltűnő kártya jelenik meg; különben egyetlen keskeny „nincs rendkívüli jelenség” sor.
+- **Mit figyel:** day-ahead ár (HU, ma és holnap; magas és mélyen negatív), frekvencia (percátlag, 24 óra), eltérési ár, nem tervezett kiesés (névvel azonosítható egységek). A nettó import/export jelzése szándékosan nincs (a `data.json` csak kb. egy hétnyi órát tart). A küszöbök az `assets/gfalert.js` `A.CFG` objektumában vannak (egy helyen), a Módszertan `#rendkivuli` pontja közli és indokolja őket. Az eltérési ár küszöbe még nem kalibrált.
+- **Szintek:** FIGYELEM, MAGAS, RENDKÍVÜLI: szóval, jellel és vonalvastagsággal is jelölve (nem csak színnel).
+- **Árjelzésnél:** pontos érték és időszak, a 15 perces csúcs mellett az óránkénti átlag, a történeti tár teljes hónapjainak csúcs-óraáraihoz mért helyzet (a részleges hónap nélkül), az ársor a küszöbökkel, és „Ugyanekkor az adatokban (együttjárás, nem ok-okozat)”: szomszédos zónák ára, az atomenergia bejelentett rendelkezésre állása, a bejelentett kiesések, a nap- és szélerőművi előrejelzés, a day-ahead menetrend szerinti nettó import. Az okot nem állítja: a piaci ajánlatok, az időjárás okozta fogyasztás és az NTC nincs az adatokban.
+- **Hiány:** a hiányzó vagy elavult adat „nincs adat” állapot, nem nyugalom; ha egyik adatfájl sem érhető el, a jelző ezt mondja ki.
+- **Adat:** csak a meglévő fájlok (`data.json`, `engineer.json`, `frequency.json`, `history.json`); nincs új forrás, kulcs vagy külső kérés. A jelzés az adatfrissítéssel (kb. 20 percenként) követi a közlést.
+- **Teszt:** `tests/test_gfalert.js` (küszöbhatárok, 906,97 €/MWh-s eset, magyar napok, hiány, rendezés), `test_pages::test_figyelo` (nyugodt állapot, jelzés, mobil és asztali, világos és sötét, főoldali elhelyezés, hiányzó adatfájlok).
 
 ### Erőművi térkép (`eromuvek.html`)
 
