@@ -55,7 +55,7 @@ nav.tabs a:hover{border-color:var(--ink2)}
 .themebtn:hover{border-color:var(--ink2);color:var(--ink)}
 .loading{margin:0 0 14px;padding:10px 14px;border:1px dashed var(--grid);border-radius:10px;color:var(--ink2);font-size:14px}
 .state{display:inline-flex;align-items:center;gap:6px;font-weight:650;color:var(--ink);border:1px solid var(--grid);border-radius:999px;padding:1px 10px;background:var(--surface)}
-.state.demo{border-color:var(--demo-bg)}.state.stale,.state.partial{border-color:var(--warn-ink)}
+.state.demo{border-color:var(--demo-bg)}.state.stale,.state.partial,.state.lag{border-color:var(--warn-ink)}
 .banner b{font-weight:750}
 .tview{margin-top:8px;font-size:13.5px}
 .tview summary{cursor:pointer;color:var(--ink2);padding:4px 0}

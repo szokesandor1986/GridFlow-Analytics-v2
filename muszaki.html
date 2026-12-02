@@ -680,7 +680,7 @@ function renderCharts(){
 }
 
 function banners(){
-  GF.banners($("banners"), {demo:E.demo, generatedUtc:E.generated_utc, now:NOW, what:"az adatgyűjtés"});
+  GF.banners($("banners"), {demo:E.demo, generatedUtc:E.generated_utc, now:NOW, what:"az adatgyűjtés", dataUtc:GF.lastDataTs(E)});
 }
 function meta(){
   const mod = E.modules || {}, gaps = Object.keys(mod).filter(k => mod[k] === false).length + (E.errors || []).length;

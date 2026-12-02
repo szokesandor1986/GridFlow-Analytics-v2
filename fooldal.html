@@ -130,7 +130,8 @@
     Promise.all([Promise.resolve(null), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), Promise.resolve(null), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
       GF.loaded();
       var idx = r[0], E = r[1], D = r[2], H = r[3], F = r[4], ref = (E && E.generated_utc) || (D && D.generated_utc);
-      GF.banners($("banners"), { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja." });
+      var bOpt = { demo: demo || !!((E && E.demo) || (D && D.demo) || (idx && idx.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerkép adatai", demoText: "A kitalált minta csak az oldal működését mutatja.", dataUtc: GF.lastDataTs(E) };
+      GF.banners($("banners"), bOpt);
             var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
       NOWMS = nowMs;
       // Ha az engineer.json hiányzik, nem friss, vagy nincs benne fogyasztás/termelés, a történeti tár (hist/) óránkénti adata a tartalék.
@@ -153,6 +154,7 @@
             }
           }
         }
+        GF.banners($("banners"), Object.assign({}, bOpt, { dataUtc: GF.lastDataTs(Em), now: nowMs }));   // a ténylegesen megjelenített adat órája szerint
         now(Em, Dm, F);
         priceSection(Dm); GFHome.reveal();
         if (note) $("nowhint").textContent += note;

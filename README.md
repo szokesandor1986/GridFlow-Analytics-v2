@@ -36,6 +36,13 @@ Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belé
 - **Adat:** csak a meglévő fájlok (`data.json`, `engineer.json`, `frequency.json`, `history.json`, `hupx.json`); nincs új forrás, kulcs vagy külső kérés. A `hupx.json` nélkül (kulcs nélküli telepítés) vagy 6 óránál régebbi állapotában a nem tervezett kiesés csak az ENTSO-E alapján számol, és ezt kiírja. Az éles `engineer.json` 2026. december 1-jei állapotában csak tervezett kiesés volt (108 tételből 0 nem tervezett), ezért a HUPX nélkül a mutató valószínűleg nem tud jelezni. A jelzés az adatfrissítéssel (kb. 20 percenként) követi a közlést.
 - **Teszt:** `tests/test_gfalert.js` (küszöbhatárok, 906,97 €/MWh-s eset, magyar napok, hiány, rendezés), `test_pages::test_figyelo` (nyugodt állapot, jelzés, mobil és asztali, világos és sötét, főoldali elhelyezés, hiányzó adatfájlok).
 
+### Adatfrissesség és késés (`status.py`, `status.json`, `assets/gf.js`)
+
+- **Probléma:** az adatfájl lehet friss (`generated_utc`), miközben a benne lévő utolsó közölt óra órákkal régebbi, mert az ENTSO-E/a rendszerirányító késve közöl. A régi „Elavult adat” sáv csak a fájl korát nézte.
+- **`status.json`** (az oldalon: `.../status.json`): minden futás után megmutatja adatkörönként (termelés, fogyasztás, határáramlás, eltérési ár, day-ahead ár, frekvencia) az utolsó közölt adat idejét és a `lag_h` késést, a fájlok generálási idejét, a gyűjtés legutóbbi kísérletét (`engineer-status.json`) és az utolsó 72 futás tömör naplóját. Ebből eldönthető, hogy a **forrás** késik (a fájl friss, a `lag_h` nagy) vagy a **gyűjtés** (a fájl maga régi). A napló az előző élő példányból folytatódik, nincs hozzá commit; kulcsot nem tartalmaz.
+- **Az oldalon:** ha az utolsó közölt adat vége több mint 3 órával ezelőtti, „Késő forrásadat” sáv és állapotcímke jelenik meg (Rendszerállapot, főoldal, Mérnöki nézet, Erőművek); a Rendszerállapot fejléce kiírja az óra vége óta eltelt időt. A küszöb a sáv `lagHours` opciójával állítható. Demo adatnál nem jelez.
+- **Teszt:** `tests/test_status.py`, `tests/test_gflag.js`.
+
 ### Erőművi térkép (`eromuvek.html`)
 
 - **Nyilvántartás:** `plants.json`, a `build_plants.py` építi két nyílt adatbázisból (WRI Global Power Plant Database és JRC Hydropower database, mindkettő CC BY 4.0; a forrásfájl sha256 ellenőrző összege a fájlban van). 22 erőmű, 6338 MW. Szélerőmű és a legtöbb naperőmű nincs benne, mert nincs hozzájuk hiteles, koordinátás nyílt forrás; a hiányt az oldal kimondja (lefedettségi kártya), nem pótoljuk kitalált jellel. A beépített teljesítmény régebbi adat, ezért „tájékoztató”.

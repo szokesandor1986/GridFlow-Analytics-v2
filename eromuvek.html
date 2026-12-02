@@ -463,7 +463,7 @@ details.eqd .card{border-top:0;padding-top:8px}
       GF.loaded();
       var miss = [];
       if (!E) miss.push("egységszintű termelési és kiesési adatok (engineer.json)");
-      var st0 = GF.banners($("banners"), { demo: demo || !!(E && E.demo), generatedUtc: E && E.generated_utc, staleHours: 3, missing: miss, what: "az egységszintű adatok", demoText: "A kitalált minta csak az oldal működését mutatja; az egységek és értékek nem valósak." });
+      var st0 = GF.banners($("banners"), { demo: demo || !!(E && E.demo), generatedUtc: E && E.generated_utc, staleHours: 3, dataUtc: GF.lastDataTs(E), missing: miss, what: "az egységszintű adatok", demoText: "A kitalált minta csak az oldal működését mutatja; az egységek és értékek nem valósak." });
       $("meta").innerHTML = GF.stateTag(st0) + (E && E.generated_utc ? "<span>Egységadat generálva: " + esc(GF.stamp(E.generated_utc)) + "</span>" : "");
       S.E = E; S.I = r[3]; S.now = demo && E && E.generated_utc ? +new Date(E.generated_utc) : Date.now();
       tech(); timeCharts(); blocks();
