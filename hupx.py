@@ -63,6 +63,30 @@ def cap_now(intervals, now):
     return cur.get("unavailableCapacity"), cur.get("availableCapacity")
 
 
+def planned_flag(v):
+    """A közölt típus kis- és nagybetűtől függetlenül: True (tervezett), False (nem tervezett), None (nincs vagy ismeretlen).
+    A HUPX-nál előfordul a "PLANNED" is, ezért nem szabad pontos egyezést nézni; az ismeretlen típus nem lehet "nem tervezett"."""
+    t = str(v or "").strip().lower()
+    if t == "planned":
+        return True
+    if t == "unplanned":
+        return False
+    return None
+
+
+def plan_rank(p):
+    """Rendezés: előbb a nem tervezett, aztán a tervezett, a végén a nem közölt típus."""
+    return 0 if p is False else 1 if p is True else 2
+
+
+def num_or_none(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f else None
+
+
 def convert(it, now):
     """Egy UMM-verzió -> az oldal kiesés-formátuma. None, ha nem használható."""
     m = it.get("message") or {}
@@ -85,11 +109,39 @@ def convert(it, now):
         "participant": parts[0].get("name") if parts else None,
         "type": m.get("fuelType"), "event_type": ev.get("eventType"),
         "start": iso(start), "end": iso(stop), "open_end": stop is None,
-        "planned": m.get("unavailabilityType") == "Planned",
+        "planned": planned_flag(m.get("unavailabilityType")),
         "nominal_mw": nom, "avail_mw": av, "unavail_mw": un,
         "reason": m.get("unavailabilityReason"), "reason_hu": m.get("unavailabilityReasonHun"),
         "published": it.get("publishedAt"), "first_published": it.get("firstPublishedAt"),
         "version": it.get("versionNo"),
+    }
+
+
+def convert_gas(it, now):
+    """Egy gáz-UMM verzió (tároló-, betáplálási stb. kiesés) -> az oldal formátuma. A mennyiséget és a mértékegységet úgy
+    adjuk tovább, ahogy a HUPX közli (MCM/D, GWH): nem váltunk át és nem számolunk hozzá. None, ha az időszak nem ismert."""
+    m = it.get("message") or {}
+    ev, cap = m.get("event") or {}, m.get("capacity") or {}
+    start, stop = parse_dt(ev.get("eventStart")), parse_dt(ev.get("eventStop"))
+    if not start:
+        return None
+    un, nom, av = num_or_none(cap.get("unavailableCapacity")), num_or_none(cap.get("installedCapacity")), num_or_none(cap.get("availableCapacity"))
+    if un is None and av is None:
+        un_i, av_i = cap_now(cap.get("capacityIntervals"), now)
+        un, av = num_or_none(un_i), num_or_none(av_i)
+    asset = m.get("affectedAsset") or {}
+    parts = m.get("marketParticipants") or []
+    unit = str(cap.get("unitMeasure") or "").strip()
+    return {
+        "thread": it.get("threadKey"), "title": m.get("title"),
+        "name": asset.get("name") or it.get("facilityName") or m.get("title") or "?", "facility": it.get("facilityName"),
+        "eic": asset.get("eic"), "participant": parts[0].get("name") if parts else None,
+        "event_type": ev.get("eventType"), "direction": str(m.get("direction") or "")[:40] or None,
+        "start": iso(start), "end": iso(stop), "open_end": stop is None,
+        "planned": planned_flag(m.get("unavailabilityType")), "unit": unit or None,
+        "installed": nom, "unavailable": un, "available": av,
+        "reason": m.get("unavailabilityReason"), "reason_hu": m.get("unavailabilityReasonHun"),
+        "published": it.get("publishedAt"), "first_published": it.get("firstPublishedAt"), "version": it.get("versionNo"),
     }
 
 
@@ -109,13 +161,11 @@ def fetch_page(http, url, params, headers, errors, sleep=time.sleep):
     return None
 
 
-def collect(http, key, now=None, sleep=time.sleep):
-    now = now or datetime.now(timezone.utc)
+def fetch_all(http, key, filt, errors, sleep=time.sleep):
+    """Az összes oldal egy szűrőre. A HUPX legfeljebb 1 lekérdezést enged másodpercenként, ezért az oldalak között vár.
+    Visszaad: (elemek, oldalak száma)."""
     headers = {"Authorization": f"Bearer {key}"}
-    filt = {"energyTypes": "ELECTRICITY", "status": "ACTIVE", "limit": 500,
-            "eventFrom": (now - timedelta(days=7)).strftime("%Y-%m-%d"),
-            "eventTo": (now + timedelta(days=45)).strftime("%Y-%m-%d")}
-    errors, items, cursor, pages = [], [], None, 0
+    items, cursor, pages = [], None, 0
     while pages < MAX_PAGES:
         params = dict(filt)
         if cursor:
@@ -131,18 +181,44 @@ def collect(http, key, now=None, sleep=time.sleep):
         sleep(1.1)   # a HUPX legfeljebb 1 lekérdezést enged másodpercenként (írásos válasz, 2026-12-03)
     else:
         errors.append(f"HUPX IIP: {MAX_PAGES} oldal után megszakítva")
+    return items, pages
+
+
+def latest_versions(items, conv, now):
     seen, out = set(), []
     for it in items:
         k = it.get("threadKey")
         if k in seen:
             continue
         seen.add(k)
-        o = convert(it, now)
+        o = conv(it, now)
         if o:
             out.append(o)
-    out.sort(key=lambda o: (o["planned"], o["start"]))
-    return {"generated_utc": iso(now), "source": "HUPX Inside Information Platform (REMIT)", "pages": pages,
-            "count": len(out), "items": out, "errors": errors}
+    return out
+
+
+def collect(http, key, now=None, sleep=time.sleep):
+    now = now or datetime.now(timezone.utc)
+    win = {"status": "ACTIVE", "limit": 500,
+           "eventFrom": (now - timedelta(days=7)).strftime("%Y-%m-%d"),
+           "eventTo": (now + timedelta(days=45)).strftime("%Y-%m-%d")}
+    errors = []
+    items, pages = fetch_all(http, key, dict(win, energyTypes="ELECTRICITY"), errors, sleep)
+    out = latest_versions(items, convert, now)
+    out.sort(key=lambda o: (plan_rank(o["planned"]), o["start"]))
+    res = {"generated_utc": iso(now), "source": "HUPX Inside Information Platform (REMIT)", "pages": pages,
+           "count": len(out), "items": out, "gas": None, "gas_pages": 0, "errors": errors}
+    if pages == 0:        # a villamosenergia-lekérés nem sikerült (kulcs vagy hiba): a gázra sem próbálkozunk
+        return res
+    sleep(1.1)
+    gerr = []
+    gitems, gpages = fetch_all(http, key, dict(win, energyTypes="GAS"), gerr, sleep)
+    errors += [e.replace("HUPX IIP:", "HUPX IIP (gáz):", 1) for e in gerr]
+    if gpages:            # a gázlista csak sikeres lekérésnél készül: a hiányt ([] = nincs közlés) nem keverjük a hibával (None)
+        g = latest_versions(gitems, convert_gas, now)
+        g.sort(key=lambda o: (plan_rank(o["planned"]), o["start"]))
+        res["gas"], res["gas_pages"] = g, gpages
+    return res
 
 
 PROBE_PAGES = 4          # kategóriánként legfeljebb ennyi oldal (a felderítéshez a szerkezet kell, nem a teljes adat)
@@ -243,7 +319,7 @@ def main():
         return 0
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"HUPX: {res['count']} villamosenergia-kiesés, {res['pages']} oldal -> {args.out}")
+    print(f"HUPX: {res['count']} villamosenergia-kiesés ({res['pages']} oldal), gázközlés: {'nincs adat' if res['gas'] is None else len(res['gas'])} -> {args.out}")
     return 0
 
 

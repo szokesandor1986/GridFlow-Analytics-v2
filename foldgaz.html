@@ -124,6 +124,13 @@ td small{color:var(--muted);display:block;font-size:11.5px;font-weight:400}
     <p class="note" id="gz_lngNote"></p>
   </section>
   <footer id="foot"></footer>
+  <section class="card" id="gz_cRemit" data-src="HUPX Inside Information Platform (REMIT bennfentes információk), iip.hupx.hu" style="display:none">
+    <h2>Gáz-infrastruktúra kiesések a HUPX közlései szerint</h2>
+    <p class="hint">A piaci szereplők REMIT szerint közzétett közleményei a földgáztárolók és a betáplálás kiesésről vagy korlátozásáról. A mennyiséget és a mértékegységet úgy mutatjuk, ahogy a közlő megadta (átváltás nélkül); a „tervezett” és „nem tervezett” jelzés is az övé.</p>
+    <div id="gz_remitBody"></div>
+    <p class="note">Ez közölt tény, nem hatásbecslés: a közlésből nem következik ellátási zavar vagy árhatás. Az időszak a közlés szerinti; a közlők utólag módosíthatnak. A „nincs közölve” azt jelenti, hogy a közlés nem tartalmazza az adatot, nem azt, hogy nulla.</p>
+  </section>
+
   <p class="note" style="text-align:center;margin:6px 0 24px" id="ver">Oldalverzió: v2 · 2026-11-25 / 1</p>
 </main>
 
@@ -778,6 +785,52 @@ function proxySection(){
 })();
 
 
+// ================================================================ Gáz-infrastruktúra kiesések (hupx.json "gas": HUPX IIP, REMIT)
+const REMIT = (() => {
+  const STALE_H = 6;                                   // ennél régebbi hupx.json állapotát nem tekintjük frissnek (mint a figyelőben)
+  const TYPE = {"Injection unavailability":"Betáplálási kiesés", "Storage unavailability":"Tárolói kiesés"};
+  const UNIT = {"MCM/D":"MCM/d (millió m³/nap)", "GWH":"GWh"};
+  let X = null;
+  const state = (o, ref) => { const a = Date.parse(o.start), b = o.open_end || !o.end ? Infinity : Date.parse(o.end), t = ref.getTime();
+    return t < a ? "később kezdődik" : t >= b ? "véget ért" : "folyamatban"; };
+  const qty = (v, u) => v == null ? "nincs közölve" : nf0.format(v);
+  function render(){
+    const card = $("gz_cRemit"), body = $("gz_remitBody");
+    card.style.display = "";
+    if (!X || !Array.isArray(X.gas)){
+      body.innerHTML = '<div class="nodata">' + (X ? "A HUPX gázközlései a legutóbbi gyűjtéskor nem érhetők el." : "A HUPX közlései most nem érhetők el (hiányzik a kulcs, vagy a platform nem válaszolt a legutóbbi gyűjtéskor).") + '</div>';
+      return;
+    }
+    const ref = X.demo ? new Date(X.generated_utc) : NOW, gen = Date.parse(X.generated_utc);
+    const stale = !X.demo && isFinite(gen) && NOW.getTime() - gen > STALE_H * 3600e3;
+    const head = (X.demo ? '<p class="note">Demo adat: kitalált közlések, nem valós közlemények.</p>' : "") +
+      (stale ? '<div class="nodata">Nincs friss adat: a HUPX-közlések utolsó frissítése ' + esc(fFull.format(new Date(gen))) + ', ez régebbi, mint ' + STALE_H + ' óra.</div>' : "");
+    if (!X.gas.length){ body.innerHTML = head + '<div class="nodata">A HUPX nem közölt gáz-infrastruktúra kiesést erre az időszakra (az elmúlt 7 nap és a következő 45 nap).</div>'; return; }
+    const rows = X.gas.map(o => Object.assign({}, o, {st: state(o, ref)})).sort((a, b) => ({"folyamatban":0, "később kezdődik":1, "véget ért":2})[a.st] - ({"folyamatban":0, "később kezdődik":1, "véget ért":2})[b.st] || String(a.start).localeCompare(String(b.start)));
+    const n = (k) => rows.filter(r => r.st === k).length, unpl = rows.filter(r => r.planned === false).length, notype = rows.filter(r => r.planned !== true && r.planned !== false).length;
+    const sum = '<p class="note" style="margin:0 0 10px">' + rows.length + " közlés: " + n("folyamatban") + " folyamatban, " + n("később kezdődik") + " később kezdődik, " + n("véget ért") + " már véget ért" +
+      "; nem tervezett: " + unpl + (notype ? "; a típus nincs megadva: " + notype : "") + ". A legutóbbi közzététel: " + esc(fFull.format(new Date(rows.map(r => r.published).filter(Boolean).sort().pop() || gen))) + ".</p>";
+    const MAXR = 15;
+    const tr = rows.slice(0, MAXR).map(o => {
+      const u = o.unit ? (UNIT[String(o.unit).toUpperCase()] || o.unit) : "";
+      const q = (o.unavailable == null && o.available == null && o.installed == null) ? "nincs közölve" :
+        "kieső " + qty(o.unavailable) + "<br>elérhető " + qty(o.available) + "<br>névleges " + qty(o.installed) + (u ? " " + esc(u) : "");
+      return '<tr><td class="nm">' + esc(o.name) + (o.participant ? '<br><span style="color:var(--ink2);font-size:12.5px">' + esc(o.participant) + '</span>' : "") + '</td><td>' + esc(TYPE[o.event_type] || o.event_type || "nincs közölve") +
+        (o.direction ? '<br><span style="color:var(--ink2);font-size:12.5px">irány: ' + esc(o.direction) + '</span>' : "") + '</td><td>' +
+        (o.planned === true ? "tervezett" : o.planned === false ? "nem tervezett" : "nincs közölve") + '</td><td class="num">' + q + '</td><td>' + esc(fDate.format(new Date(o.start))) + " – " +
+        (o.open_end || !o.end ? "nyitott" : esc(fDate.format(new Date(o.end)))) + '<br><span style="color:var(--ink2);font-size:12.5px">' + o.st + '</span></td><td class="hide-sm">' + esc(o.reason_hu || o.reason || "") + '</td></tr>';
+    }).join("");
+    body.innerHTML = head + sum + '<div class="tbl"><table><thead><tr><th>Létesítmény</th><th>Típus</th><th>Jelleg</th><th>Mennyiség (a közlés szerint)</th><th>Időszak</th><th class="hide-sm">Ok</th></tr></thead><tbody>' + tr + '</tbody></table></div>' +
+      (rows.length > MAXR ? '<p class="note">További ' + (rows.length - MAXR) + ' közlés nem látszik.</p>' : "");
+  }
+  async function load(){
+    const demo = new URLSearchParams(location.search).get("demo");
+    try { X = await getJson(demo ? "demo-hupx.json" : "hupx.json"); } catch (e) { X = null; }
+    render();
+  }
+  return {load, render};
+})();
+
 function banners(){
   const G = GAS.data();
   if (!G){ $("banners").innerHTML = ""; return; }
@@ -797,11 +850,11 @@ function meta(){
 function foot(){
   const G = GAS.data(), errs = (G && G.errors) || [];
   $("foot").innerHTML =
-    '<p>Források: tározói adatok a GIE AGSI+ platformról (agsi.gie.eu), a magyar határpontok fizikai áramlása az ENTSOG átláthatósági platformról (transparency.entsog.eu), az LNG-terminálok adatai a GIE ALSI platformról (alsi.gie.eu). Mindhárom tájékoztató adat; a közlők utólag javíthatnak rajta.</p>' +
+    '<p>Források: tározói adatok a GIE AGSI+ platformról (agsi.gie.eu), a magyar határpontok fizikai áramlása az ENTSOG átláthatósági platformról (transparency.entsog.eu), az LNG-terminálok adatai a GIE ALSI platformról (alsi.gie.eu). Mindhárom tájékoztató adat; a közlők utólag javíthatnak rajta. A kiesés-közlések forrása a HUPX Inside Information Platform (iip.hupx.hu, REMIT).</p>' +
     (errs.length ? '<details><summary>Adatminőség: ' + errs.length + ' hiba vagy figyelmeztetés</summary><p>' + esc(errs.slice(0, 20).join("; ")) + '</p></details>' : "");
 }
 (async function(){
-  await GAS.load(); banners(); meta(); foot();
+  await GAS.load(); banners(); meta(); foot(); if (GAS.data()) REMIT.load();
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(GAS.render, 120); });
   document.addEventListener("gf-theme", GAS.render);   // assets/gf.js: kézi témaváltó és rendszerbeállítás
 })();

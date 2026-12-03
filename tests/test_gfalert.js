@@ -202,6 +202,11 @@ eq(find(R, "unplanned").value, 400, "hiányzó kieső MW-nél a névleges − el
 R = base(hupx([hx({ unavail_mw: null, nominal_mw: null, avail_mw: null }), hx({ name: "Y", unavail_mw: 250 })]));
 eq(find(R, "unplanned").value, 250, "a MW nélküli közlés nem számít nullának, nem torzítja az összeget");
 ok(/1 közlésnél nincs MW-érték/.test(chk(R, "unplanned").now), "a MW nélküli közlés száma kiírva");
+R = base(hupx([hx({ planned: null, unavail_mw: 800 }), hx({ name: "Z", unavail_mw: 250 })]));
+eq(find(R, "unplanned").value, 250, "a nem közölt típusú (planned: null) közlés se tervezettnek, se nem tervezettnek nem számít");
+ok(/1 közlésnél nincs típus/.test(chk(R, "unplanned").now), "a típus nélküli közlés száma kiírva: " + chk(R, "unplanned").now);
+R = base(hupx([hx({ planned: null, unavail_mw: 900 })]));
+eq(find(R, "unplanned"), undefined, "csak típus nélküli, nagy közlés: nincs jelzés (nem találgatunk)");
 R = base(hupx([hx({ unavail_mw: 400 })], NOW - 10 * HOUR));
 eq(find(R, "unplanned"), undefined, "elavult HUPX-fájl (10 óra) nem ad jelzést");
 ok(/HUPX: nincs friss adat/.test(chk(R, "unplanned").now), "az elavultság kimondva: " + chk(R, "unplanned").now);

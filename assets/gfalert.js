@@ -48,20 +48,22 @@
   function clip(t, n) { t = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; }
 
   // A hupx.json termelői kiesései a megadott pillanatban. state: "nodata" (nincs fájl), "stale" (túl régi), "ok".
-  // Hiányzó MW-érték nem nulla: az ilyen közlést külön számoljuk (noMw), az összegbe nem kerül.
+  // Hiányzó MW-érték nem nulla: az ilyen közlést külön számoljuk (noMw), az összegbe nem kerül. Ugyanígy a nem közölt típusú
+  // (tervezett / nem tervezett) közlés külön számláló (noType): se tervezettnek, se nem tervezettnek nem vesszük.
   A.hupxAt = function (X, atMs, nowMs, cfg) {
     var c = (cfg || A.CFG).unplanned;
-    if (!X || !Array.isArray(X.items)) return { state: "nodata", items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
+    if (!X || !Array.isArray(X.items)) return { state: "nodata", items: [], up: 0, pl: 0, noMw: 0, noType: 0, unplanned: [], planned: [] };
     var gen = Date.parse(X.generated_utc);
-    if (isFinite(gen) && nowMs - gen > c.staleHours * 3600e3) return { state: "stale", generatedMs: gen, items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
-    var out = { state: "ok", generatedMs: isFinite(gen) ? gen : null, items: [], up: 0, pl: 0, noMw: 0, unplanned: [], planned: [] };
+    if (isFinite(gen) && nowMs - gen > c.staleHours * 3600e3) return { state: "stale", generatedMs: gen, items: [], up: 0, pl: 0, noMw: 0, noType: 0, unplanned: [], planned: [] };
+    var out = { state: "ok", generatedMs: isFinite(gen) ? gen : null, items: [], up: 0, pl: 0, noMw: 0, noType: 0, unplanned: [], planned: [] };
     X.items.forEach(function (it) {
       if (!it || !/production|generation/i.test(String(it.event_type || ""))) return;          // csak termelői kiesés
       var st = Date.parse(it.start), en = it.open_end || !it.end ? Infinity : Date.parse(it.end);
       if (!isFinite(st) || st > atMs || !(en > atMs)) return;                                    // az adott pillanatban nem érvényes
       var d = num(it.unavail_mw) ? it.unavail_mw : (num(it.nominal_mw) && num(it.avail_mw) ? it.nominal_mw - it.avail_mw : null);
       if (!num(d) || d <= 0) { out.noMw++; return; }
-      var o = { name: it.name || it.title || "ismeretlen egység", participant: it.participant || "", d: d, planned: !!it.planned, startMs: st, endMs: en, reason: it.reason_hu || it.reason || "" };
+      if (it.planned !== true && it.planned !== false) { out.noType++; return; }               // a típus (tervezett / nem tervezett) nincs közölve: nem találgatjuk
+      var o = { name: it.name || it.title || "ismeretlen egység", participant: it.participant || "", d: d, planned: it.planned === true, startMs: st, endMs: en, reason: it.reason_hu || it.reason || "" };
       out.items.push(o);
       if (o.planned) { out.pl += d; out.planned.push(o); } else { out.up += d; out.unplanned.push(o); }
     });
@@ -234,7 +236,7 @@
     return {
       id: "hupxOutages", label: lab,
       text: "nem tervezett " + nf(H.up, 0) + " MW, tervezett " + nf(H.pl, 0) + " MW, összesen " + H.items.length + " közlés" + (top.length ? "; a legnagyobbak: " + top.join(", ") : "") +
-        (H.noMw ? ". " + H.noMw + " közlésnél nincs MW-érték, ezeket nem számoltuk be" : "") + ". Az ENTSO-E kiesési adatával nem párosítható egységenként, ezért az összegeket nem adjuk össze.",
+        (H.noMw ? ". " + H.noMw + " közlésnél nincs MW-érték, ezeket nem számoltuk be" : "") + (H.noType ? ". " + H.noType + " közlésnél nincs megadva, hogy tervezett-e, ezeket nem számoltuk be" : "") + ". Az ENTSO-E kiesési adatával nem párosítható egységenként, ezért az összegeket nem adjuk össze.",
       q: { kind: "measured", source: "HUPX IIP (REMIT)", time: "" }
     };
   }
@@ -372,7 +374,7 @@
     }
     var parts = [
       eUp != null ? "ENTSO-E: " + nf(eUp, 0) + " MW nem tervezett, " + nf(ePl, 0) + " MW tervezett" : "ENTSO-E: nincs adat",
-      hOk ? "HUPX: " + nf(H.up, 0) + " MW nem tervezett, " + nf(H.pl, 0) + " MW tervezett" + (H.noMw ? " (" + H.noMw + " közlésnél nincs MW-érték)" : "") : H.state === "stale" ? "HUPX: nincs friss adat" : "HUPX: nincs adat"
+      hOk ? "HUPX: " + nf(H.up, 0) + " MW nem tervezett, " + nf(H.pl, 0) + " MW tervezett" + (H.noMw ? " (" + H.noMw + " közlésnél nincs MW-érték)" : "") + (H.noType ? " (" + H.noType + " közlésnél nincs típus)" : "") : H.state === "stale" ? "HUPX: nincs friss adat" : "HUPX: nincs adat"
     ];
     var hUp = hOk ? H.up : 0, up = Math.max(eUp || 0, hUp), fromH = hOk && hUp >= (eUp || 0) && hUp > 0, both = eUp != null && hOk, overlap = (eUp || 0) > 0 && hUp > 0;   // „legalább”: csak ha mindkét forrás jelez, és az egységek átfedése nem zárható ki
     var lvl = up >= c.high ? "high" : up >= c.warn ? "info" : null;

@@ -526,6 +526,55 @@ def test_foldgaz_map(browser, base):
     pg.close()
 
 
+def test_foldgaz_remit(browser, base):
+    """Földgáz: a HUPX gáz-infrastruktúra kiesések kártyája (hupx.json "gas"): közölt mennyiség és mértékegység átváltás nélkül,
+    a hiány nem nulla, az üres lista és a hiányzó fájl külön szöveg."""
+    bad = r"\b(NaN|undefined|null|Infinity)\b"
+    X = _demo_json("demo-hupx.json")
+
+    def run(label, body, vp=None):
+        errs = []
+        pg = browser.new_page(viewport=vp or {"width": 1100, "height": 900})
+        pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+        if body is None:
+            pg.route("**/demo-hupx.json*", lambda r: r.fulfill(status=404, body="nincs"))
+        else:
+            pg.route("**/demo-hupx.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
+        pg.goto("%s/foldgaz.html?demo=1&modul=1" % base)
+        pg.wait_for_timeout(3500)
+        d = pg.evaluate("(() => { const c = document.getElementById('gz_cRemit'); return {vis: c && c.style.display !== 'none', txt: c ? c.innerText : '', rows: c ? c.querySelectorAll('tbody tr').length : 0, ov: document.documentElement.scrollWidth - document.documentElement.clientWidth}; })()")
+        check(not errs, "Gáz-kiesések / %s: nincs JS-hiba %s" % (label, errs[:2]))
+        check(not re.search(bad, d["txt"]), "Gáz-kiesések / %s: nincs NaN/undefined/null a szövegben" % label)
+        check(d["ov"] <= 1, "Gáz-kiesések / %s: nincs vízszintes túlcsordulás (%s px)" % (label, d["ov"]))
+        pg.close()
+        return d
+
+    d = run("demo", X)
+    check(d["vis"] and d["rows"] == 5, "Gáz-kiesések / demo: a kártya látszik, 5 közlés a táblában (%s)" % d["rows"])
+    check("MCM/d (millió m³/nap)" in d["txt"] and "GWh" in d["txt"], "Gáz-kiesések / demo: a közölt mértékegység változatlanul látszik")
+    check("Betáplálási kiesés" in d["txt"] and "Tárolói kiesés" in d["txt"], "Gáz-kiesések / demo: a típusok magyarul")
+    check(all(x in d["txt"] for x in ("kieső 20", "elérhető 80", "névleges 100 GWh")), "Gáz-kiesések / demo: a közölt mennyiségek átváltás nélkül")
+    check("Demo adat" in d["txt"] and "nem hatásbecslés" in d["txt"].replace("Ez közölt tény, nem hatásbecslés", "nem hatásbecslés"), "Gáz-kiesések / demo: demo-jelölés és a „nem hatásbecslés” megjegyzés")
+    d = run("mobil", X, {"width": 390, "height": 800})
+    check(d["vis"], "Gáz-kiesések / mobil: a kártya látszik")
+    Y = dict(X); Y["gas"] = []
+    d = run("üres lista", Y)
+    check(d["vis"] and "nem közölt gáz-infrastruktúra kiesést" in d["txt"] and d["rows"] == 0, "Gáz-kiesések / üres lista: „nem közölt”, nem hiba")
+    Y = dict(X); Y["gas"] = None
+    d = run("gázlista hiányzik", Y)
+    check(d["vis"] and "nem érhetők el" in d["txt"] and d["rows"] == 0, "Gáz-kiesések / hiányzó gázlista: „nem érhető el”, nem üres lista")
+    d = run("nincs hupx.json", None)
+    check(d["vis"] and "nem érhetők el" in d["txt"], "Gáz-kiesések / nincs hupx.json: a kártya nem tűnik el szó nélkül")
+    Y = json.loads(json.dumps(X))
+    for g in Y["gas"]:
+        g["unavailable"] = None; g["available"] = None; g["installed"] = None
+    Y["gas"][0]["planned"] = None
+    d = run("hiányzó mennyiség és típus", Y)
+    t = d["txt"]
+    check("nincs közölve" in t and "kieső 0" not in t, "Gáz-kiesések / hiányzó mennyiség: „nincs közölve”, nem 0")
+    check("a típus nincs megadva: 1" in t, "Gáz-kiesések / ismeretlen típus: külön megszámolva, nem nem tervezettként")
+
+
 def test_data_states(browser, base):
     import json
     import datetime
@@ -1631,7 +1680,7 @@ def main():
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_data_states, test_eromuvek, test_stilus, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)
             if not only or "subpath" in only:

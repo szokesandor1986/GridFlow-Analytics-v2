@@ -1015,9 +1015,9 @@ function gantt(host, items, emptyMsg){
   }
   list.forEach((o, r) => {
     const y = top + r * rh, s = new Date(o.start).getTime(), e = new Date(o.end).getTime();
-    const col = o.planned ? css("--c1") : css("--c8");
+    const col = o.planned === true ? css("--c1") : o.planned === false ? css("--c8") : css("--ink2");
     const av = o.avail_mw, nom = o.nominal_mw;
-    const txt = (o.name ? unitLabel(o.name) : ((BN[o.border] || o.border) + ": " + o.from + " → " + o.to)) + " · " + (av == null ? "?" : nf0.format(av)) + (nom ? " / " + nf0.format(nom) : "") + " MW" + (o.planned ? "" : " · nem tervezett");
+    const txt = (o.name ? unitLabel(o.name) : ((BN[o.border] || o.border) + ": " + o.from + " → " + o.to)) + " · " + (av == null ? "?" : nf0.format(av)) + (nom ? " / " + nf0.format(nom) : "") + " MW" + (o.planned === true ? "" : o.planned === false ? " · nem tervezett" : " · típus nem közölt");
     const lab = el("text", {x:x0 + 2, y:y + 12, "font-size":narrow ? 11.5 : 12.5, fill:ink, stroke:css("--surface"), "stroke-width":3, "paint-order":"stroke"}, svg); lab.textContent = txt.length > (narrow ? 44 : 90) ? txt.slice(0, narrow ? 43 : 89) + "…" : txt;
     const bx = X(s), bw = Math.max(3, X(e) - bx);
     el("rect", {x:bx, y:y + 18, width:bw, height:11, rx:3, fill:col}, svg);
@@ -1048,7 +1048,7 @@ function hupxSection(){
   gantt($("hxGantt"), L, "A HUPX nem közölt villamosenergia-kiesést erre az időszakra.");
   const R = HX.items.slice().sort((a, b) => String(b.published).localeCompare(String(a.published))).slice(0, 12);
   $("hxTable").innerHTML = '<div class="tbl"><table><thead><tr><th>Közzétéve</th><th>Egység</th><th>Típus</th><th class="r">Elérhető / névleges, MW</th><th>Időszak</th><th>Ok</th></tr></thead><tbody>' +
-    R.map(o => '<tr><td>' + (o.published ? fDate.format(new Date(o.published)) + " " + fTime.format(new Date(o.published)) : "–") + '</td><td>' + esc(o.name) + (o.participant ? '<br><span style="color:var(--ink2);font-size:12.5px">' + esc(o.participant) + '</span>' : "") + '</td><td>' + (o.planned ? "tervezett" : "nem tervezett") + '</td><td class="r num">' +
+    R.map(o => '<tr><td>' + (o.published ? fDate.format(new Date(o.published)) + " " + fTime.format(new Date(o.published)) : "–") + '</td><td>' + esc(o.name) + (o.participant ? '<br><span style="color:var(--ink2);font-size:12.5px">' + esc(o.participant) + '</span>' : "") + '</td><td>' + (o.planned === true ? "tervezett" : o.planned === false ? "nem tervezett" : "nincs közölve") + '</td><td class="r num">' +
       (o.avail_mw == null ? "?" : nf0.format(o.avail_mw)) + (o.nominal_mw ? " / " + nf0.format(o.nominal_mw) : "") + '</td><td>' + fDate.format(new Date(o.start)) + " – " + (o.open_end || !o.end ? "nyitott" : fDate.format(new Date(o.end))) + '</td><td>' + esc(o.reason_hu || o.reason || "") + '</td></tr>').join("") + '</tbody></table></div>';
 }
 

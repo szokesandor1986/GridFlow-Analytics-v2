@@ -17,7 +17,7 @@ def ok(n, msg): print(f"{n} OK  {msg}")
 f = FakeHupx(now=NOW)
 r = hupx.collect(f, "k", now=NOW, sleep=nosleep)
 assert r["errors"] == [], r["errors"]
-assert f.calls == 3 and r["pages"] == 3, f.calls              # 8 elem / 3 = 3 oldal
+assert f.calls == 4 and r["pages"] == 3, f.calls              # 8 elem / 3 = 3 oldal + 1 gáz-lekérés (üres)
 assert f.last_params[0]["energyTypes"] == "ELECTRICITY" and f.last_params[0]["status"] == "ACTIVE"
 assert "cursor" not in f.last_params[0] and f.last_params[1]["cursor"] == "3"
 assert f.last_params[0]["eventFrom"] == "2026-11-17" and f.last_params[0]["eventTo"] == "2027-01-08"
@@ -57,10 +57,46 @@ ok(6, "felderítő próba: szerkezet és darabszám, név, cím, résztvevő és
 sl = []
 f = FakeHupx(now=NOW)
 hupx.collect(f, "k", now=NOW, sleep=sl.append)
-assert sl == [1.1, 1.1], sl                                      # 3 oldal: két várakozás az oldalak között
-ok(7, "az oldalak között 1,1 s szünet (HUPX: legfeljebb 1 lekérdezés/s)")
+assert sl == [1.1, 1.1, 1.1], sl                                 # 3 oldal: két várakozás, és egy a villamosenergia- és a gáz-lekérés között
+f = FakeHupx(now=NOW, gas=4)
+sl = []
+hupx.collect(f, "k", now=NOW, sleep=sl.append)
+assert f.calls == 5 and sl == [1.1, 1.1, 1.1, 1.1], (f.calls, sl)   # 3 + 2 oldal: a lekérések között mindenhol 1,1 s
+ok(7, "minden lekérés között 1,1 s szünet (HUPX: legfeljebb 1 lekérdezés/s)")
 f = FakeHupx(now=NOW, key="jo")
 r = hupx.probe(f, "rossz", now=NOW, sleep=nosleep)
 assert all(v["items"] == 0 for v in r["datasets"].values()) and r["errors"]
 ok(8, "401: a próba hibát jelez, nem dob kivételt")
+# ---- a típus kis- és nagybetűje (a valódi HUPX-ban előfordul a "PLANNED")
+f = FakeHupx(now=NOW, upper_planned=1)
+r = hupx.collect(f, "k", now=NOW, sleep=nosleep)
+o = next(x for x in r["items"] if x["name"] == "DEMO egység 1")
+assert o["planned"] is True, o["planned"]
+assert hupx.planned_flag("PLANNED") is True and hupx.planned_flag(" planned ") is True and hupx.planned_flag("Unplanned") is False
+assert hupx.planned_flag("UNPLANNED") is False and hupx.planned_flag("") is None and hupx.planned_flag(None) is None and hupx.planned_flag("Other") is None
+ok(9, "a típus kis- és nagybetűtől független; a hiányzó vagy ismeretlen típus nem „nem tervezett”, hanem None")
+
+# ---- gáz-közlések
+f = FakeHupx(now=NOW, gas=4)
+r = hupx.collect(f, "k", now=NOW, sleep=nosleep)
+assert r["errors"] == [] and r["gas_pages"] == 2 and len(r["gas"]) == 4 and r["count"] == 6
+assert f.last_params[-1]["energyTypes"] == "GAS" and f.last_params[-1]["status"] == "ACTIVE"
+g = r["gas"][0]
+assert g["unit"] in ("GWH", "MCM/D") and g["planned"] is True and g["facility"].startswith("DEMO tároló")
+assert g["installed"] is not None and g["unavailable"] is not None and g["available"] is not None
+assert {x["event_type"] for x in r["gas"]} == {"Injection unavailability", "Storage unavailability"}
+assert all(x["unit"] == ("MCM/D" if x["event_type"].startswith("Injection") else "GWH") for x in r["gas"])   # a mértékegység változatlanul, átváltás nélkül
+ok(10, "gáz-közlések: a valódi szerkezetből (facilityName, közvetlen kapacitásmezők), mértékegység átváltás nélkül")
+f = FakeHupx(now=NOW, gas=0)
+r = hupx.collect(f, "k", now=NOW, sleep=nosleep)
+assert r["gas"] == [] and r["gas_pages"] == 1 and r["count"] == 6
+ok(11, "nincs gázközlés: üres lista (nem közölt), nem hiba és nem hiányzó adat")
+class GasFail(FakeHupx):
+    def get(self, url, params=None, headers=None, timeout=60):
+        if (params or {}).get("energyTypes") == "GAS":
+            e = RuntimeError("HTTP 500"); e.status_code = 500; raise e
+        return super().get(url, params, headers, timeout)
+r = hupx.collect(GasFail(now=NOW, gas=2), "k", now=NOW, sleep=nosleep)
+assert r["count"] == 6 and r["gas"] is None and r["gas_pages"] == 0 and any("gáz" in e for e in r["errors"])
+ok(12, "a gáz-lekérés hibája nem rontja a villamosenergia-adatot; a gázlista hiányzik (None), nem üres")
 print("MINDEN TESZT ÁTMENT")

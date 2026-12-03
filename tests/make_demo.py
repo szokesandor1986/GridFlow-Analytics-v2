@@ -108,11 +108,11 @@ hx = importlib.util.module_from_spec(hspec)
 hspec.loader.exec_module(hx)
 from fake_hupx_client import FakeHupx  # noqa: E402
 _hn = _dt(2026, 11, 23, 13, 20, tzinfo=_tz.utc)
-hj = hx.collect(FakeHupx(n=9, page=4, now=_hn), "k", now=_hn)
+hj = hx.collect(FakeHupx(n=9, page=4, now=_hn, gas=5), "k", now=_hn)
 hj["demo"] = True
 hj["source"] = "DEMO – szintetikus adat, nem valós közlemény"
 (ROOT / "demo-hupx.json").write_text(json.dumps(hj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-print("hupx: kiesések", hj["count"], "| hibák", hj["errors"])
+print("hupx: kiesések", hj["count"], "| gáz", len(hj["gas"] or []), "| hibák", hj["errors"])
 
 # ---- időjárás (Open-Meteo formátumú, kitalált)
 wspec = importlib.util.spec_from_file_location("weather", ROOT / "weather.py")
