@@ -104,7 +104,7 @@ jobs:
         run: |
           mkdir -p dist
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json jao_probe.json status.json; do
+          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json hupx_probe.json jao_probe.json status.json; do
             curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
           done
 
@@ -176,6 +176,20 @@ jobs:
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
           curl -fsS --max-time 30 "$base/hupx.json" -o dist/hupx.json || rm -f dist/hupx.json
           python hupx.py --out dist/hupx.json
+
+      # HUPX felderítő próba (gáz és szűrő nélküli szerkezet): csak mezőneveket és darabszámokat ír a hupx_probe.json-ba, nevet nem.
+      # Ebből építjük meg a gáz-közlések valódi feldolgozását. Hiba esetén nem akadályoz.
+      - name: HUPX felderítő próba (gáz)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          HUPX_KEY: ${{ secrets.HUPX_KEY }}
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          curl -fsS --max-time 30 "$base/hupx_probe.json" -o dist/hupx_probe.json || rm -f dist/hupx_probe.json
+          sleep 2
+          python hupx.py --probe --out dist/hupx_probe.json
 
       # JAO (Core flow-based) felderítő próba: a mezőneveket a logban és a jao_probe.json-ban rögzíti. Hiba esetén nem akadályoz.
       - name: JAO felderítő próba
