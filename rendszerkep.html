@@ -79,7 +79,7 @@
     Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
       GF.loaded();
       var E = r[0], D = r[1], F = r[2], ref = (E && E.generated_utc) || (D && D.generated_utc);
-      var bOpt = { demo: demo || !!((E && E.demo) || (D && D.demo)), generatedUtc: ref, staleHours: 3, what: "a rendszerábra adatai", demoText: "A kitalált minta csak az oldal működését mutatja." };
+      var bOpt = { demo: demo || !!((E && E.demo) || (D && D.demo)), generatedUtc: ref, staleHours: 3, collectHours: 1.5, what: "a rendszerábra adatai", demoText: "A kitalált minta csak az oldal működését mutatja." };
       GF.banners($("banners"), bOpt);
       var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
       // Ha a friss rendszerirányítói fájl hiányzik vagy nem friss, a történeti tár óránkénti adata a tartalék (mint a Részletes rendszerállapotban).

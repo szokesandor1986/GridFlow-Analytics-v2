@@ -53,12 +53,15 @@ def last_hour(ts, arrays):
     return best
 
 
-def entry(last, now, span_h):
-    """span_h: ennyi órát fed le az utolsó érték (óránkénti adatnál 1, pillanatértéknél 0)."""
+def entry(last, now, span_h, ref=None):
+    """span_h: ennyi órát fed le az utolsó érték (óránkénti adatnál 1, pillanatértéknél 0).
+    lag_h: az utolsó adat vége óta eltelt idő MOST; lag_at_collection_h: ugyanez a gyűjtés (ref, a fájl generálási ideje) pillanatában,
+    vagyis a FORRÁS késése, a gyűjtés csúszásától függetlenül."""
     if last is None:
-        return {"last_ts": None, "lag_h": None}
-    lag = (now - (last + timedelta(hours=span_h))).total_seconds() / 3600
-    return {"last_ts": iso(last), "lag_h": round(max(0.0, lag), 2)}   # a még le nem zárult (vagy jövőbeli) óra késése 0
+        return {"last_ts": None, "lag_h": None, "lag_at_collection_h": None}
+    end = last + timedelta(hours=span_h)
+    f = lambda t: round(max(0.0, (t - end).total_seconds() / 3600), 2)   # noqa: E731  (a még le nem zárult vagy jövőbeli óra késése 0)
+    return {"last_ts": iso(last), "lag_h": f(now), "lag_at_collection_h": f(ref) if ref else None}
 
 
 def build(dist, now, event=None, prev=None):
@@ -72,14 +75,15 @@ def build(dist, now, event=None, prev=None):
     load_a = [(E.get("load") or {}).get("actual")]
     flows = [v.get("phys_net") for v in (E.get("flows") or {}).values() if isinstance(v, dict)]
     imb = [(E.get("imbalance") or {}).get(k) for k in ("long", "short")]
+    eg, dg, fg = parse(E.get("generated_utc")), parse(D.get("generated_utc")), parse(F.get("generated_utc"))
     src = {
-        "generation": entry(last_hour(ets, gen), now, 1),
-        "load": entry(last_hour(ets, load_a), now, 1),
-        "flows_physical": entry(last_hour(ets, flows), now, 1),
-        "imbalance": entry(last_hour(ets, imb), now, 1),
+        "generation": entry(last_hour(ets, gen), now, 1, eg),
+        "load": entry(last_hour(ets, load_a), now, 1, eg),
+        "flows_physical": entry(last_hour(ets, flows), now, 1, eg),
+        "imbalance": entry(last_hour(ets, imb), now, 1, eg),
     }
     hu = ((D.get("prices") or {}).get("zones") or {}).get("HU")
-    src["price_da_hu"] = entry(last_hour(((D.get("prices") or {}).get("ts")) or [], [hu]), now, 0)
+    src["price_da_hu"] = entry(last_hour(((D.get("prices") or {}).get("ts")) or [], [hu]), now, 0, dg)
     m = F.get("minute") or {}
     t0, step, mean = parse(m.get("t0")), m.get("step"), m.get("mean")
     fl = None
@@ -88,19 +92,21 @@ def build(dist, now, event=None, prev=None):
             if mean[i] is not None:
                 fl = t0 + timedelta(seconds=i * step)
                 break
-    src["frequency"] = entry(fl, now, 0)
+    src["frequency"] = entry(fl, now, 0, fg)
     files = {
         "engineer": iso(parse(E.get("generated_utc"))),
         "data": iso(parse(D.get("generated_utc"))),
         "frequency": iso(parse(F.get("generated_utc"))),
         "hupx": iso(parse(X.get("generated_utc"))),
     }
+    age = lambda t: None if t is None else round(max(0.0, (now - t).total_seconds() / 3600), 2)   # noqa: E731
+    file_age = {"engineer": age(eg), "data": age(dg), "frequency": age(fg), "hupx": age(parse(X.get("generated_utc")))}
     collector = None
     if isinstance(S, dict):
         collector = {"attempt_utc": iso(parse(S.get("generated_utc"))), "ok": S.get("ok"), "reason": S.get("reason"), "errors": (S.get("errors") or [])[:10]}
     log = [x for x in ((prev or {}).get("log") or []) if isinstance(x, dict) and x.get("t")]
     log.append({"t": iso(now), "event": event, "engineer_file": files["engineer"],
-                "generation_last": src["generation"]["last_ts"], "generation_lag_h": src["generation"]["lag_h"],
+                "generation_last": src["generation"]["last_ts"], "generation_lag_h": src["generation"]["lag_h"], "generation_lag_at_collection_h": src["generation"]["lag_at_collection_h"], "engineer_age_h": file_age["engineer"],
                 "load_last": src["load"]["last_ts"], "frequency_last": src["frequency"]["last_ts"]})
     seen, out = set(), []
     for x in reversed(log):          # azonos időbélyeg csak egyszer
@@ -108,8 +114,8 @@ def build(dist, now, event=None, prev=None):
             seen.add(x["t"])
             out.append(x)
     log = list(reversed(out))[-LOG_MAX:]
-    return {"generated_utc": iso(now), "event": event, "files_generated_utc": files, "sources": src, "collector": collector, "log": log,
-            "note": "lag_h: az utolsó közölt adat vége óta eltelt órák (óránkénti adatnál az óra végétől, frekvenciánál az időponttól). Ha a files_generated_utc friss, de a lag_h nagy, a forrás késik; ha a fájl maga régi, a gyűjtés késik."}
+    return {"generated_utc": iso(now), "event": event, "files_generated_utc": files, "file_age_h": file_age, "sources": src, "collector": collector, "log": log,
+            "note": "lag_at_collection_h: az utolsó közölt adat vége és a fájl generálása között eltelt órák (óránkénti adatnál az óra végétől, frekvenciánál az időponttól) – a FORRÁS késése. file_age_h: a fájl kora most – a GYŰJTÉS csúszása. lag_h: az adat kora most (a kettő összege)."}
 
 
 def main():

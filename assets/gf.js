@@ -173,9 +173,13 @@
     var miss = (o.missing || []).filter(Boolean), part = (o.partial || []).filter(Boolean);
     // Forrásadat-késés: az adatfájl lehet friss, de a benne lévő utolsó közölt adat régi (a forrás késik). o.dataUtc: az utolsó közölt adat kezdete,
     // o.dataSpanH: ennyi órát fed le (óránkénti adatnál 1, alapértelmezés), o.lagHours: ennél nagyobb késésnél jelzünk (alapértelmezés 3 óra).
-    var lagH = GF.lagH(o.dataUtc, now, o.dataSpanH), lagging = !o.demo && !stale && lagH != null && lagH > (o.lagHours || 3);
+    // A jelzés a FORRÁS késésére vonatkozik: az utolsó közölt adat vége és a gyűjtés ideje (generatedUtc) között eltelt idő (srcLagH). Ha a gyűjtés
+    // ideje nem ismert, a mostani időhöz mér. A gyűjtés csúszása külön van: o.collectHours (csak ha megadják) fölött a fájl kora jelez (slow).
+    var lagH = GF.lagH(o.dataUtc, now, o.dataSpanH), srcLagH = GF.lagH(o.dataUtc, gen != null ? gen : now, o.dataSpanH);
+    var lagging = !o.demo && !stale && srcLagH != null && srcLagH > (o.lagHours || 4);
+    var slow = !o.demo && !stale && o.collectHours != null && ageH != null && ageH > o.collectHours;
     var kind = o.demo ? "demo" : stale ? "stale" : lagging ? "lag" : (miss.length || part.length) ? "partial" : "live";
-    return { kind: kind, ageH: ageH, stale: stale, lagH: lagH, lagging: lagging, missing: miss, partial: part };
+    return { kind: kind, ageH: ageH, stale: stale, lagH: lagH, srcLagH: srcLagH, lagging: lagging, slow: slow, missing: miss, partial: part };
   };
   // Az utolsó közölt adat vége óta eltelt órák (null, ha nincs adat); a még le nem zárult óra késése 0.
   GF.lagH = function (dataUtc, now, spanH) {
@@ -194,13 +198,15 @@
     });
     return best == null ? null : new Date(best).toISOString();
   };
+  function durText(h) { if (h == null) return ""; var m = Math.round(h * 60); return m < 90 ? m + " perc" : fmtNum(Math.round(h * 10) / 10) + " óra"; }
+  GF.durText = durText;
   function ageText(h) { if (h == null) return ""; var m = Math.round(h * 60); return m < 90 ? m + " perce" : fmtNum(Math.round(h * 10) / 10) + " órája"; }
   GF.ageText = ageText;
   var KIND_TXT = { live: "Valós adat", demo: "Demo adat", stale: "Elavult adat", lag: "Késő forrásadat", partial: "Részben hiányos adat" };
   var KIND_ICO = { live: "●", demo: "◆", stale: "▲", lag: "▲", partial: "◐" };
   // Rövid címke az állapotsorba: szöveg + jel, nem csak szín.
   GF.stateTag = function (st) {
-    var t = KIND_TXT[st.kind] + (st.kind === "live" || st.kind === "stale" ? ", frissítve " + ageText(st.ageH) : st.kind === "lag" ? ", az utolsó közölt adat " + ageText(st.lagH) + " ért véget" : "");
+    var t = KIND_TXT[st.kind] + (st.kind === "live" || st.kind === "stale" ? ", frissítve " + ageText(st.ageH) : st.kind === "lag" ? ", a forrás " + durText(st.srcLagH) + " késéssel közöl" : "");
     return '<span class="state ' + st.kind + '"><span aria-hidden="true">' + KIND_ICO[st.kind] + '</span> ' + GF.esc(t) + '</span>';
   };
   // Sávok az oldal tetejére. Csak ténylegesen betöltött adatból épül.
@@ -208,7 +214,8 @@
     var st = GF.state(o), b = [], what = o.what || "az adatgyűjtés";
     if (st.kind === "demo") b.push('<div class="banner demo" role="status"><b>DEMO ADAT</b> – szintetikus, nem valós mérés. ' + GF.esc(o.demoText || "Csak az oldal kinézetének előnézete.") + '</div>');
     if (st.stale) b.push('<div class="banner warn" role="status"><b>Elavult adat.</b> ' + GF.esc(what.charAt(0).toUpperCase() + what.slice(1)) + ' utoljára ' + ageText(st.ageH) + ' frissült, az értékek nem a legfrissebb állapotot mutatják.</div>');
-    if (st.lagging) b.push('<div class="banner warn" role="status"><b>Késő forrásadat.</b> A legutóbbi közölt adat ' + GF.esc(GF.stamp(o.dataUtc)) + ' kezdetű órára vonatkozik, ez ' + ageText(st.lagH) + ' ért véget' + (st.ageH != null ? ', pedig az adatfájl ' + ageText(st.ageH) + ' frissült' : '') + '. A forrás késik, vagy a gyűjtés nem kapott frissebbet; az értékek nem a mostani állapotot mutatják.</div>');
+    if (st.lagging) b.push('<div class="banner warn" role="status"><b>Késő forrásadat.</b> A legutóbbi közölt adat ' + GF.esc(GF.stamp(o.dataUtc)) + ' kezdetű órára vonatkozik; a gyűjtéskor az óra vége már ' + ageText(st.srcLagH) + ' volt, tehát a forrás (az ENTSO-E vagy a rendszerirányító jelentése) késik' + (st.ageH != null ? '. Az adatfájl ' + ageText(st.ageH) + ' frissült' : '') + '; az értékek nem a mostani állapotot mutatják.</div>');
+    if (st.slow) b.push('<div class="banner warn" role="status"><b>Csúszik a gyűjtés.</b> Az adatfájl ' + ageText(st.ageH) + ' frissült, pedig kb. 20 percenként kellene; az ütemezett futások késnek vagy kimaradtak, ezért az értékek régebbiek a szokásosnál.</div>');
     if (st.missing.length) b.push('<div class="banner warn" role="status"><b>Hiányzó adat.</b> Még nincs: ' + st.missing.map(GF.esc).join(", ") + '. Az érintett részek üresen maradnak, nem nullát mutatnak.</div>');
     if (st.partial.length && o.showPartial) b.push('<div class="banner warn" role="status"><b>Részben hiányos adat.</b> ' + st.partial.map(GF.esc).join(" ") + '</div>');
     el.innerHTML = b.join(""); return st;

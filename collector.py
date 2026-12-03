@@ -183,6 +183,22 @@ class GroupClient:
         return out
 
 
+def exc_text(exc, limit=320):
+    """Rövid, token nélküli hibaüzenet a hibakereséshez: a kérés paraméterei (a hosszú URL-alap és a token nélkül) és az ENTSO-E
+    válaszában megadott ok (Acknowledgement <text>), ha van. Korábban 140 karakterre vágtuk, és épp a paraméterek vesztek el."""
+    import re as _re
+    t = " ".join(str(exc).split())
+    t = _re.sub(r"securityToken=[^&\s)'\"]+", "securityToken=***", t)
+    t = t.replace("https://web-api.tp.entsoe.eu/api", "")
+    resp = getattr(exc, "response", None)
+    body = getattr(resp, "text", None)
+    if isinstance(body, str) and body:
+        m = _re.search(r"<(?:\w+:)?text[^>]*>(.*?)</(?:\w+:)?text>", body, _re.S)
+        if m:
+            t += " | ENTSO-E: " + " ".join(m.group(1).split())[:160]
+    return t[:limit]
+
+
 class Batch:
     """Lekérdezések párhuzamosan. A futásidőt az ENTSO-E válaszideje adja, nem a számolás,
     ezért több kérés fut egyszerre (a limit 400 kérés/perc, mi összesen is csak ~100 kérést küldünk).
@@ -207,7 +223,7 @@ class Batch:
             name = exc.__class__.__name__
             self.dur[key] = time.monotonic() - t0
             if name not in NO_DATA:
-                self.msgs[key] = " ".join(str(exc).split())[:140]
+                self.msgs[key] = exc_text(exc)
             return ("nodata" if name in NO_DATA else "err:" + name), None
         self.dur[key] = time.monotonic() - t0
         if v is None or (hasattr(v, "__len__") and len(v) == 0):
@@ -517,6 +533,28 @@ def query_financial_balance(client, zone, start, end):
     return rows, sample
 
 
+def query_activated_energy(client, zone, business_type, start, end):
+    """17.1.E (documentType=A83). Az entsoe-py 1.0.0 nem küld processType-ot, és az ENTSO-E erre a magyar adatra 400-zal válaszol.
+    Ha az első kérés 400-at ad, egyszer megismételjük processType=A16-tal (ELLENŐRIZETLEN: az éles futás mutatja meg, hogy segít-e;
+    a hiba oka az errors listában látszik). Más hibánál és adat nélkül nem próbálkozunk."""
+    try:
+        return client.query_activated_balancing_energy(zone, start=start, end=end, business_type=business_type)
+    except Exception as exc:  # noqa: BLE001
+        if getattr(getattr(exc, "response", None), "status_code", None) != 400 or not hasattr(client, "_base_request"):
+            raise
+        from entsoe.mappings import lookup_area
+        area = lookup_area(zone)
+        r = client._base_request(params={"documentType": "A83", "processType": "A16", "controlArea_Domain": area.code,
+                                         "businessType": business_type}, start=start, end=end)
+        df = _parse_contracted(r.content, area.tz, "quantity")
+        return df.tz_convert(area.tz).truncate(before=start, after=end)
+
+
+def _parse_contracted(content, tz, label):
+    from entsoe.parsers import parse_contracted_reserve
+    return parse_contracted_reserve(content, tz, label)
+
+
 def raise_no_data():
     class NoMatchingDataError(Exception):
         pass
@@ -673,7 +711,7 @@ def collect_engineer(client, now=None, hours=48, main=None, budget_s=240, worker
     fin_start = (now.tz_convert("Europe/Budapest").normalize().replace(day=1) - pd.DateOffset(months=23))
     B.add("pénzügyi mérleg (17.1.I)", lambda: query_financial_balance(client, HOME, fin_start, now.tz_convert("Europe/Budapest").normalize() + pd.Timedelta(days=1)))
     for bt, tag in (("A96", "afrr"), ("A97", "mfrr")):
-        B.add(f"szabályozási energia {tag}", lambda bt=bt: client.query_activated_balancing_energy(HOME, start=start, end=end, business_type=bt))
+        B.add(f"szabályozási energia {tag}", lambda bt=bt: query_activated_energy(client, HOME, bt, start, end))
     B.add("beépített teljesítmény", lambda: client.query_installed_generation_capacity(HOME, start=cap_start, end=now))
     for code in NEIGHBOURS:
         for da in (False, True):

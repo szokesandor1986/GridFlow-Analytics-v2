@@ -45,6 +45,9 @@ with tempfile.TemporaryDirectory() as d:
     s = o["sources"]
     check(s["generation"]["last_ts"] == hours[n - 1 - 6], "a termelés utolsó órája a legkésőbbi nem üres érték (csoportok közül)")
     check(abs(s["generation"]["lag_h"] - 5.0) < 0.01, "az óra végétől számolt késés 5 óra: %s" % s["generation"]["lag_h"])
+    check(abs(s["generation"]["lag_at_collection_h"] - (5 - 10 / 60)) < 0.01, "a forráskésés a gyűjtés (fájl) idejéhez mér: %s" % s["generation"]["lag_at_collection_h"])
+    check(abs(o["file_age_h"]["engineer"] - 10 / 60) < 0.01 and o["file_age_h"]["data"] is None, "a fájl kora külön szerepel, hiányzó fájlnál null")
+    check(s["price_da_hu"]["lag_at_collection_h"] is None, "ref nélkül (hiányzó fájl) a gyűjtéskori késés null")
     check(s["flows_physical"]["last_ts"] == hours[n - 1 - 6], "a határáramlásnál a legfrissebb határ számít")
     check(abs(s["imbalance"]["lag_h"] - 8.0) < 0.01, "az eltérési ár késése külön látszik: %s" % s["imbalance"]["lag_h"])
     check(s["frequency"]["last_ts"] == iso(NOW - timedelta(minutes=100) + timedelta(minutes=60)) and abs(s["frequency"]["lag_h"] - 40 / 60) < 0.02, "a frekvencia utolsó nem üres percátlaga, pillanatérték-késéssel")

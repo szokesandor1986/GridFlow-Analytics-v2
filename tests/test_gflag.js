@@ -33,11 +33,25 @@ ok(st.kind === "live", "a küszöb felülírható (lagHours)");
 
 const host = { innerHTML: "" };
 st = GF.banners(host, { generatedUtc: iso(NOW - 10 * 60e3), now: NOW, staleHours: 3, dataUtc: iso(NOW - 5.7 * HOUR), what: "a rendszerábra adatai" });
-ok(/Késő forrásadat/.test(host.innerHTML) && /ért véget/.test(host.innerHTML) && /adatfájl 10 perce frissült/.test(host.innerHTML), "a sáv kimondja a késést és hogy a fájl friss: " + host.innerHTML.replace(/<[^>]+>/g, "").slice(0, 160));
+ok(/Késő forrásadat/.test(host.innerHTML) && /órája volt/.test(host.innerHTML) && /adatfájl 10 perce frissült/.test(host.innerHTML), "a sáv kimondja a késést és hogy a fájl friss: " + host.innerHTML.replace(/<[^>]+>/g, "").slice(0, 160));
 ok(!/NaN|undefined|null/.test(host.innerHTML), "nincs NaN/undefined a sávban");
-ok(/Késő forrásadat/.test(GF.stateTag(st)) && /ért véget/.test(GF.stateTag(st)), "az állapotcímke szöveggel is jelez (nem csak színnel)");
+ok(/Késő forrásadat/.test(GF.stateTag(st)) && /késéssel közöl/.test(GF.stateTag(st)), "az állapotcímke szöveggel is jelez (nem csak színnel)");
 GF.banners(host, { generatedUtc: iso(NOW - 10 * 60e3), now: NOW, dataUtc: iso(NOW - 2 * HOUR) });
 ok(!/Késő/.test(host.innerHTML), "normál késésnél nincs sáv");
+
+// forrás- és gyűjtési késés szétválasztása
+st = GF.state({ generatedUtc: iso(NOW - 3 * HOUR), now: NOW, staleHours: 6, dataUtc: iso(NOW - 3 * HOUR - 2.5 * HOUR) });
+ok(!st.lagging && Math.abs(st.srcLagH - 1.5) < 0.01 && Math.abs(st.lagH - 4.5) < 0.01, "a forráskésés a gyűjtés idejéhez mér (1,5 óra), az összkésés a mostanihoz (4,5 óra)");
+st = GF.state({ generatedUtc: iso(NOW - 3 * HOUR), now: NOW, staleHours: 6, dataUtc: iso(NOW - 3 * HOUR - 5.5 * HOUR) });
+ok(st.lagging && Math.abs(st.srcLagH - 4.5) < 0.01, "4,5 órás forráskésés a gyűjtéskor: jelez (küszöb 4 óra)");
+st = GF.state({ generatedUtc: iso(NOW - 2 * HOUR), now: NOW, staleHours: 3, collectHours: 1.5, dataUtc: iso(NOW - 3 * HOUR) });
+ok(st.slow && !st.lagging && st.kind === "live", "2 órás fájl, normál forráskésés: csak a gyűjtés csúszik (slow)");
+GF.banners(host, { generatedUtc: iso(NOW - 2 * HOUR), now: NOW, staleHours: 3, collectHours: 1.5, dataUtc: iso(NOW - 3 * HOUR) });
+ok(/Csúszik a gyűjtés/.test(host.innerHTML) && !/Késő forrásadat/.test(host.innerHTML) && /2 órája frissült|2 órája/.test(host.innerHTML), "a sáv a gyűjtés csúszását mondja, nem a forrásét: " + host.innerHTML.replace(/<[^>]+>/g, "").slice(0, 120));
+st = GF.state({ generatedUtc: iso(NOW - 2 * HOUR), now: NOW, staleHours: 3 });
+ok(!st.slow, "collectHours nélkül (lassan frissülő oldalak) nincs „csúszik” jelzés");
+st = GF.state({ generatedUtc: iso(NOW - 10 * 60e3), now: NOW, staleHours: 3, collectHours: 1.5, dataUtc: iso(NOW - 3 * HOUR) });
+ok(!st.slow && !st.lagging, "friss fájl, szokásos forráskésés: semmi sem jelez");
 
 const ts = [0, 1, 2, 3, 4, 5].map((i) => iso(NOW - (5 - i) * HOUR));
 const E = { hourly_ts: ts, generation: { gas: [1, 1, 1, 1, null, null], nuclear: [1, 1, 1, null, null, null] }, load: { actual: [1, 1, 1, 1, 1, null] } };
