@@ -1,0 +1,86 @@
+name: Aszály és talaj adatok (OVF)
+
+# Az Országos Vízügyi Főigazgatóság (OVF) Aszálymonitoring API-jának adatai az Aszály és talaj oldalhoz
+# (aszaly.json: állomások, legutóbbi értékek, 90 napos napi sor; aszaly-oras.json: az utolsó 3 nap óránkénti adata).
+# Kulcs nem kell. A mérőállomások óránként mérnek, a telemetria nyáron 2, télen 6 óránként küld, az adat legalább 1 órával később jelenik meg,
+# ezért 3 óránként elég gyűjteni; 150 percnél frissebb fájlnál a gyűjtő nem kérdez újra (cache).
+# Az eredmény a repó "data" ágára kerül, nem a main-re; mentés után a workflow elindítja az Adatfrissítést, ami közzéteszi.
+# Kézzel is indítható (Actions -> Aszály és talaj adatok (OVF) -> Run workflow):
+#   - "feltoltes": egyszeri feltöltés, a napi átlagok/összegek 90 napos sorához (60 napnyi óraadatot kér le, 10 napos szeletekben);
+#   - "multbeli_osszesites": az országos napi összesítés 2010-től (aszaly-hist.json; állomásonként, a hosszú távú összefüggésekhez).
+# Az OVF adatai tájékoztató jellegűek; a forrás megjelölése kötelező, a származtatott adat saját számítás (lásd Módszertan).
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      feltoltes:
+        description: "Egyszeri feltöltés: 60 nap óraadat a napi sorhoz (igen/nem)"
+        default: "nem"
+      multbeli_osszesites:
+        description: "Országos napi összesítés 2010-től (igen/nem)"
+        default: "nem"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ovf
+  cancel-in-progress: false
+
+jobs:
+  ovf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Függőségek
+        run: pip install -r requirements.txt
+
+      - name: Teszt (kitalált klienssel, hálózat nélkül)
+        run: python -I tests/test_ovf.py
+
+      - name: Korábbi adatok betöltése (data ág)
+        run: bash scripts/load_data.sh aszaly.json aszaly-oras.json aszaly-hist.json
+
+      - name: Adatgyűjtés (OVF Aszálymonitoring)
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event.inputs.feltoltes }}" = "igen" ]; then
+            python ovf.py --out aszaly.json --prev aszaly.json --force --backfill-days 60
+          else
+            python ovf.py --out aszaly.json --prev aszaly.json --max-age-min 150
+          fi
+
+      - name: Országos napi összesítés (csak kézi indításra)
+        if: github.event.inputs.multbeli_osszesites == 'igen'
+        continue-on-error: true
+        run: python ovf.py --history --from-year 2010 --out aszaly-hist.json
+
+      - name: Van-e mit menteni?
+        id: have
+        run: |
+          files=""
+          for f in aszaly.json aszaly-oras.json aszaly-hist.json; do [ -f "$f" ] && files="$files $f"; done
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          [ -f aszaly.json ] && echo "yes=1" >> "$GITHUB_OUTPUT" || true
+
+      - name: Mentés a data ágra
+        if: steps.have.outputs.yes == '1'
+        env:
+          DATA_MSG: OVF aszály- és talajadatok frissítése
+        run: bash scripts/save_data.sh ${{ steps.have.outputs.files }}
+
+      - name: Közzététel indítása
+        if: steps.have.outputs.yes == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main

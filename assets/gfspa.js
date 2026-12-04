@@ -14,7 +14,7 @@
   var SECTION_OF = {
     "index.html": "rendszerallapot", "figyelo.html": "figyelo", "fooldal.html": "rendszerallapot", "rendszerkep.html": "rendszerallapot", "muszaki.html": "rendszerallapot",
     "hatarok.html": "terkepek", "elemzesek.html": "elemzesek", "europa.html": "piac", "nemzetkozi.html": "piac",
-    "eromuvek.html": "eromuvek", "idojaras.html": "idojaras", "foldgaz.html": "idojaras",
+    "eromuvek.html": "eromuvek", "idojaras.html": "idojaras", "aszaly.html": "aszaly", "foldgaz.html": "idojaras",
     "historikus.html": "historikus", "forgotomeg.html": "historikus", "stresszradar.html": "historikus",
     "modszertan.html": "modszertan", "rolunk.html": "modszertan", "adatok.html": "rendszerallapot", "stilus.html": "modszertan"
   };

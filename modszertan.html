@@ -34,13 +34,13 @@ nav.hubjump{margin:14px 0 18px}
 </style>
 </head>
 <body data-section="adatok" data-page="modszertan.html" data-static>
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main class="doc">
   <header>
     <h1>Módszertan</h1>
     <p class="sub">Honnan származnak az adatok, mit jelentenek az adatminőségi címkék, hogyan készülnek az összesítések és a számított mutatók, és hol vannak a korlátok. Az oldal célja, hogy minden számot vissza lehessen vezetni a forrására és a képletére.</p>
     <nav class="hubjump" aria-label="Ugrás a fejezetekhez">
-      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#forgo-tomeg">Forgó tömeg</a><a href="#stresszradar">Stresszradar</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
+      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#aszaly-talaj">Aszály és talaj</a><a href="#forgo-tomeg">Forgó tömeg</a><a href="#stresszradar">Stresszradar</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
     </nav>
   </header>
 
@@ -65,6 +65,7 @@ nav.hubjump{margin:14px 0 18px}
         <tr><td>Energy-Charts (Fraunhofer ISE)</td><td>a kontinentális európai szinkronterület hálózati frekvenciája, másodperces mérésből percre és napra összesítve</td><td>CC BY 4.0, forrás: energy-charts.info. A nyers másodperces adatot nem tároljuk.</td></tr>
         <tr><td>Energy-Charts (Fraunhofer ISE), beépített teljesítmény (/installed_power)</td><td>a magyar beépített teljesítmény típusonként, havi lépésben; az Erőművek oldalon az ENTSO-E országos értékével összevetve</td><td>CC BY 4.0, forrás: energy-charts.info. Típusnevek és mértékegység a közlés szerint; az összevetés csak egyértelműen megfeleltethető típusokra (atom, gáz, szén, nap, szél) készül.</td></tr>
         <tr><td>Open-Meteo</td><td>óránkénti időjárás: hőmérséklet, szélsebesség, napsugárzás, felhőzet, csapadék; az összefüggés-ábrákhoz a Historical Weather API (2019-től, ERA5-alapú modell-újraelemzés, 100 m-es szél)</td><td>CC BY 4.0. Az ingyenes szolgáltatás csak nem kereskedelmi célra használható; kereskedelmi felhasználáshoz az Open-Meteo előfizetése kell.</td></tr>
+        <tr><td>Országos Vízügyi Főigazgatóság (OVF), Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API</td><td>137 mérőállomás talajnedvessége és talajhőmérséklete hat mélységben, levegőhőmérséklet, relatív páratartalom, óránkénti csapadék, valamint az OVF által számított aszályindex és 35 és 80 cm-es vízhiány; óránkénti adat 2018-tól, napi 2010-től</td><td>Kulcs nélkül elérhető. Az adatok az OVF közlése szerint tájékoztató jellegűek, a forrás megjelölésével módosítás nélkül közölhetők; a nyers adat kereskedelmi értékesítése tilos. A részleteket lásd az <a href="#aszaly-talaj">Aszály és talaj</a> fejezetben.</td></tr>
         <tr><td>GIE AGSI+ és ALSI</td><td>földgáztárolók töltöttsége, LNG-terminálok készlete és kiadása</td><td>Ingyenes személyes kulcs (GitHub Secret). Napi adat.</td></tr>
         <tr><td>ENTSOG Transparency Platform</td><td>a magyar határpontok fizikai gázáramlása</td><td>Kulcs nélkül elérhető. Napi adat.</td></tr>
         <tr><td>HUPX (REMIT, Inside Information Platform)</td><td>villamosenergia-kiesésekről és földgáz-infrastruktúra (tároló, betáplálás) kiesésekről szóló közlemények; a gázközlések a Földgáz oldalon, a közölt mennyiséggel és mértékegységgel, átváltás nélkül</td><td>Kulcs szükséges (GitHub Secret); ha nem érhető el, a megfelelő kártya nem jelenik meg.</td></tr>
@@ -199,6 +200,40 @@ nav.hubjump{margin:14px 0 18px}
     </ul>
   </section>
 
+  <section class="card sec" id="aszaly-talaj" aria-labelledby="h-at">
+    <h2 id="h-at">Aszály és talaj (OVF Aszálymonitoring)</h2>
+    <p>Az Aszály és talaj oldal az Országos Vízügyi Főigazgatóság (OVF) Operatív Vízhiány Értékelő és Előrejelző Rendszerének Aszálymonitoring API-jából épül. Forrás minden nézeten: <i>Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.</i></p>
+    <h3>Felhasználási feltételek és a származtatott adat jelölése</h3>
+    <ul>
+      <li>Az OVF közlése szerint az adatok a forrás megjelölésével, <b>módosítás nélkül</b> közölhetők, és szabadon feldolgozhatók, elemezhetők. Kereskedelmi felhasználás csak származtatott adatra lehetséges; a nyers adat értékesítése és továbbadása szigorúan tilos. Az oldal nem kereskedelmi, nyers adatot nem kínál letöltésre.</li>
+      <li>A származtatott adat önálló feldolgozás eredménye, <b>nem az OVF eredeti adata</b>; ennek tartalmáért, pontosságáért és felhasználásáért az OVF nem vállal felelősséget. Az oldalon ezért háromféle érték van, és mindig jelölve: <b>mért</b> (óránkénti állomásmérés, módosítás nélkül), <b>számított (OVF)</b> (az aszályindex és a vízhiány 35 és 80 cm, ahogy az OVF közli) és <b>számított (saját)</b> (napi átlag és összeg, országos összesítés, csapadékösszeg, korreláció).</li>
+      <li>Az adatok az OVF szerint tájékoztató jellegűek, mert az adatsorok egy része még nem feldolgozott. Hivatalos eljáráshoz az OVF feldolgozott és ellenőrzött adatsora kérhető.</li>
+    </ul>
+    <h3>Mit építünk be</h3>
+    <ul>
+      <li><b>Paraméterek (18).</b> Levegőhőmérséklet (°C), relatív páratartalom (%), csapadék (Csapadek60, mm, óránként), talajhőmérséklet 10, 20, 30, 45, 60 és 75 cm-en (°C), talajnedvesség ugyanezeken a mélységeken (V/V %), aszályindex (az OVF jelölése szerint számított, mértékegység nélkül), vízhiány 35 és 80 cm-en (mm, számított). A paraméterek listáját, a mélységet, a mértékegységet és a számított jelölést az API <code>getvariables</code> hívásából vesszük; a gyűjtő a nevük és a szintjük alapján azonosítja őket. Az ismeretlen paraméter az <code>extra_variables</code> mezőbe kerül, és nem jelenik meg az oldalon.</li>
+      <li><b>Állomások.</b> Az API <code>getstations</code> listájából (jelenleg 137 állomás). Az állomás helye EOV-koordináta (eovx = északi X, eovy = keleti Y), amit a gyűjtő WGS84-re számít át; az átszámítás a pyproj eredményétől legfeljebb 0,65 m-re tér el. Érvénytelen koordinátájú állomás nem kerül a térképre, de az országos összesítésben szerepel, és a minőségi panel megnevezi.</li>
+      <li><b>Lekérdezés.</b> Minden kérés POST, kifejezetten megadott helyi idejű időszakkal (legfeljebb 10 napos darabokban), paraméterenként az összes állomásra; az állomásonkénti csoportosítás megmarad. A telemetria nyáron 2, télen 6 óránként küld adatot, és az adat legalább 1 órával a mérés után jelenik meg, ezért a gyűjtés 3 óránként fut (GitHub Actions), a „friss” határ az évszakhoz igazodik (nyáron 4, télen 8 óra).</li>
+      <li><b>Gyorsítótár.</b> Az előző <code>aszaly.json</code> alapján a gyűjtő 150 percen belül nem kérdez újra (a kézi indítás ezt felülbírálja). A gyűjtés a már összegyűjtött napokat megőrzi és egyesíti az újjal. Ha a lekérés egészében nem sikerül, az előző fájl marad meg; a részleges hibákat a fájl <code>errors</code> mezője rögzíti, és az oldal tetején is látszanak.</li>
+      <li><b>Fájlok.</b> <code>aszaly.json</code> (legutóbbi értékek és 90 napi napi sor), <code>aszaly-oras.json</code> (az utolsó 3 nap óraadata, az idősorhoz), <code>aszaly-hist.json</code> (az aszályindex és a vízhiány országos napi összesítése 2010-től, kézi indítással).</li>
+    </ul>
+    <h3>Számítások</h3>
+    <ul>
+      <li><b>Napi érték.</b> Az óraadatból helyi (budapesti) naptári napra átlag (hőmérséklet, páratartalom, talaj) vagy összeg (csapadék), csak legalább 18 értékes órából álló napra; különben a nap hiányzik, nem nulla. Az OVF közvetlenül napi felbontásban csak az aszályindexet és a vízhiányt adja, ezeket változtatás nélkül mutatjuk.</li>
+      <li><b>Visszatöltés.</b> A saját napi sor a gyűjtéssel naponta egy nappal nő; az első futásnál ritka lehet, ezért a munkafolyamat kézi indításakor a <i>feltoltes = igen</i> bemenet 60 napot tölt vissza. Az oldal kimondja, ha egy állomásnál kevesebb napra van adat.</li>
+      <li><b>Csapadékösszeg.</b> Az utolsó 7, 30 és 90 nap összege, csak ha az időszak napjainak legalább 80%-ára van érték; különben „nincs elég adat”. A hiányzó nap nem nulla.</li>
+      <li><b>Országos összesítés.</b> Napi medián, 10. és 90. percentilis az állomások napi értékéből: a 90 napos sorban legalább 5, a 2010-től számolt hosszú sorban legalább 3 állomásból (a korai években kevesebb állomás volt, ezért az állomásszám az ábra egérmutatós és táblázatos nézetében látszik). Az állomások egyszerű összesítése, nem terület- vagy népességsúlyozott.</li>
+      <li><b>Aszályindex és vízhiány.</b> Az OVF számítja, és a közölt értéket mutatjuk, értelmezés nélkül. Az OVF oldalai a skála és az előjel jelentését nem határozzák meg (a vízhiány értéke negatív is lehet), ezért az oldal sem sorol be sávokba, és nem nevez egy értéket „száraznak” vagy „súlyosnak”. A területi összevetés a nagyság szerinti sorrendet adja, minősítés nélkül.</li>
+      <li><b>Óraváltás.</b> Az óraadat dátuma helyi idő; az őszi óraátállítás ismétlődő órájának az első előfordulását vesszük, a második nem külön óra. Ez legfeljebb egy órát érint évente.</li>
+    </ul>
+    <h3>Összefüggések a villamosenergia-rendszerrel</h3>
+    <ul>
+      <li><b>Hőmérséklet és fogyasztás.</b> Az OVF állomásainak napi átlaghőmérsékletéből országos egyszerű átlag készül (legalább 5 állomás), ezt az ENTSO-E napi átlagos fogyasztásával (legalább 20 órás napok) párosítjuk helyi napokra, hétköznapra és hétvégére külön, 2 °C-os sávmediánnal (hétköznapra legalább 5, hétvégére legalább 3 nap). A hőségnap (országos átlag ≥ 25 °C) és a fagyos nap (≤ 0 °C) saját, tájékoztató küszöb, nem hivatalos hőségriasztási fokozat; a medián csak n ≥ 5 esetén tájékoztató.</li>
+      <li><b>Aszályindex, vízhiány és termelés, fogyasztás.</b> Az országos napi medián és az ENTSO-E napi átlagok Pearson-korrelációja, legalább 30 közös napból; a táblázat a nyers értéket és a naptári hónap átlagának levonása utáni értéket is mutatja, mert az évszak mindkét oldalt egyszerre mozgatja. Ahol a közös időszak rövidebb, vagy az egyik sor állandó, az oldal ezt kimondja, és nem számol.</li>
+      <li><b>Nem ok-okozat.</b> A korreláció együttmozgást jelent. A fogyasztást a hőmérséklet mellett a naptár és a gazdaság, a vízerőművi termelést a vízjárás mellett az üzemeltetési döntések és a hálózati igények is alakítják; az aszályindex és a vízhiány ezekhez csak közvetetten kapcsolódik.</li>
+    </ul>
+  </section>
+
   <section class="card sec" id="forgo-tomeg" aria-labelledby="h-ft">
     <h2 id="h-ft">Forgó tömeg (mozgási energia) becslése</h2>
     <p>A <a href="forgotomeg.html">Forgó tömeg</a> oldal a szinkron termelők mozgási energiáját becsüli az ENTSO-E által közölt termelésből, az ENTSO-E „Inertia and RoCoF” rendszerjelentésének 5.2.3.1 pontja („offline” becslés) szerint. Minden érték BECSÜLT címkét kap.</p>
@@ -286,6 +321,7 @@ nav.hubjump{margin:14px 0 18px}
       <li><b>Előzetes adat.</b> Az utolsó 90 nap adata előzetes. Az ENTSO-E utólag módosíthatja, ezért az ebből számolt értékek is változhatnak.</li>
       <li><b>Termelés-alapú CO₂.</b> Az import kibocsátása nincs benne, a tényezők medián-értékek, nem erőművenkénti mérések.</li>
       <li><b>Erőművi térkép.</b> A nyílt erőművi adatbázisok régiek és hiányosak; a beépített teljesítmény ezért tájékoztató. A blokkszintű termelés a 100 MW feletti egységekre áll rendelkezésre, és a névpárosítás tévedhet, ha az ENTSO-E átnevez egy egységet; ilyenkor az egység a nem párosított táblázatban jelenik meg.</li>
+      <li><b>Aszály és talaj.</b> Az OVF adatai tájékoztatók, az adatsorok egy része nem feldolgozott. Az aszályindex és a vízhiány skálája és előjele nincs meghatározva, ezért értelmezés nélkül közöljük. A napi talaj-, hőmérséklet- és csapadékérték saját számítás az óraadatból, a visszatöltésig rövid lehet. A koordináta EOV-ból átszámított. Az országos összesítés az állomások egyszerű átlaga, nem területsúlyozott.</li>
       <li><b>Külső források elérhetősége.</b> Ha egy forrás nem érhető el, az érintett rész üresen marad, a többi működik tovább. A hiba az oldal tetején is látszik.</li>
     </ul>
   </section>
@@ -296,6 +332,7 @@ nav.hubjump{margin:14px 0 18px}
       <li>Az élő ablak (határáramlások, árak, termelés, fogyasztás, frekvencia, időjárás) kb. 20 percenként frissül; a közzététel ütemezett GitHub Actions futásokból történik.</li>
       <li>A történeti tár naponta egyszer frissül, az utolsó napokat újraszámolja; a teljes visszatöltés külön, kézzel indított futás.</li>
       <li>A földgáz-adatok naponta kétszer frissülnek.</li>
+      <li>Az OVF aszály- és talajadatok 3 óránként frissülnek (a telemetria nyáron 2, télen 6 óránként küld); a 2010-től számolt országos összesítés kézi indítású futás.</li>
       <li>Az elemzések minden adatfrissítéssel újraszámolódnak, de csak a ténylegesen változott oldalak cserélődnek.</li>
     </ul>
     <p>Hibát találtál, vagy kérdésed van egy számmal kapcsolatban? Lásd a <a href="rolunk.html#kapcsolat">Rólunk</a> oldalt.</p>

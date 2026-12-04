@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#aszaly");}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aszály és talaj – talajnedvesség, vízhiány és az energetikai összefüggések | GridFlow Analytics</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Az OVF Aszálymonitoring mérőállomásainak adatai: talajnedvesség és talajhőmérséklet mélység szerint, aszályindex, vízhiány, csapadék, térkép és idősorok, valamint az összefüggések a villamosenergia-rendszerrel (nem ok-okozat).">
+<link rel="stylesheet" href="assets/gf.css">
+<script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
+<script src="assets/gfday.js"></script>
+<script src="assets/gfwx.js"></script>
+<script src="assets/gfwxchart.js"></script>
+<script src="assets/gfplants.js"></script>
+<script src="assets/gfovf.js"></script>
+<style>
+.ovf.card h3{font-size:14px;margin:18px 0 6px;color:var(--ink2);font-weight:650}
+.ovf.card .note2{margin:10px 0 0;color:var(--muted);font-size:12.5px;max-width:90ch}
+.ovf .nodata,.ovf .err{padding:14px;border:1px dashed var(--grid);border-radius:10px;color:var(--ink2);font-size:14px}
+.ovf .ovk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+@media (max-width:760px){.ovf .ovk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ovf .ovk-i{border-left:3px solid var(--grid);padding:2px 0 2px 10px}
+.ovf .ovk-i .k{color:var(--ink2);font-size:12.5px}
+.ovf .ovk-i .n{font-size:24px;font-weight:650;line-height:1.2;white-space:nowrap}
+.ovf .ovk-i .n small{font-size:13px;color:var(--ink2);font-weight:600}
+.ovf .ovk-i .s{color:var(--muted);font-size:12px}
+.ovf .ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 12px}
+.ovf .ctl label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:100%;min-width:0;color:var(--ink2);font-size:13.5px}
+.ovf .ctl select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%;min-width:0;flex:1 1 180px}
+.ovf .legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.ovf .legend i.ln{height:3px;border-radius:2px;width:18px}
+.ovf .legend svg{vertical-align:-3px}
+.ovf .mapgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.ovf .mapgrid{grid-template-columns:minmax(0,1fr)}}
+.ovf .amap-ramp{display:inline-flex;gap:0;vertical-align:middle;border:1px solid var(--grid);border-radius:4px;overflow:hidden}
+.ovf .amap-ramp i{display:inline-block;width:20px;height:11px;border-radius:0}
+.ovf svg.amap{cursor:default}
+.ovf .am-st{cursor:pointer}
+.ovf .am-st .am-sel{fill:none;stroke:var(--ink);stroke-width:2.4;opacity:0}
+.ovf .am-st.on .am-sel{opacity:1}
+.ovf .am-lab{font-weight:650;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.2px;stroke-linejoin:round;pointer-events:none}
+.ovf .stpanel h3{margin-top:0;font-size:16px;color:var(--ink)}
+.ovf .stpanel .meta{color:var(--ink2);font-size:13px;margin:0 0 8px}
+.ovf .tbl{overflow-x:auto;max-width:100%}
+.ovf .tbl table{min-width:420px}
+.ovf .tbl th[scope=row],.ovf .tbl td{vertical-align:middle}
+.ovf td.v,.ovf th.v{text-align:right;white-space:nowrap}
+.ovf .kindtag{font-size:12px;color:var(--ink2);border:1px solid var(--grid);border-radius:999px;padding:0 8px;white-space:nowrap}
+.ovf .q-tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.ovf .soilgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.ovf .soilgrid{grid-template-columns:minmax(0,1fr)}}
+.ovf svg.soil{display:block;width:100%;height:auto}
+.ovf .soil-band-t{font-size:12.5px;font-weight:650;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.ovf .soil-ax{font-size:11.5px;fill:var(--muted)}
+.ovf .soil-h{font-size:12.5px;font-weight:650;fill:var(--ink2)}
+.ovf .soil-drop{fill:var(--surface);stroke:var(--c1);stroke-width:1.3;opacity:0;transform-box:fill-box}
+@keyframes gf-seep{0%{transform:translateY(0);opacity:0}15%{opacity:.9}80%{opacity:.9}100%{transform:translateY(var(--dy,30px));opacity:0}}
+@media (prefers-reduced-motion:no-preference){.ovf .soil-drop{animation:gf-seep var(--d,6s) linear var(--w,0s) infinite}
+.ovf .offscreen .soil-drop{animation-play-state:paused}}
+@media (prefers-reduced-motion:reduce){.ovf .soil-drop{opacity:.6}}
+.ovf .chart{position:relative;width:100%}
+.ovf .chart svg:focus-visible{outline:2px solid var(--c1);outline-offset:2px;border-radius:6px}
+.ovf .tip .sub{color:var(--muted);margin-top:3px}
+.ovf .bars{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
+.ovf .bars .nm{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovf .bars .nm.on{color:var(--ink);font-weight:650}
+.ovf .bars .tr{height:11px;background:var(--neutral);border-radius:3px;position:relative}
+.ovf .bars .tr b{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c1);display:block}
+.ovf .bars .vv{text-align:right;white-space:nowrap}
+.ovf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.ovf .two{grid-template-columns:minmax(0,1fr)}}
+.ovf .relfig{margin-top:18px}
+.ovf .relfig h3{margin-top:0}
+.ovf .gqrow{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 8px}
+.ovf details.alt{margin-top:10px;font-size:13.5px;color:var(--ink2)}
+.ovf details.alt summary{cursor:pointer}
+.ovf .chiprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.ovf .chip .x{margin-left:2px;color:var(--muted)}
+</style>
+</head>
+<body data-section="adatok" data-page="aszaly.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<main>
+  <div id="banners"></div>
+  <header>
+    <h1>Aszály és talaj</h1>
+    <p class="sub">Az OVF Aszálymonitoring mérőállomásainak adatai: talajnedvesség és talajhőmérséklet hat mélységben, levegőhőmérséklet, páratartalom, csapadék, valamint az OVF aszályindexe és vízhiány-értéke. A térkép, az idősorok és az összevetések mellett az oldal azt is megmutatja, hol van elég közös adat a villamosenergia-rendszerrel való összefüggések vizsgálatához.</p>
+    <div class="status" id="meta"></div>
+  </header>
+
+  <section class="card ovf" id="cNote" aria-labelledby="h-note" data-src="Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.">
+    <h2 id="h-note">Hogyan olvasd</h2>
+    <p class="hint">Az OVF közlése szerint az adatsorok egy része még nem feldolgozott, ezért a közzétett adatok <b>tájékoztató jellegűek</b>; hivatalos eljáráshoz az OVF feldolgozott és ellenőrzött adatsora kérhető. Az oldalon három fajta érték van, és mindig jelölve:</p>
+    <div class="gqrow" id="noteChips"></div>
+    <ul class="note2" style="margin:6px 0 0;padding-left:20px">
+      <li><b>Mért</b>: az OVF állomásainak óránkénti mérése, módosítás nélkül.</li>
+      <li><b>Számított (OVF)</b>: az OVF által számított paraméter (aszályindex, vízhiány 35 és 80 cm), változtatás nélkül, a közölt jelöléssel.</li>
+      <li><b>Számított (saját)</b>: a GridFlow önálló feldolgozása (napi átlag és összeg az óraadatból, országos összesítés, korrelációk). Ez <b>nem az OVF eredeti adata</b>; ezek tartalmáért, pontosságáért és felhasználásáért az OVF nem vállal felelősséget.</li>
+    </ul>
+    <p class="note2">A hiányzó érték nem nulla: a görbe megszakad, az összegbe és az átlagba nem kerül be. A késés nem hiba: a mérőállomások óránként mérnek, a telemetria nyáron 2, télen 6 óránként küld adatot, és az adat legalább 1 órával később jelenik meg a rendszerben.</p>
+  </section>
+
+  <section class="card ovf" id="cMap" aria-labelledby="h-map" data-src="Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.">
+    <h2 id="h-map">Mérőállomások</h2>
+    <p class="hint">Egy jel egy mérőállomás. A színezés a kiválasztott paraméter legutóbbi értékét mutatja, vagy az állomás frissességét; a kitöltött jel friss, a szaggatott körvonalú késik vagy régi. A koordináták az OVF EOV-adatainak WGS84-re átszámított értékei.</p>
+    <div class="ctl">
+      <label>Térképi réteg <select id="layerSel" aria-label="Térképi réteg"></select></label>
+      <label>Állomás <select id="stSel" aria-label="Állomás kiválasztása"></select></label>
+    </div>
+    <div class="legend" id="mapLeg"></div>
+    <div class="mapgrid">
+      <div class="pmapwrap" id="mapHost"></div>
+      <div>
+        <div class="stpanel" id="stPanel"></div>
+        <h3>Adatminőség és lefedettség</h3>
+        <div id="quality"></div>
+      </div>
+    </div>
+    <div class="tbl" id="stTable"></div>
+  </section>
+
+  <section class="card ovf" id="cSoil" aria-labelledby="h-soil" data-src="Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.">
+    <h2 id="h-soil">Talajnedvesség és talajhőmérséklet mélység szerint</h2>
+    <p class="hint">A kiválasztott állomás talajszelvénye: a sávok színe a talajnedvesség (V/V %, térfogatszázalék) a hat mérési mélységben, a cseppek mozgása csak szemléltet. A hőmérséklet külön oszlopban látszik. Az ábra a legutóbbi óraértékeket mutatja; a színskála rögzített (0–50 V/V %), ezért az állomások között összevethető.</p>
+    <div id="soilTitle" class="meta" style="color:var(--ink2);font-size:13.5px;margin:0 0 8px"></div>
+    <div class="soilgrid">
+      <div id="soilFig" data-anim></div>
+      <div id="soilTbl" class="tbl"></div>
+    </div>
+    <h3>Idősor mélységek szerint</h3>
+    <div class="chips" id="soilQ" role="group" aria-label="Mennyiség"></div>
+    <div class="chips" id="soilW" role="group" aria-label="Időszak"></div>
+    <div class="legend" id="soilLeg"></div>
+    <div class="chart" id="soilChart" role="img" aria-label="Talajnedvesség mélységek szerint"></div>
+    <p class="note2" id="soilNote"></p>
+    <h3>Állomások összevetése</h3>
+    <div class="ctl">
+      <label>Paraméter <select id="cmpVar" aria-label="Összevetett paraméter"></select></label>
+      <label>Állomás hozzáadása <select id="cmpAdd" aria-label="Állomás hozzáadása az összevetéshez"></select></label>
+    </div>
+    <div class="chips" id="cmpW" role="group" aria-label="Időszak az összevetéshez"></div>
+    <div class="chiprow" id="cmpChips"></div>
+    <div class="legend" id="cmpLeg"></div>
+    <div class="chart" id="cmpChart" role="img" aria-label="Állomások összevetése"></div>
+    <p class="note2" id="cmpNote"></p>
+  </section>
+
+  <section class="card ovf" id="cDry" aria-labelledby="h-dry" data-src="Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.">
+    <h2 id="h-dry">Aszály és vízhiány</h2>
+    <p class="hint">Az aszályindex és a vízhiány az OVF által számított paraméter, a közölt értékeket mutatjuk, értelmezés nélkül: az OVF oldalai a skála és az előjel jelentését nem határozzák meg, ezért ezt sem mi tulajdonítjuk hozzá. A csapadékösszegek saját számítások az óránkénti csapadékból.</p>
+    <div class="ovk" id="dryTiles"></div>
+    <h3>Aszályindex (napi) – az állomás és az országos tartomány</h3>
+    <div class="legend" id="idxLeg"></div>
+    <div class="chart" id="idxChart" role="img" aria-label="Aszályindex napi sora"></div>
+    <h3>Vízhiány 35 és 80 cm (napi)</h3>
+    <div class="legend" id="defLeg"></div>
+    <div class="chart" id="defChart" role="img" aria-label="Vízhiány napi sora"></div>
+    <h3>Napi csapadék (mm, saját számítás az óraértékekből)</h3>
+    <div class="chart" id="preChart" role="img" aria-label="Napi csapadék"></div>
+    <h3>Területi összevetés</h3>
+    <div class="ctl"><label>Paraméter <select id="areaVar" aria-label="Paraméter a területi összevetéshez"></select></label></div>
+    <div id="areaBox"></div>
+    <h3>Időbeli összevetés: az országos napi medián 2010-től</h3>
+    <div id="histBox"><p class="hint">Az országos múltbeli összesítés betöltése…</p></div>
+  </section>
+
+  <section class="card ovf" id="cEn" aria-labelledby="h-en" data-src="Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API. ENTSO-E Transparency Platform – fogyasztás (6.1.A) és termelés (16.1.B&C), napi átlag.">
+    <h2 id="h-en">Összefüggések a villamosenergia-rendszerrel</h2>
+    <p class="hint">Csak ott számolunk, ahol az OVF-adatnak és az ENTSO-E napi adatnak tényleges közös időszaka van; minden ábra mellett az időszak és a napok száma látszik. Az összefüggések <b>nem bizonyított okot</b> jelentenek: az évszak mindkét oldalt egyszerre mozgatja, ezért a táblázat a hónapátlag levonása utáni értéket is mutatja.</p>
+    <div id="enBody"><p class="hint">Az összefüggések betöltése…</p></div>
+    <div class="corr" role="note"><div><b>Összefüggés, nem bizonyított ok</b>A mennyiségek együtt mozoghatnak, de ebből nem következik, hogy az egyik okozza a másikat. A fogyasztást a hőmérséklet, a naptár és a gazdaság, a vízerőművi termelést a vízjárás és az üzemeltetési döntések is alakítják; az aszályindex és a vízhiány ezekhez csak közvetetten kapcsolódik.</div></div>
+  </section>
+
+  <footer id="foot"></footer>
+  <p class="note2" style="text-align:center;margin:6px 0 24px;color:var(--muted);font-size:12.5px" id="ver">Oldalverzió: v2 · 2026-12-03 / 1</p>
+</main>
+<script>
+const TZ = "Europe/Budapest";
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const esc = (s) => GF.esc(s), nf = (v, d) => GF.nf(v, d);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const has = (v) => typeof v === "number" && isFinite(v);
+const O = GFOvf;
+const fStamp = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false});
+const fMdTz = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, month:"short", day:"numeric"});
+const fMdUtc = new Intl.DateTimeFormat("hu-HU", {timeZone:"UTC", month:"short", day:"numeric"});
+const fMonUtc = new Intl.DateTimeFormat("hu-HU", {timeZone:"UTC", month:"short"});
+const fYmUtc = new Intl.DateTimeFormat("hu-HU", {timeZone:"UTC", year:"numeric", month:"short"});
+const fFullUtc = new Intl.DateTimeFormat("hu-HU", {timeZone:"UTC", year:"numeric", month:"short", day:"numeric"});
+const fHourH = new Intl.DateTimeFormat("en-GB", {timeZone:TZ, hour:"2-digit", hour12:false});
+const stamp = (iso) => iso ? fStamp.format(new Date(iso)) : "–";
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in (attrs || {})) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const col = (v) => /^var\(/.test(v) ? css(v.slice(4, -1)) : v;
+const SRC = "Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API.";
+const DEMO_Q = new URLSearchParams(location.search).get("demo");
+
+let M = null, ORA = null, ORA_STATE = "wait", HIST = null, HIST_STATE = "wait", G = null, NOW = new Date(), REFMS = Date.now();
+const REL = {load:null, gen:null, state:"wait"};
+const SEL = {st:0, layer:"freshness", soilQ:"moist", soilW:"3", cmp:[], cmpVar:"soil_moist_10", cmpW:"30", areaVar:"drought_index", histKey:"drought_index", histR:"all", years:[]};
+const WIN = [["3", "3 nap, óránként", 3], ["30", "30 nap, napi", 30], ["90", "90 nap, napi", 90]];
+const lazy = (url) => fetch(url, {cache:"no-cache"}).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+const stById = (i) => M.stations[i];
+const vmap = () => O.varMap(M);
+const kindWord = (v) => v.kind === "számított" ? "számított (OVF)" : "mért";
+
+// ---------------------------------------------------------------- betöltés
+async function load(){
+  try{ M = await GF.getJson(DEMO_Q ? "demo-aszaly.json" : "aszaly.json"); }
+  catch(err){
+    $("cNote").style.display = "";
+    document.querySelectorAll("section.card").forEach(s => { if (s.id !== "cNote") s.style.display = "none"; });
+    $("cNote").insertAdjacentHTML("afterend", '<section class="card"><div class="err"><b>Az OVF-adat még nem tölthető be.</b> (' + esc(err.message) + ')<br>Az <code>aszaly.json</code> az „Aszály és talaj adatok (OVF)” munkafolyamat első sikeres futása után jelenik meg. Addig az oldal nem mutat mérést, és nem pótol kitalált értéket.</div></section>');
+    foot(); return;
+  }
+  G = O.groups(M);
+  REFMS = Date.parse(M.generated_utc) || Date.now();
+  NOW = M.demo ? new Date(M.generated_utc) : new Date();
+  SEL.st = defaultStation();
+  SEL.cmp = defaultCompare();
+  initControls();
+  renderAll();
+  document.addEventListener("gf-theme", renderAll);
+  let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); renderCharts(); soilSchematic(); }, 150); });
+  lazy(DEMO_Q ? "demo-aszaly-oras.json" : "aszaly-oras.json").then(o => { ORA = o; ORA_STATE = "ok"; renderSoilChart(); renderCmp(); }, () => { ORA_STATE = "miss"; renderSoilChart(); renderCmp(); });
+  lazy(DEMO_Q ? "demo-aszaly-hist.json" : "aszaly-hist.json").then(o => { HIST = o; HIST_STATE = "ok"; renderHist(); renderEnergy(); }, () => { HIST_STATE = "miss"; renderHist(); renderEnergy(); });
+  relLoad();
+}
+function defaultStation(){
+  const ord = M.stations.slice().sort((a, b) => (b.n_vars - a.n_vars) || a.name.localeCompare(b.name, "hu"));
+  const f = ord.find(s => O.freshness(s, REFMS).state === "fresh");
+  return (f || ord[0]).i;
+}
+function defaultCompare(){
+  const ord = M.stations.filter(s => s.n_vars > 0 && O.freshness(s, REFMS).state === "fresh").sort((a, b) => (b.n_vars - a.n_vars) || a.name.localeCompare(b.name, "hu"));
+  const out = [SEL.st];
+  ord.forEach(s => { if (out.length < 3 && !out.includes(s.i)) out.push(s.i); });
+  return out;
+}
+function fr(s){ return O.freshness(s, REFMS); }
+function ageText(h){ return h == null ? "" : GF.ageText(h); }
+
+// ---------------------------------------------------------------- vezérlők
+function initControls(){
+  const L = $("layerSel"); L.innerHTML = '<option value="freshness">Frissesség (utolsó mérés kora)</option>' + M.variables.map(v => '<option value="' + esc(v.key) + '">' + esc(v.label + (v.unit ? " (" + v.unit + ")" : "") + " – " + kindWord(v)) + '</option>').join("");
+  L.value = SEL.layer; L.onchange = () => { SEL.layer = L.value; drawMap(); legendMap(); };
+  const S = $("stSel");
+  const sorted = M.stations.slice().sort((a, b) => a.name.localeCompare(b.name, "hu"));
+  S.innerHTML = sorted.map(s => '<option value="' + s.i + '">' + esc(s.name) + " – " + O.FRESH_TXT[fr(s).state] + "</option>").join("");
+  S.value = String(SEL.st); S.onchange = () => selectStation(+S.value);
+  const V = $("cmpVar"); V.innerHTML = M.variables.map(v => '<option value="' + esc(v.key) + '">' + esc(v.label + (v.unit ? " (" + v.unit + ")" : "")) + '</option>').join("");
+  V.value = SEL.cmpVar; V.onchange = () => { SEL.cmpVar = V.value; fixCmpWin(); renderCmp(); };
+  const A = $("areaVar"); A.innerHTML = M.variables.filter(v => !/^(soil_temp|air_temp|rh)/.test(v.key) || true).map(v => '<option value="' + esc(v.key) + '">' + esc(v.label + (v.unit ? " (" + v.unit + ")" : "")) + '</option>').join("");
+  A.value = M.variables.some(v => v.key === SEL.areaVar) ? SEL.areaVar : M.variables[0].key; SEL.areaVar = A.value; A.onchange = () => { SEL.areaVar = A.value; renderArea(); };
+  const AD = $("cmpAdd"); AD.onchange = () => { const i = +AD.value; if (!isNaN(i) && !SEL.cmp.includes(i)) { SEL.cmp.push(i); if (SEL.cmp.length > 4) SEL.cmp.shift(); } renderCmp(); };
+  $("noteChips").innerHTML = GFQ.chipHTML("measured", "OVF állomás", "") + '<span class="gq gq-calculated" title="Az OVF által számított paraméter"><span class="sw" aria-hidden="true"></span>SZÁMÍTOTT (OVF)</span><span class="gq gq-calculated" title="A GridFlow saját számítása"><span class="sw" aria-hidden="true"></span>SZÁMÍTOTT (saját)</span>' + GFQ.chipHTML("missing", "", "");
+}
+function chipRow(host, items, cur, onPick){
+  host.innerHTML = "";
+  items.forEach(([k, name, dis]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = name; b.setAttribute("aria-pressed", String(k === cur));
+    if (dis) { b.disabled = true; b.title = dis; }
+    b.onclick = () => onPick(k); host.appendChild(b);
+  });
+}
+function selectStation(i){
+  SEL.st = i; $("stSel").value = String(i);
+  if (!SEL.cmp.includes(i)) SEL.cmp[0] = i;
+  drawMap(); renderPanel(); renderSoil(); renderDry(); renderEnergy();
+}
+
+function renderAll(){ banners(); meta(); drawMap(); legendMap(); renderPanel(); renderQuality(); renderSoil(); renderCmp(); renderDry(); renderHist(); renderEnergy(); foot(); }
+function renderCharts(){ renderSoilChart(); renderCmp(); renderDry(); renderHist(); }
+
+function lastDataIso(){ let best = null; M.stations.forEach(s => { if (s.last_hour_utc && (best == null || s.last_hour_utc > best)) best = s.last_hour_utc; }); return best; }
+function banners(){
+  const st = GF.banners($("banners"), {demo:M.demo, generatedUtc:M.generated_utc, now:NOW, staleHours:8, what:"az OVF-adat", demoText:"Az Aszály és talaj oldal kinézetének előnézete: kitalált állomások és értékek, nem valós mérés.", partial:M.errors || [], showPartial:true});
+  const last = lastDataIso(), lag = last ? GF.lagH(last, REFMS, 1) : null;
+  if (!M.demo && !st.stale && lag != null && lag > O.normalLagH(REFMS) + 1) {
+    $("banners").insertAdjacentHTML("beforeend", '<div class="banner warn" role="status"><b>Késő forrásadat.</b> A legfrissebb mérés kezdete ' + esc(stamp(last)) + '; a gyűjtéskor az óra vége már ' + esc(GF.ageText(lag)) + ' volt. Az OVF telemetriája nyáron 2, télen 6 óránként küld adatot, ezért néhány órás késés rendes, ennél nagyobb késés a forrásnál van.</div>');
+  }
+}
+function meta(){
+  const st = GF.state({demo:M.demo, generatedUtc:M.generated_utc, now:NOW, staleHours:8});
+  const used = M.quality.stations_used, withData = M.stations.filter(s => s.last_hour_utc || s.n_vars > 0).length, last = lastDataIso();
+  const p = [GF.stateTag(st), '<span><b>Gyűjtve:</b> ' + esc(stamp(M.generated_utc)) + '</span>',
+    '<span><b>Legfrissebb mérés:</b> ' + esc(stamp(last)) + '</span>', '<span><b>Állomások:</b> ' + used + ' térképen, ' + withData + ' ad adatot</span>',
+    '<span>Forrás: ' + esc(M.source) + '</span>'];
+  $("meta").innerHTML = p.join("");
+}
+
+// ---------------------------------------------------------------- térkép
+const RAMP = 7, RAMP_PCT = [14, 26, 40, 54, 68, 83, 100];
+const rampFill = (k) => "color-mix(in srgb, var(--c1) " + RAMP_PCT[k] + "%, var(--surface))";
+const FSTYLE = {fresh:{c:"--bgreen"}, late:{c:"--borange"}, old:{c:"--c8"}, none:{c:"--muted"}};
+let mapGeo = null, mapView = null;
+async function geoLoad(){ if (!mapGeo) mapGeo = await GF.getJson("hu-geo.json", {static:true}); return mapGeo; }
+async function drawMap(){
+  const host = $("mapHost"); if (!M) return;
+  let G0; try{ G0 = await geoLoad(); }catch(e){ host.innerHTML = '<div class="nodata">A térképalap nem tölthető be (' + esc(e.message) + '). Az állomások a választóból és a táblázatból elérhetők.</div>'; return; }
+  host.innerHTML = "";
+  const nums = G0.zones.HU.match(/-?\d+\.?\d*/g).map(Number), xs = [], ys = [];
+  nums.forEach((v, i) => (i % 2 ? ys : xs).push(v));
+  const bb = {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}, pad = 18;
+  const vw = bb.x1 - bb.x0 + 2 * pad, vh = vw * 0.66, cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
+  const W = Math.max(280, host.clientWidth || 640), k = vw / W;
+  const svg = el("svg", {class:"pmap amap", viewBox:(cx - vw / 2).toFixed(2) + " " + (cy - vh / 2).toFixed(2) + " " + vw.toFixed(2) + " " + vh.toFixed(2), role:"group",
+    "aria-label":"Az OVF mérőállomásainak térképe, " + M.stations.length + " állomás. Az állomások a térkép feletti választóból is kiválaszthatók, adataik a táblázatban olvashatók."}, host);
+  el("path", {d:G0.ctx, class:"pm-ctx", "vector-effect":"non-scaling-stroke"}, svg);
+  Object.keys(G0.zones).forEach(z => el("path", {d:G0.zones[z], class:z === "HU" ? "pm-hu" : "pm-zone", "vector-effect":"non-scaling-stroke"}, svg));
+  const lab = el("g", {"pointer-events":"none"}, svg);
+  ["Budapest", "Debrecen", "Szeged", "Győr", "Pécs", "Miskolc"].forEach(c => {
+    const p = G0.cities && G0.cities[c]; if (!p) return;
+    el("circle", {class:"pm-city", cx:p[0], cy:p[1], r:(2 * k).toFixed(3)}, lab);
+    const t = el("text", {class:"pm-cname", x:(p[0] + 4 * k).toFixed(2), y:(p[1] + 3.5 * k).toFixed(2), "font-size":(10.5 * k).toFixed(3)}, lab); t.textContent = c;
+  });
+  const tip = document.createElement("div"); tip.className = "tip"; host.appendChild(tip);
+  const layer = SEL.layer, rg = layer === "freshness" ? null : O.range(M, layer), r0 = 5.2 * k;
+  const vm = vmap(), V = vm[layer];
+  const order = M.stations.slice().sort((a, b) => (a.i === SEL.st) - (b.i === SEL.st));
+  order.forEach(s => {
+    const xy = GFPlants.project(s.lat, s.lon), f = fr(s), g = el("g", {class:"am-st" + (s.i === SEL.st ? " on" : ""), transform:"translate(" + xy[0].toFixed(2) + " " + xy[1].toFixed(2) + ")", "data-i":s.i}, svg);
+    el("circle", {r:Math.max(r0 + 4 * k, 9 * k), fill:"transparent"}, g);
+    let body;
+    if (layer === "freshness"){
+      const c = "var(" + FSTYLE[f.state].c + ")";
+      if (f.state === "fresh") body = el("circle", {r:r0, style:"fill:" + c + ";stroke:var(--surface);stroke-width:" + (1.4 * k).toFixed(2)}, g);
+      else if (f.state === "late") body = el("circle", {r:r0, style:"fill:var(--surface);stroke:" + c + ";stroke-width:" + (2.6 * k).toFixed(2)}, g);
+      else if (f.state === "old") body = el("path", {d:"M0 " + (-r0 * 1.2) + "L" + (r0 * 1.1) + " " + (r0 * .85) + "L" + (-r0 * 1.1) + " " + (r0 * .85) + "Z", style:"fill:" + c + ";stroke:var(--surface);stroke-width:" + (1.2 * k).toFixed(2)}, g);
+      else body = el("path", {d:"M" + (-r0) + " " + (-r0) + "L" + r0 + " " + r0 + "M" + r0 + " " + (-r0) + "L" + (-r0) + " " + r0, style:"fill:none;stroke:" + c + ";stroke-width:" + (2.4 * k).toFixed(2) + ";stroke-linecap:round"}, g);
+    } else {
+      const l = O.latest(M, layer, s.i), dash = f.state === "fresh" ? "" : (3 * k).toFixed(2) + " " + (2 * k).toFixed(2);
+      if (l) body = el("circle", {r:r0, style:"fill:" + rampFill(O.bucket(l.v, rg.lo, rg.hi, RAMP)) + ";stroke:var(--ink);stroke-width:" + (1.3 * k).toFixed(2) + (dash ? ";stroke-dasharray:" + dash : "")}, g);
+      else body = el("circle", {r:r0, style:"fill:none;stroke:var(--muted);stroke-width:" + (1.6 * k).toFixed(2) + ";stroke-dasharray:" + (2 * k).toFixed(2) + " " + (2 * k).toFixed(2)}, g);
+    }
+    el("circle", {class:"am-sel", r:r0 + 4 * k, style:"stroke-width:" + (2.4 * k).toFixed(2)}, g);
+    const show = (ev) => {
+      const l = layer === "freshness" ? null : O.latest(M, layer, s.i);
+      const line = layer === "freshness" ? "Utolsó mérés: " + (s.last_hour_utc ? stamp(s.last_hour_utc) + " (" + O.FRESH_TXT[f.state] + ")" : "nincs adat")
+        : V.label + ": " + (l ? nf(l.v, 2) + (V.unit ? " " + V.unit : "") + " · " + stamp(l.t) : "nincs adat");
+      tip.innerHTML = "<b>" + esc(s.name) + "</b><br>" + esc(line) + '<div class="sub">' + (layer === "freshness" ? "OVF · tájékoztató" : "OVF · " + esc(kindWord(V)) + " · tájékoztató") + "</div>";
+      tip.style.display = "block";
+      const hb = host.getBoundingClientRect(), x = ev.clientX - hb.left, y = ev.clientY - hb.top, tw = tip.offsetWidth, th = tip.offsetHeight;
+      let lx = x + 14, ty = y - th - 10; if (lx + tw > hb.width) lx = x - tw - 14; if (lx < 0) lx = 4; if (ty < 0) ty = y + 16;
+      tip.style.left = lx + "px"; tip.style.top = ty + "px";
+    };
+    g.addEventListener("pointerenter", show); g.addEventListener("pointermove", show); g.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+    g.addEventListener("click", () => selectStation(s.i));
+    if (s.i === SEL.st){ const t = el("text", {class:"am-lab", x:(r0 + 7 * k).toFixed(2), y:(4 * k).toFixed(2), "font-size":(11.5 * k).toFixed(3)}, g); t.textContent = s.name; }
+  });
+}
+function swatchSvg(state){
+  const c = "var(" + FSTYLE[state].c + ")";
+  if (state === "fresh") return '<svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="5" style="fill:' + c + '"/></svg>';
+  if (state === "late") return '<svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="4.4" style="fill:var(--surface);stroke:' + c + ';stroke-width:2.2"/></svg>';
+  if (state === "old") return '<svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M0-6L6 5H-6Z" style="fill:' + c + '"/></svg>';
+  return '<svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M-5-5L5 5M5-5L-5 5" style="fill:none;stroke:' + c + ';stroke-width:2;stroke-linecap:round"/></svg>';
+}
+function legendMap(){
+  const L = $("mapLeg");
+  if (SEL.layer === "freshness"){
+    const cnt = {fresh:0, late:0, old:0, none:0}; M.stations.forEach(s => cnt[fr(s).state]++);
+    const lim = O.normalLagH(REFMS);
+    L.innerHTML = ["fresh", "late", "old", "none"].map(k => "<span>" + swatchSvg(k) + " " + esc(({fresh:"friss (legfeljebb " + lim + " órás)", late:"késik (" + lim + "–24 óra)", old:"régi (24 óránál régebbi)", none:"nincs mérés"})[k]) + " <b>" + cnt[k] + "</b></span>").join("");
+    return;
+  }
+  const V = vmap()[SEL.layer], rg = O.range(M, SEL.layer);
+  L.innerHTML = rg.n ? '<span><span class="amap-ramp" aria-hidden="true">' + RAMP_PCT.map((_, k) => '<i style="background:' + rampFill(k) + '"></i>').join("") + "</span> " + esc(nf(rg.lo, 2)) + " … " + esc(nf(rg.hi, 2)) + (V.unit ? " " + esc(V.unit) : "") + " (" + rg.n + " állomás)</span>" +
+    '<span><svg width="16" height="14" viewBox="-8 -7 16 14" aria-hidden="true"><circle r="5" style="fill:var(--muted);stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 2"/></svg> szaggatott körvonal: nem friss érték</span><span><svg width="16" height="14" viewBox="-8 -7 16 14" aria-hidden="true"><circle r="5" style="fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:2 2"/></svg> üres: nincs érték (nem nulla)</span>'
+    : '<span class="nodata">Ennél a paraméternél egyik állomásnak sincs értéke a lekért időszakban.</span>';
+}
+
+// ---------------------------------------------------------------- állomás-panel
+const fShort = new Intl.DateTimeFormat("sv-SE", {timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"});
+const stampS = (iso) => iso ? fShort.format(new Date(iso)) : "–";
+function renderPanel(){
+  const s = stById(SEL.st), f = fr(s), rows = O.stationRows(M, s.i), host = $("stPanel");
+  const nHas = rows.filter(r => r.has).length;
+  let h = '<h3>' + esc(s.name) + '</h3><p class="meta">Azonosító: ' + esc(s.id) + ' · EOV Y/X: ' + nf(s.eov_y, 0) + " / " + nf(s.eov_x, 0) + ' · WGS84 (átszámítva): ' + nf(s.lat, 4) + "°, " + nf(s.lon, 4) + '°</p>';
+  h += '<p class="meta"><b>Utolsó mérés:</b> ' + esc(stamp(s.last_hour_utc)) + (f.ageH != null ? " (a gyűjtéskor " + esc(ageText(f.ageH)) + ")" : "") + ' · <span class="kindtag">' + esc(O.FRESH_TXT[f.state]) + '</span></p><p class="meta"><b>Paraméterek, amelyekre van érték:</b> ' + nHas + " / " + rows.length + '</p>';
+  host.innerHTML = h;
+  let t = '<h3>' + esc(s.name) + ' – legutóbbi értékek</h3><table><caption class="sr">' + esc(s.name) + ' legutóbbi értékei</caption><thead><tr><th scope="col">Paraméter</th><th scope="col" class="v">Érték</th><th scope="col">Egység</th><th scope="col">Mérés ideje (helyi idő)</th><th scope="col">Típus</th><th scope="col">Minőség</th></tr></thead><tbody>';
+  rows.forEach(r => {
+    t += "<tr><th scope=\"row\" style=\"font-weight:500;text-align:left\">" + esc(r.label) + "</th>" + (r.has ? '<td class="v num">' + esc(nf(r.value, 2)) + "</td><td>" + esc(r.unit || "–") + '</td><td class="num" style="white-space:nowrap">' + esc(stampS(r.t)) + "</td>" : '<td class="v"><span class="nodata" style="padding:0;border:0">nincs adat</span></td><td>' + esc(r.unit || "–") + "</td><td>–</td>") +
+      '<td><span class="kindtag">' + (r.kind === "számított" ? "számított (OVF)" : "mért") + '</span></td><td><span class="q-tag">' + (r.has ? "tájékoztató" : "–") + "</span></td></tr>";
+  });
+  t += "</tbody></table>";
+  t += '<p class="note2">Frissítve (gyűjtés ideje): ' + esc(stamp(M.generated_utc)) + ' · Forrás: OVF Aszálymonitoring API · a minőség az OVF közlése szerint tájékoztató (az adatsorok egy része még nem feldolgozott). A hiányzó érték nem nulla.</p>';
+  $("stTable").innerHTML = t;
+}
+function renderQuality(){
+  const q = M.quality, cnt = {fresh:0, late:0, old:0, none:0}; M.stations.forEach(s => cnt[fr(s).state]++);
+  let h = '<p class="hint">' + q.stations_listed + " állomás szerepel az OVF állomáslistájában, " + q.stations_used + " látszik a térképen (érvényes koordinátával), ennyien ad friss adatot: <b>" + cnt.fresh + "</b>, késik: <b>" + cnt.late + "</b>, régi: <b>" + cnt.old + "</b>, nincs mérés: <b>" + cnt.none + "</b>. A „friss” határ az évszakhoz igazodik: nyáron " + O.normalLagH(new Date("2026-07-01T00:00:00Z")) + ", télen " + O.normalLagH(new Date("2026-12-01T00:00:00Z")) + " óra, mert a telemetria nyáron 2, télen 6 óránként küld.</p>";
+  if (q.notes && q.notes.length) h += '<ul class="note2" style="padding-left:20px;margin:0 0 8px">' + q.notes.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>";
+  const vm = vmap(), pv = q.per_variable || {};
+  h += '<details class="alt"><summary>Hány állomás ad adatot paraméterenként</summary><div class="tbl"><table><thead><tr><th scope="col">Paraméter</th><th scope="col" class="v">Állomás</th><th scope="col">Típus</th></tr></thead><tbody>' +
+    M.variables.map(v => "<tr><td>" + esc(v.label) + '</td><td class="v num">' + ((pv[v.key] && pv[v.key].stations_with_data) != null ? pv[v.key].stations_with_data : "–") + '</td><td><span class="kindtag">' + esc(kindWord(v)) + "</span></td></tr>").join("") + "</tbody></table></div></details>";
+  $("quality").innerHTML = h;
+}
+
+// ---------------------------------------------------------------- általános vonaldiagram (idősor)
+function xTicks(x0, x1, tz, noYear, narrow){
+  const days = (x1 - x0) / 864e5, out = [];
+  if (tz !== "UTC" && days <= 4.6){
+    for (let t = Math.ceil(x0 / 36e5) * 36e5; t <= x1; t += 36e5){ const hh = +fHourH.format(t); if (hh % (narrow ? 12 : 6) === 0) out.push({t, label:hh === 0 ? fMdTz.format(t) : String(hh).padStart(2, "0") + ":00", major:hh === 0}); }
+    return out;
+  }
+  if (days <= 130){
+    const step = [1, 2, 5, 7, 14, 30].find(s => days / s <= (narrow ? 4 : 7)) || 30;
+    for (let t = Math.ceil(x0 / 864e5) * 864e5; t <= x1; t += step * 864e5) out.push({t, label:fMdUtc.format(t), major:true});
+    return out;
+  }
+  const months = days / 30.44, step = [1, 2, 3, 6, 12, 24].find(s => months / s <= (narrow ? 4 : 8)) || 36, d0 = new Date(x0);
+  let y = d0.getUTCFullYear(), m = d0.getUTCMonth(); if (Date.UTC(y, m, 1) < x0) m++;
+  while (m % step !== 0 && step <= 12) m++;
+  for (;; m += step){ const t = Date.UTC(y + Math.floor(m / 12), ((m % 12) + 12) % 12, 1); if (t > x1) break; if (t >= x0) out.push({t, label:noYear ? fMonUtc.format(t) : (step >= 12 ? String(new Date(t).getUTCFullYear()) : fYmUtc.format(t)), major:true}); }
+  return out;
+}
+// cfg: {xs:[ms], series:[{name,color,values,kind,w}], band:{lo,hi,color,name}, bars:{values,color,name}, unit, dec, tz, noYear, tipTime(ms), tipNote, aria, empty, zero}
+function lineChart(host, cfg){
+  host.innerHTML = "";
+  const xs = cfg.xs, n = xs.length, vals = [];
+  cfg.series.forEach(s => s.values.forEach(v => { if (has(v)) vals.push(v); }));
+  if (cfg.band) cfg.band.lo.concat(cfg.band.hi).forEach(v => { if (has(v)) vals.push(v); });
+  if (cfg.bars) cfg.bars.values.forEach(v => { if (has(v)) vals.push(v); });
+  if (!n || !vals.length){ host.innerHTML = '<div class="nodata">' + esc(cfg.empty || "Nincs adat ebben az időszakban.") + "</div>"; if (host._tv) host._tv.hidden = true; return; }
+  if (host._tv) host._tv.hidden = false;
+  const dec = cfg.dec == null ? 1 : cfg.dec, fmt = (v) => nf(v, dec);
+  GF.a11y(host, {xs:xs.map(t => new Date(t)), series:cfg.series.concat(cfg.bars ? [{name:cfg.bars.name, values:cfg.bars.values}] : [], cfg.band ? [{name:cfg.band.name + " – alsó", values:cfg.band.lo}, {name:cfg.band.name + " – felső", values:cfg.band.hi}] : [], cfg.extra || []).map(s => ({label:s.name, values:s.values})), unit:cfg.unit, fmt, title:cfg.aria});
+  const Wd = Math.max(320, host.clientWidth), narrow = Wd < 520, H = narrow ? 200 : 240, m = {l:narrow ? 44 : 52, r:12, t:22, b:30};
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (cfg.zero) lo = Math.min(0, lo);
+  const yt = GFDay.niceTicks(lo, hi, 4); lo = yt[0]; hi = yt[yt.length - 1];
+  let tickDec = 0; while (tickDec < 4 && yt.some(v => Math.abs(v * Math.pow(10, tickDec) - Math.round(v * Math.pow(10, tickDec))) > 1e-6)) tickDec++;
+  const x0 = xs[0], x1 = xs[n - 1] > xs[0] ? xs[n - 1] : xs[0] + 36e5, pw = Wd - m.l - m.r, ph = H - m.t - m.b;
+  const X = (t) => m.l + (t - x0) / (x1 - x0) * pw, Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * ph;
+  const svg = el("svg", {viewBox:"0 0 " + Wd + " " + H, width:Wd, height:H, role:"img", "aria-label":cfg.aria + " (billentyűzettel a nyílgombokkal bejárható)", tabindex:0}, host);
+  const grid = css("--grid"), muted = css("--muted"), ink2 = css("--ink2");
+  yt.forEach(v => { const y = Y(v); el("line", {x1:m.l, x2:Wd - m.r, y1:y, y2:y, stroke:grid}, svg); const t = el("text", {x:m.l - 6, y:y + 4, "text-anchor":"end", "font-size":11, fill:muted}, svg); t.textContent = nf(v, tickDec); });
+  const ut = el("text", {x:2, y:11, "font-size":11, fill:muted}, svg); ut.textContent = cfg.unit || "";
+  let lastR = -1e9;
+  xTicks(x0, x1, cfg.tz || "UTC", cfg.noYear, narrow).forEach(tk => {
+    const x = X(tk.t); if (x < m.l - 1 || x > Wd - m.r + 1) return;
+    const w = tk.label.length * 6.6 + (tk.major ? 4 : 0), left = x - w / 2;
+    if (left < lastR + 8) return;   // az átfedő feliratot kihagyjuk
+    lastR = x + w / 2;
+    if (tk.major) el("line", {x1:x, x2:x, y1:m.t, y2:H - m.b, stroke:grid}, svg);
+    const t = el("text", {x, y:H - 10, "text-anchor":left < 0 ? "start" : x + w / 2 > Wd ? "end" : "middle", "font-size":11, fill:tk.major ? ink2 : muted, "font-weight":tk.major ? 650 : 400}, svg); t.textContent = tk.label;
+  });
+  const slot = n > 1 ? pw / (n - 1) : pw;
+  if (cfg.band){
+    let d = "", run = [];
+    const flush = () => { if (run.length > 1) d += "M" + run.map(i => X(xs[i]).toFixed(1) + " " + Y(cfg.band.hi[i]).toFixed(1)).join("L") + "L" + run.slice().reverse().map(i => X(xs[i]).toFixed(1) + " " + Y(cfg.band.lo[i]).toFixed(1)).join("L") + "Z"; run = []; };
+    for (let i = 0; i < n; i++){ if (has(cfg.band.lo[i]) && has(cfg.band.hi[i])) run.push(i); else flush(); } flush();
+    el("path", {d, fill:col(cfg.band.color), opacity:.22, stroke:"none"}, svg);
+  }
+  if (cfg.bars){
+    const bw = Math.max(1.2, Math.min(14, slot * .78)), c = col(cfg.bars.color);
+    for (let i = 0; i < n; i++){ const v = cfg.bars.values[i]; if (!has(v) || v <= 0) continue; const y = Y(v); el("rect", {x:X(xs[i]) - bw / 2, y, width:bw, height:Math.max(1, Y(lo) - y), rx:Math.min(2, bw / 2), fill:c}, svg); }
+  }
+  cfg.series.forEach(s => {
+    const c = col(s.color), ls = GFQ.lineStyle(s.kind === "calculated" ? "calculated" : "measured");
+    let d = "", on = false, run = 0;
+    const dots = [];
+    for (let i = 0; i < n; i++){
+      const v = s.values[i];
+      if (!has(v)){ if (run === 1) dots.push(i - 1); on = false; run = 0; continue; }
+      d += (on ? "L" : "M") + X(xs[i]).toFixed(1) + " " + Y(v).toFixed(1); on = true; run++;
+    }
+    if (run === 1) dots.push(n - 1);
+    const p = el("path", {d, fill:"none", stroke:c, "stroke-width":s.w || ls.width, "stroke-linejoin":"round", "stroke-linecap":ls.cap === "round" ? "round" : "butt"}, svg);
+    if (ls.dash && s.kind === "calculated") p.setAttribute("stroke-dasharray", ls.dash);
+    dots.forEach(i => el("circle", {cx:X(xs[i]), cy:Y(s.values[i]), r:2.4, fill:c}, svg));
+  });
+  const tip = document.createElement("div"); tip.className = "tip"; host.style.position = "relative"; host.appendChild(tip);
+  const guide = el("line", {y1:m.t, y2:H - m.b, stroke:ink2, "stroke-width":1, visibility:"hidden"}, svg);
+  const show = (i) => {
+    i = Math.max(0, Math.min(n - 1, i)); const x = X(xs[i]);
+    guide.setAttribute("x1", x); guide.setAttribute("x2", x); guide.setAttribute("visibility", "visible");
+    let h = '<div class="t">' + esc(cfg.tipTime ? cfg.tipTime(xs[i]) : stamp(new Date(xs[i]).toISOString())) + "</div>";
+    cfg.series.forEach(s => { const v = s.values[i]; h += '<div class="row"><span><i style="background:' + col(s.color) + '"></i>' + esc(s.name) + '</span><b class="num">' + (has(v) ? esc(fmt(v)) + " " + esc(cfg.unit || "") : "nincs adat") + "</b></div>"; });
+    if (cfg.band){ const a = cfg.band.lo[i], b = cfg.band.hi[i]; h += '<div class="row"><span><i style="background:' + col(cfg.band.color) + ';opacity:.5"></i>' + esc(cfg.band.name) + '</span><b class="num">' + (has(a) && has(b) ? esc(fmt(a)) + " … " + esc(fmt(b)) : "nincs adat") + "</b></div>"; }
+    if (cfg.bars){ const v = cfg.bars.values[i]; h += '<div class="row"><span><i style="background:' + col(cfg.bars.color) + '"></i>' + esc(cfg.bars.name) + '</span><b class="num">' + (has(v) ? esc(fmt(v)) + " " + esc(cfg.unit || "") : "nincs adat") + "</b></div>"; }
+    if (cfg.tipExtra){ const x = cfg.tipExtra(i); if (x) h += '<div class="sub">' + esc(x) + "</div>"; }
+    if (cfg.tipNote) h += '<div class="sub">' + esc(cfg.tipNote) + "</div>";
+    tip.innerHTML = h; tip.style.display = "block";
+    const tw = tip.offsetWidth; let l = x + 12; if (l + tw > host.clientWidth) l = Math.max(0, x - tw - 12); tip.style.left = l + "px"; tip.style.top = Math.max(0, m.t + 4) + "px";
+  };
+  const hide = () => { tip.style.display = "none"; guide.setAttribute("visibility", "hidden"); };
+  const idxAt = (ev) => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * Wd, t = x0 + (px - m.l) / pw * (x1 - x0); let b = 0, bd = Infinity; for (let i = 0; i < n; i++){ const d = Math.abs(xs[i] - t); if (d < bd){ bd = d; b = i; } } return b; };
+  const cap = el("rect", {x:m.l, y:m.t, width:pw, height:ph, fill:"transparent"}, svg);
+  cap.addEventListener("pointermove", ev => show(idxAt(ev))); cap.addEventListener("pointerdown", ev => show(idxAt(ev))); cap.addEventListener("pointerleave", hide);
+  let kb = n - 1;
+  svg.addEventListener("keydown", ev => { if (ev.key === "ArrowLeft") kb--; else if (ev.key === "ArrowRight") kb++; else if (ev.key === "Home") kb = 0; else if (ev.key === "End") kb = n - 1; else if (ev.key === "Escape"){ hide(); return; } else return; ev.preventDefault(); kb = Math.max(0, Math.min(n - 1, kb)); show(kb); });
+  svg.addEventListener("focus", () => show(kb)); svg.addEventListener("blur", hide);
+}
+const dayMs = (d) => Date.parse(d + "T00:00:00Z");
+const tipDay = (t) => fFullUtc.format(t);
+const tipHour = (t) => fStamp.format(t);
+const kindNote = (kind, extra) => "OVF · " + (kind === "calculated" ? extra || "számított" : "mért") + " · tájékoztató";
+function legendHtml(items){ return items.map(s => '<span><i class="' + (s.bar ? "" : "ln") + '" style="background:' + s.color + '"></i>' + esc(s.name) + "</span>").join("") + (items.some(s => s.kind === "calculated") ? '<span class="q-tag">pont-szaggatott vonal: számított érték</span>' : ""); }
+
+// ---------------------------------------------------------------- talaj: szelvény és idősor
+const SOIL_SCALE = [0, 50], TEMP_SCALE = [-5, 30];
+function soilValues(idx){
+  return G.moist.map(v => { const l = O.latest(M, v.key, idx); return {v, l}; });
+}
+function renderSoil(){
+  const s = stById(SEL.st), f = fr(s);
+  $("soilTitle").innerHTML = "<b>" + esc(s.name) + "</b> · utolsó mérés: " + esc(stamp(s.last_hour_utc)) + " · <span class=\"kindtag\">" + esc(O.FRESH_TXT[f.state]) + "</span>";
+  soilSchematic(); soilTable(); renderSoilChart();
+}
+function soilSchematic(){
+  const host = $("soilFig"); host.innerHTML = "";
+  const idx = SEL.st, moist = G.moist.map(v => ({v, l:O.latest(M, v.key, idx)})), temp = G.temp.map(v => ({v, l:O.latest(M, v.key, idx)}));
+  if (!moist.length && !temp.length){ host.innerHTML = '<div class="nodata">Az OVF-adatban nincs talajparaméter.</div>'; return; }
+  const depths = (moist.length ? moist : temp).map(x => x.v.level_cm), narrow = (host.clientWidth || 640) < 520, W = narrow ? 360 : 640, top = 54, k = narrow ? 3 : 3.3, ground = top;
+  const yOf = (d) => ground + d * k, bnd = depths.map((d, i) => i === 0 ? 0 : (depths[i - 1] + d) / 2).concat([depths[depths.length - 1] + (depths[depths.length - 1] - (depths[depths.length - 2] || 0)) / 2]);
+  const H = Math.round(yOf(bnd[bnd.length - 1]) + 34);
+  const aria = "Talajszelvény, " + stById(idx).name + ". " + moist.map(x => x.v.level_cm + " cm: " + (x.l ? nf(x.l.v, 1) + " V/V % nedvesség" : "nincs nedvességadat")).join("; ") + ". " + temp.map(x => x.v.level_cm + " cm: " + (x.l ? nf(x.l.v, 1) + " °C" : "nincs hőmérséklet")).join("; ") + ".";
+  const svg = el("svg", {class:"soil", viewBox:"0 0 " + W + " " + H, role:"img", "aria-label":aria}, host);
+  const defs = el("defs", {}, svg), pat = el("pattern", {id:"soilNo", width:8, height:8, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)"}, defs);
+  el("rect", {width:8, height:8, style:"fill:var(--neutral)"}, pat); el("line", {x1:0, y1:0, x2:0, y2:8, style:"stroke:var(--muted);stroke-width:1.4;opacity:.55"}, pat);
+  const x0 = narrow ? 58 : 78, x1 = narrow ? 206 : 330, tx0 = narrow ? 232 : 392, tx1 = narrow ? 340 : 612;
+  let t = el("text", {class:"soil-h", x:x0, y:20}, svg); t.textContent = narrow ? "Nedvesség (V/V %)" : "Talajnedvesség (V/V %)";
+  t = el("text", {class:"soil-h", x:tx0, y:20}, svg); t.textContent = narrow ? "Hőmérséklet (°C)" : "Talajhőmérséklet (°C)";
+  // felszín
+  el("rect", {x:x0 - 6, y:ground - 7, width:x1 - x0 + 12, height:7, rx:2, style:"fill:color-mix(in srgb,var(--bgreen) 55%,var(--surface))"}, svg);
+  // tengely a hőmérséklethez
+  [-5, 0, 10, 20, 30].forEach(v => { const x = tx0 + (v - TEMP_SCALE[0]) / (TEMP_SCALE[1] - TEMP_SCALE[0]) * (tx1 - tx0); el("line", {x1:x, x2:x, y1:ground - 4, y2:yOf(bnd[bnd.length - 1]), stroke:"var(--grid)", "stroke-dasharray":v === 0 ? "" : "2 4"}, svg); const q = el("text", {class:"soil-ax", x, y:ground - 8, "text-anchor":"middle"}, svg); q.textContent = String(v).replace("-", "−"); });
+  const dropsG = el("g", {"aria-hidden":"true"}, svg), valG = el("g", {}, svg);
+  depths.forEach((d, i) => {
+    const ya = yOf(bnd[i]), yb = yOf(bnd[i + 1]), m = moist[i], l = m && m.l;
+    const r = el("rect", {x:x0, y:ya, width:x1 - x0, height:yb - ya - 1.2, style:"fill:" + (l ? rampFillScale(l.v) : "url(#soilNo)")}, svg);
+    r.setAttribute("rx", 2);
+    const yc = yOf(d);
+    el("circle", {cx:x0 + 10, cy:yc, r:3.4, style:"fill:var(--ink);stroke:var(--surface);stroke-width:1.2"}, svg);
+    const lab = el("text", {class:"soil-ax", x:x0 - 10, y:yc + 4, "text-anchor":"end"}, svg); lab.textContent = d + " cm";
+    const vt = el("text", {class:"soil-band-t", x:(x0 + x1) / 2, y:yc + 4.5, "text-anchor":"middle"}, valG); vt.textContent = l ? nf(l.v, 1) + " V/V %" : "nincs adat";
+    if (l){
+      const nd = Math.max(1, Math.round(l.v / 9));
+      for (let j = 0; j < nd; j++){
+        const cx = x0 + 34 + ((j * 53 + i * 29) % (x1 - x0 - 60)), cy = ya + 6 + ((j * 7 + i * 3) % 6);
+        el("path", {class:"soil-drop", d:"M0 -4.2C2.6 -1 3.6 .6 3.6 2.2A3.6 3.6 0 0 1 -3.6 2.2C-3.6 .6 -2.6 -1 0 -4.2Z", style:"--dy:" + Math.max(8, yb - ya - 18).toFixed(0) + "px;--d:" + (5 + ((i + j) % 4)) + "s;--w:-" + ((j * 1.3 + i * 0.7) % 5).toFixed(1) + "s"}, el("g", {transform:"translate(" + cx.toFixed(1) + " " + cy.toFixed(1) + ")"}, dropsG));
+      }
+    }
+    // hőmérséklet ugyanabban a mélységben
+    const tm = temp.find(x => x.v.level_cm === d);
+    el("line", {x1:tx0, x2:tx1, y1:yc, y2:yc, stroke:"var(--grid)"}, svg);
+    if (tm && tm.l){
+      const xv = tx0 + Math.max(0, Math.min(1, (tm.l.v - TEMP_SCALE[0]) / (TEMP_SCALE[1] - TEMP_SCALE[0]))) * (tx1 - tx0);
+      el("line", {x1:tx0 + (0 - TEMP_SCALE[0]) / (TEMP_SCALE[1] - TEMP_SCALE[0]) * (tx1 - tx0), x2:xv, y1:yc, y2:yc, style:"stroke:var(--c2);stroke-width:3;stroke-linecap:round"}, svg);
+      el("circle", {cx:xv, cy:yc, r:5, style:"fill:var(--c2);stroke:var(--surface);stroke-width:1.5"}, svg);
+      const q = el("text", {class:"soil-band-t", x:Math.min(xv + 9, tx1 - 2), y:yc - 8, "text-anchor":xv + 70 > tx1 ? "end" : "start"}, svg); q.textContent = nf(tm.l.v, 1) + " °C";
+    } else { const q = el("text", {class:"soil-ax", x:tx0 + 6, y:yc - 6}, svg); q.textContent = tm ? "nincs adat" : "nincs ilyen mélység"; }
+  });
+  svg.appendChild(dropsG);   // a cseppek a sávok fölé, az értékfeliratok a cseppek fölé kerülnek
+  svg.appendChild(valG);
+  // színskála
+  const ly = H - 18;
+  RAMP_PCT.forEach((p, i) => el("rect", {x:x0 + i * 22, y:ly, width:22, height:9, style:"fill:" + rampFill(i)}, svg));
+  const a = el("text", {class:"soil-ax", x:x0 + RAMP * 22 + 8, y:ly + 8}, svg); a.textContent = SOIL_SCALE[0] + " … " + SOIL_SCALE[1] + (narrow ? " V/V %" : " V/V % (rögzített skála, állomások között összevethető)");
+}
+function rampFillScale(v){ const b = O.bucket(v, SOIL_SCALE[0], SOIL_SCALE[1], RAMP); return rampFill(b == null ? 0 : b); }
+function soilTable(){
+  const rows = O.stationRows(M, SEL.st).filter(r => /^soil_(moist|temp)_/.test(r.key)), s = stById(SEL.st);
+  $("soilTbl").innerHTML = '<table><caption class="sr">' + esc(s.name) + ' talajparaméterei</caption><thead><tr><th scope="col">Paraméter</th><th scope="col" class="v">Érték</th><th scope="col">Egység</th><th scope="col">Mérés ideje (helyi idő)</th></tr></thead><tbody>' +
+    rows.map(r => "<tr><th scope=\"row\" style=\"font-weight:500;text-align:left\">" + esc(r.label) + "</th>" + (r.has ? '<td class="v num">' + esc(nf(r.value, 2)) + "</td><td>" + esc(r.unit) + '</td><td class="num" style="white-space:nowrap">' + esc(stampS(r.t)) + "</td>" : '<td class="v"><span class="nodata" style="padding:0;border:0">nincs adat</span></td><td>' + esc(r.unit) + "</td><td>–</td>") + "</tr>").join("") +
+    '</tbody></table><p class="note2">Típus: mért (OVF) · minőség: tájékoztató · frissítve: ' + esc(stamp(M.generated_utc)) + " · forrás: OVF Aszálymonitoring API.</p>";
+}
+// egy állomás (idx) paramétereinek idősora az ablakra: {xs, values, mode:"hourly"|"daily", known, of, kind}; null, ha nincs adat
+function seriesFor(key, idx, win){
+  const v = vmap()[key]; if (!v) return null;
+  if (win === "3" && v.minfreq !== "daily"){
+    if (ORA_STATE !== "ok") return {state:ORA_STATE};
+    const h = O.hourlySeries(ORA, key, idx); if (!h) return {xs:[], values:[], mode:"hourly", kind:"measured", known:0, of:0};
+    return {xs:h.t, values:h.values, mode:"hourly", kind:"measured", known:h.values.filter(has).length, of:h.values.length};
+  }
+  const n = win === "3" ? 30 : +win, d = O.lastN(O.dailySeries(M, key, idx), n);
+  if (!d) return null;
+  const derived = v.minfreq !== "daily";
+  return {xs:d.dates.map(dayMs), values:d.values, mode:"daily", kind:"calculated", derived, known:d.values.filter(has).length, of:d.values.length, dates:d.dates};
+}
+function winAvail(key){ const v = vmap()[key]; return WIN.map(([k, name]) => [k, name, k === "3" && v && v.minfreq === "daily" ? "ennél a paraméternél csak napi érték van" : null]); }
+function fixCmpWin(){ const v = vmap()[SEL.cmpVar]; if (v && v.minfreq === "daily" && SEL.cmpW === "3") SEL.cmpW = "30"; }
+const DERIVED_TXT = "A talajparaméterek, a hőmérséklet és a csapadék napi értékét a gyűjtés az óraadatból számolja (saját számítás, legalább 18 órás napokra); a korábbi napok az egyszeri visszatöltéssel vagy a gyűjtés előrehaladtával pótlódnak.";
+function covNote(sr, label){
+  if (!sr || sr.state || sr.mode !== "daily" || sr.known >= sr.of) return "";
+  return label + " " + sr.known + " / " + sr.of + " nap";
+}
+function covText(parts, derived){
+  const c = parts.filter(Boolean);
+  return (c.length ? "Lefedettség (napok, amelyekre van érték): " + c.join(", ") + ". " : "") + (derived ? DERIVED_TXT : "");
+}
+function renderSoilChart(){
+  if (!M) return;
+  const s = stById(SEL.st), vars = SEL.soilQ === "moist" ? G.moist : G.temp, win = SEL.soilW;
+  chipRow($("soilQ"), [["moist", "Talajnedvesség"], ["temp", "Talajhőmérséklet"]], SEL.soilQ, k => { SEL.soilQ = k; renderSoilChart(); });
+  chipRow($("soilW"), WIN.map(([k, n]) => [k, n]), SEL.soilW, k => { SEL.soilW = k; renderSoilChart(); });
+  const host = $("soilChart");
+  if (!vars.length){ host.innerHTML = '<div class="nodata">Az OVF-adatban nincs ilyen paraméter.</div>'; $("soilLeg").innerHTML = ""; $("soilNote").textContent = ""; return; }
+  const per = vars.map((v, i) => ({v, sr:seriesFor(v.key, s.i, win), color:"var(--c" + (i + 1) + ")"}));
+  const st = per.find(p => p.sr && p.sr.state);
+  if (st){ host.innerHTML = '<div class="nodata">' + (st.sr.state === "wait" ? "Az óránkénti adat betöltése…" : "Az óránkénti adatfájl (aszaly-oras.json) nem érhető el, ezért a 3 napos nézet nincs; a napi nézetek működnek.") + "</div>"; if (host._tv) host._tv.hidden = true; $("soilLeg").innerHTML = ""; $("soilNote").textContent = ""; return; }
+  const ref = per.find(p => p.sr && p.sr.xs.length) || per[0];
+  let xs, grid;
+  if (ref.sr.mode === "hourly"){ const set = new Set(); per.forEach(p => p.sr && p.sr.xs.forEach(t => set.add(t))); xs = [...set].sort((a, b) => a - b); }
+  else xs = ref.sr.xs;
+  const series = per.map(p => {
+    let values;
+    if (!p.sr) values = xs.map(() => null);
+    else if (p.sr.mode === "hourly"){ const mp = new Map(); p.sr.xs.forEach((t, i) => mp.set(t, p.sr.values[i])); values = xs.map(t => mp.has(t) ? mp.get(t) : null); }
+    else values = p.sr.values;
+    return {name:p.v.level_cm + " cm", color:p.color, values, kind:p.sr && p.sr.kind};
+  });
+  const u = vars[0].unit || "", daily = ref.sr.mode === "daily";
+  $("soilLeg").innerHTML = legendHtml(series.map(x => ({name:x.name, color:col(x.color), kind:x.kind})));
+  lineChart(host, {xs, series, unit:u, dec:1, tz:daily ? "UTC" : TZ, tipTime:daily ? tipDay : tipHour, tipNote:s.name + " · " + (daily ? "OVF óraadatból napi átlag, saját számítás" : "OVF · mért") + " · tájékoztató",
+    aria:s.name + " – " + (SEL.soilQ === "moist" ? "talajnedvesség" : "talajhőmérséklet") + " mélységek szerint (" + (daily ? "napi átlag" : "óránként") + ")", empty:"Ennél az állomásnál nincs adat ebben az időszakban."});
+  const dv = per.some(p => p.sr && p.sr.derived);
+  $("soilNote").textContent = daily ? covText(per.map(p => covNote(p.sr, p.v.level_cm + " cm:")), dv) : "A 3 napos nézet az OVF óránkénti mérését mutatja, módosítás nélkül.";
+}
+
+// ---------------------------------------------------------------- állomások összevetése
+function renderCmp(){
+  if (!M) return;
+  fixCmpWin();
+  const key = SEL.cmpVar, v = vmap()[key], win = SEL.cmpW;
+  chipRow($("cmpW"), winAvail(key), win, k => { SEL.cmpW = k; renderCmp(); });
+  const AD = $("cmpAdd"), sorted = M.stations.slice().sort((a, b) => a.name.localeCompare(b.name, "hu"));
+  AD.innerHTML = '<option value="">– válassz –</option>' + sorted.filter(s => !SEL.cmp.includes(s.i)).map(s => '<option value="' + s.i + '">' + esc(s.name) + "</option>").join("");
+  const cc = $("cmpChips"); cc.innerHTML = "";
+  SEL.cmp.forEach((i, k) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", "true"); b.setAttribute("aria-label", stById(i).name + " eltávolítása az összevetésből");
+    b.innerHTML = '<i style="background:var(--c' + (k + 1) + ')"></i>' + esc(stById(i).name) + ' <span class="x" aria-hidden="true">×</span>';
+    b.onclick = () => { if (SEL.cmp.length > 1) { SEL.cmp.splice(k, 1); renderCmp(); } };
+    cc.appendChild(b);
+  });
+  const host = $("cmpChart");
+  const per = SEL.cmp.map((i, k) => ({i, k, sr:seriesFor(key, i, win), color:"var(--c" + (k + 1) + ")"}));
+  const st = per.find(p => p.sr && p.sr.state);
+  if (st){ host.innerHTML = '<div class="nodata">' + (st.sr.state === "wait" ? "Az óránkénti adat betöltése…" : "Az óránkénti adatfájl nem érhető el; válassz napi időszakot.") + "</div>"; if (host._tv) host._tv.hidden = true; $("cmpLeg").innerHTML = ""; $("cmpNote").textContent = ""; return; }
+  let xs;
+  const ref = per.find(p => p.sr && p.sr.xs.length);
+  if (!ref){ host.innerHTML = '<div class="nodata">A kiválasztott állomásoknál nincs adat ebben az időszakban.</div>'; if (host._tv) host._tv.hidden = true; return; }
+  if (ref.sr.mode === "hourly"){ const set = new Set(); per.forEach(p => p.sr && p.sr.xs.forEach(t => set.add(t))); xs = [...set].sort((a, b) => a - b); } else xs = ref.sr.xs;
+  const series = per.map(p => {
+    let values;
+    if (!p.sr) values = xs.map(() => null);
+    else if (p.sr.mode === "hourly"){ const mp = new Map(); p.sr.xs.forEach((t, i) => mp.set(t, p.sr.values[i])); values = xs.map(t => mp.has(t) ? mp.get(t) : null); }
+    else values = p.sr.values;
+    return {name:stById(p.i).name, color:p.color, values, kind:p.sr && p.sr.kind};
+  });
+  const daily = ref.sr.mode === "daily", calc = v.minfreq === "daily" ? "OVF által számított" : "óraadatból napi átlag, saját számítás";
+  $("cmpLeg").innerHTML = legendHtml(series.map(x => ({name:x.name, color:col(x.color), kind:x.kind})));
+  lineChart(host, {xs, series, unit:v.unit || "", dec:v.unit === "mm" || !v.unit ? 2 : 1, tz:daily ? "UTC" : TZ, tipTime:daily ? tipDay : tipHour, tipNote:v.label + " · " + (daily ? calc : "OVF · mért") + " · tájékoztató",
+    aria:v.label + " – állomások összevetése (" + (daily ? "napi" : "óránkénti") + ")", empty:"A kiválasztott állomásoknál nincs adat ebben az időszakban."});
+  $("cmpNote").textContent = daily ? covText(per.map(p => covNote(p.sr, stById(p.i).name + ":")), per.some(p => p.sr && p.sr.derived)) : "A 3 napos nézet az OVF óránkénti mérését mutatja, módosítás nélkül.";
+}
+
+// ---------------------------------------------------------------- aszály és vízhiány
+function tile(k, n, s){ return '<div class="ovk-i"><div class="k">' + k + '</div><div class="n num">' + n + '</div><div class="s">' + s + "</div></div>"; }
+function renderDry(){
+  if (!M) return;
+  const s = stById(SEL.st), vm = vmap(), idx = G.drought, defs = G.deficit, pr = G.precip, t = [];
+  const val = (v) => { if (!v) return null; return O.latest(M, v.key, s.i); };
+  const show = (v, d) => { const l = val(v); return l ? nf(l.v, d) + (v.unit ? " <small>" + esc(v.unit) + "</small>" : "") : "nincs adat"; };
+  const when = (v) => { const l = val(v); return l ? stamp(l.t) : "–"; };
+  if (idx) t.push(tile(esc(idx.label) + " (számított, OVF)", show(idx, 2), esc(s.name) + " · " + esc(when(idx))));
+  defs.forEach(v => t.push(tile(esc(v.label) + " (számított, OVF)", show(v, 1), esc(s.name) + " · " + esc(when(v)))));
+  if (pr){
+    const sr = O.dailySeries(M, pr.key, s.i);
+    [7, 30, 90].forEach(n => { const w = O.windowSum(sr, n, 0.8); t.push(tile("Csapadék, utolsó " + n + " nap (saját számítás)", w && w.sum != null ? nf(w.sum, 1) + " <small>mm</small>" : "nincs elég adat", w ? w.known + " / " + w.of + " napra van adat" + (w.sum == null ? " (legalább 80% kell)" : "") : "nincs napi sor")); });
+  }
+  $("dryTiles").innerHTML = t.length ? t.join("") : '<div class="nodata">Az OVF-adatban nincs aszály- vagy csapadékparaméter.</div>';
+  // aszályindex: állomás + országos tartomány
+  if (idx){
+    const d = O.lastN(O.dailySeries(M, idx.key, s.i), 90), nat = O.nationalDaily(M, idx.key, 5);
+    const xs = d ? d.dates.map(dayMs) : [];
+    const k0 = nat ? nat.dates.length - xs.length : 0;
+    $("idxLeg").innerHTML = '<span><i class="ln" style="background:var(--c1)"></i>' + esc(s.name) + ' (számított, OVF)</span><span><i style="background:var(--neutral);border:1px solid var(--grid)"></i>országos 10–90. percentilis (saját számítás, legalább 5 állomás)</span><span><i class="ln" style="background:var(--ink2)"></i>országos medián (saját számítás)</span>';
+    lineChart($("idxChart"), {xs, series:[{name:s.name, color:"var(--c1)", values:d ? d.values : [], kind:"calculated"}, {name:"Országos medián", color:"var(--ink2)", values:nat ? nat.median.slice(k0) : [], kind:"calculated", w:1.6}],
+      band:nat ? {lo:nat.p10.slice(k0), hi:nat.p90.slice(k0), color:"var(--grid)", name:"Országos 10–90. percentilis"} : null, unit:"", dec:2, tz:"UTC", tipTime:tipDay, tipNote:"OVF által számított aszályindex · tájékoztató · az országos sor saját számítás", extra:nat ? [{name:"Országos állomásszám (n)", values:nat.n.slice(k0)}] : [], tipExtra:(i) => nat && has(nat.n[k0 + i]) ? "Az országos sorban ezen a napon " + nat.n[k0 + i] + " állomás szerepel" : "", aria:s.name + " – aszályindex (napi) az országos tartománnyal", empty:"Ennél az állomásnál nincs aszályindex-adat."});
+  } else { $("idxChart").innerHTML = '<div class="nodata">Az OVF-adatban nincs aszályindex.</div>'; $("idxLeg").innerHTML = ""; }
+  if (defs.length){
+    const per = defs.map((v, i) => ({v, d:O.lastN(O.dailySeries(M, v.key, s.i), 90), color:"var(--c" + (i + 1) + ")"})), xs = per[0].d ? per[0].d.dates.map(dayMs) : [];
+    $("defLeg").innerHTML = legendHtml(per.map(p => ({name:p.v.label + " (számított, OVF)", color:col(p.color), kind:"calculated"})));
+    lineChart($("defChart"), {xs, series:per.map(p => ({name:p.v.label, color:p.color, values:p.d ? p.d.values : [], kind:"calculated"})), unit:defs[0].unit || "mm", dec:1, tz:"UTC", tipTime:tipDay, tipNote:s.name + " · OVF által számított · az előjel és a skála az OVF közlése szerint · tájékoztató", aria:s.name + " – vízhiány 35 és 80 cm (napi)", empty:"Ennél az állomásnál nincs vízhiány-adat."});
+  } else { $("defChart").innerHTML = '<div class="nodata">Az OVF-adatban nincs vízhiány-paraméter.</div>'; $("defLeg").innerHTML = ""; }
+  if (pr){
+    const d = O.lastN(O.dailySeries(M, pr.key, s.i), 90), xs = d ? d.dates.map(dayMs) : [];
+    lineChart($("preChart"), {xs, series:[], bars:{values:d ? d.values : [], color:"var(--c1)", name:"Napi csapadék (saját számítás)"}, unit:"mm", dec:1, zero:true, tz:"UTC", tipTime:tipDay, tipNote:s.name + " · az OVF óránkénti Csapadek60 értékeinek napi összege (saját számítás, legalább 18 órás nap) · tájékoztató", aria:s.name + " – napi csapadék", empty:"Ennél az állomásnál nincs csapadékadat."});
+  } else $("preChart").innerHTML = '<div class="nodata">Az OVF-adatban nincs csapadékparaméter.</div>';
+  renderArea();
+}
+function renderArea(){
+  if (!M) return;
+  const key = SEL.areaVar, v = vmap()[key], rk = O.rank(M, key, true), host = $("areaBox");
+  if (!rk.length){ host.innerHTML = '<div class="nodata">Ennél a paraméternél egyik állomásnak sincs értéke a lekért időszakban.</div>'; return; }
+  const max = Math.max(...rk.map(r => Math.abs(r.v)), 1e-9), pos = rk.findIndex(r => r.i === SEL.st);
+  const bar = (r) => '<span class="nm' + (r.i === SEL.st ? " on" : "") + '" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="tr"><b style="width:' + (Math.abs(r.v) / max * 100).toFixed(1) + '%"></b></span><span class="vv num">' + esc(nf(r.v, 2)) + (v.unit ? " " + esc(v.unit) : "") + "</span>";
+  const top = rk.slice(0, 10), bot = rk.slice(-10).reverse();
+  host.innerHTML = '<p class="hint">' + rk.length + " állomás legutóbbi értéke (" + esc(v.label) + (v.unit ? ", " + esc(v.unit) : "") + "; " + esc(kindWord(v)) + "). A sávhossz az érték abszolút értékével arányos; a sorrend az értéké, minősítés nélkül. " +
+    (pos >= 0 ? "A kiválasztott állomás (" + esc(stById(SEL.st).name) + ") a " + (pos + 1) + ". helyen áll a nagyság szerinti sorrendben (" + rk.length + " közül)." : "A kiválasztott állomásnak nincs értéke.") + '</p><div class="two"><div><h3>Legnagyobb értékek</h3><div class="bars">' + top.map(bar).join("") + '</div></div><div><h3>Legkisebb értékek</h3><div class="bars">' + bot.map(bar).join("") + "</div></div></div>" +
+    '<details class="alt"><summary>Az összes állomás táblázatban</summary><div class="tbl"><table><thead><tr><th scope="col">Állomás</th><th scope="col" class="v">Érték</th><th scope="col">Mérés ideje</th></tr></thead><tbody>' + rk.map(r => "<tr><td>" + esc(r.name) + '</td><td class="v num">' + esc(nf(r.v, 2)) + "</td><td>" + esc(stamp(r.t)) + "</td></tr>").join("") + "</tbody></table></div></details>";
+}
+
+// ---------------------------------------------------------------- időbeli összevetés (országos napi medián 2010-től)
+const HKEYS = [["drought_index", "Aszályindex"], ["deficit_35", "Vízhiány 35 cm"], ["deficit_80", "Vízhiány 80 cm"]];
+const HIST_MIN_N = 3;   // a 2010-től számolt országos sor legalább ennyi állomásból
+function histMasked(key){
+  const h = O.histSeries(HIST, key); if (!h) return null;
+  const ok = (i) => has(h.n[i]) && h.n[i] >= HIST_MIN_N;
+  return {dates:h.dates, n:h.n, median:h.median.map((v, i) => ok(i) ? v : null), p10:h.p10.map((v, i) => ok(i) ? v : null), p90:h.p90.map((v, i) => ok(i) ? v : null)};
+}
+function renderHist(){
+  const host = $("histBox"); if (!M) return;
+  if (HIST_STATE === "wait") return;
+  if (HIST_STATE === "miss" || !HIST || !HIST.series){
+    host.innerHTML = '<div class="nodata">Az országos múltbeli összesítés (<code>aszaly-hist.json</code>) még nincs meg. Az „Aszály és talaj adatok (OVF)” munkafolyamat kézi indításakor a <i>multbeli_osszesites = igen</i> bemenet tölti le 2010-től; addig csak a 90 napos állomási sor látszik.</div>';
+    return;
+  }
+  const have = HKEYS.filter(([k]) => HIST.series[k]);
+  if (!have.length){ host.innerHTML = '<div class="nodata">Az összesítés nem tartalmaz aszály-paramétert.</div>'; return; }
+  if (!have.some(([k]) => k === SEL.histKey)) SEL.histKey = have[0][0];
+  const key = SEL.histKey, hs = histMasked(key), vv = HIST.variables.find(x => x.key === key) || {};
+  const years = [...new Set(hs.dates.map(d => +d.slice(0, 4)))].filter(y => hs.median.some((m, i) => hs.dates[i].startsWith(String(y)) && has(m)));
+  if (!SEL.years.length) SEL.years = years.slice(-3);
+  host.innerHTML = '<p class="hint">Az országos napi medián és a 10–90. percentilis az állomások napi értékéből készül (saját számítás, nem az OVF eredeti adata). Időszak: ' + esc(HIST.from) + " – " + esc(HIST.to) + ", legfeljebb " + HIST.stations_requested + ' állomás. Csak a legalább ' + HIST_MIN_N + ' állomásból álló napok szerepelnek; a korai években kevesebb állomás volt, az állomásszám (n) az egérmutatóval és a táblázatnézetben látszik.</p>' +
+    '<div class="chips" id="hKey" role="group" aria-label="Paraméter"></div><div class="chips" id="hRange" role="group" aria-label="Időszak"></div><div class="legend" id="hLeg"></div><div class="chart" id="hChart" role="img" aria-label="Országos napi medián"></div>' +
+    '<h3>Évek összevetése ugyanazon naptári napokon</h3><div class="chips" id="hYears" role="group" aria-label="Évek"></div><div class="legend" id="yLeg"></div><div class="chart" id="yChart" role="img" aria-label="Évek összevetése"></div><p class="note2" id="hNote"></p>';
+  chipRow($("hKey"), have, key, k => { SEL.histKey = k; renderHist(); });
+  chipRow($("hRange"), [["1", "Utolsó év"], ["3", "Utolsó 3 év"], ["all", "Teljes időszak"]], SEL.histR, k => { SEL.histR = k; renderHist(); });
+  const yb = $("hYears"); yb.innerHTML = "";
+  years.slice(-8).forEach(y => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = String(y); b.setAttribute("aria-pressed", String(SEL.years.includes(y)));
+    b.onclick = () => { const k = SEL.years.indexOf(y); if (k >= 0) { if (SEL.years.length > 1) SEL.years.splice(k, 1); } else { SEL.years.push(y); if (SEL.years.length > 4) SEL.years.shift(); } renderHist(); }; yb.appendChild(b); });
+  let a = 0; if (SEL.histR !== "all"){ const last = dayMs(hs.dates[hs.dates.length - 1]), from = last - (SEL.histR === "1" ? 365 : 3 * 365) * 864e5; a = hs.dates.findIndex(d => dayMs(d) >= from); if (a < 0) a = 0; }
+  const sl = (arr) => arr.slice(a), xs = sl(hs.dates).map(dayMs);
+  $("hLeg").innerHTML = '<span><i class="ln" style="background:var(--c1)"></i>országos medián (saját számítás)</span><span><i style="background:var(--neutral);border:1px solid var(--grid)"></i>10–90. percentilis</span>';
+  lineChart($("hChart"), {xs, series:[{name:"Országos medián", color:"var(--c1)", values:sl(hs.median), kind:"calculated"}], band:{lo:sl(hs.p10), hi:sl(hs.p90), color:"var(--grid)", name:"10–90. percentilis"}, unit:vv.unit || "", dec:2, tz:"UTC", tipTime:tipDay, tipNote:"Az OVF állomásainak napi értékéből, saját számítás · tájékoztató", extra:[{name:"Állomások száma (n)", values:sl(hs.n)}], tipExtra:(i) => has(sl(hs.n)[i]) ? "Állomások száma ezen a napon: " + sl(hs.n)[i] : "", aria:"Országos napi medián – " + (vv.label || key), empty:"Nincs adat ebben az időszakban."});
+  // évek: közös (szökőéves) naptári rács
+  const base = Date.UTC(2024, 0, 1), xs2 = []; for (let i = 0; i < 366; i++) xs2.push(base + i * 864e5);
+  const series2 = SEL.years.slice().sort().map((y, k) => {
+    const mp = new Map(); hs.dates.forEach((d, i) => { if (d.startsWith(String(y)) && has(hs.median[i])) mp.set(d.slice(5), hs.median[i]); });
+    return {name:String(y), color:"var(--c" + (k + 1) + ")", values:xs2.map(t => { const d = new Date(t).toISOString().slice(5, 10); return mp.has(d) ? mp.get(d) : null; }), kind:"calculated"};
+  });
+  $("yLeg").innerHTML = legendHtml(series2.map(x => ({name:x.name, color:col(x.color), kind:"calculated"})));
+  lineChart($("yChart"), {xs:xs2, series:series2, unit:vv.unit || "", dec:2, tz:"UTC", noYear:true, tipTime:(t) => fMdUtc.format(t), tipNote:"Országos napi medián, saját számítás · tájékoztató", aria:"Évek összevetése – " + (vv.label || key), empty:"Nincs adat."});
+  const nn = hs.n.filter((x, i) => has(hs.median[i])), nmin = nn.length ? Math.min(...nn) : 0, nmax = nn.length ? Math.max(...nn) : 0;
+  $("hNote").textContent = "A megjelenített napokon az állomásszám " + nmin + " és " + nmax + " között változik; a hiányzó vagy kevés állomásos napok nem nullák, a görbe ilyenkor megszakad. A skála és az előjel jelentése az OVF közlése szerint értelmezendő.";
+}
+
+// ---------------------------------------------------------------- energetikai összefüggések
+async function relLoad(){
+  const hr = DEMO_Q ? "demo-hist/" : "hist/";
+  try{
+    const man = await lazy(hr + "manifest.json");
+    const part = async (rel) => { const h = man.files && man.files[rel]; try{ return await lazy(hr + rel + (h ? "?v=" + h : "")); }catch(e){ return null; } };
+    [REL.load, REL.gen] = await Promise.all([part("d/HU/load.json"), part("d/HU/generation.json")]);
+    REL.state = REL.load || REL.gen ? "ok" : "miss";
+  }catch(e){ REL.state = "miss"; }
+  renderEnergy();
+}
+const sign = (r) => (r >= 0 ? "+" : "−") + nf(Math.abs(r), 2);
+function renderEnergy(){
+  const host = $("enBody"); if (!M) return;
+  if (REL.state === "wait" || HIST_STATE === "wait") return;
+  const parts = [];
+  const ld = O.histDaily(REL.load, "load"), hy = O.histDaily(REL.gen, "hydro"), sol = O.histDaily(REL.gen, "solar"), wd = O.histDaily(REL.gen, "wind");
+  if (REL.state !== "ok"){ host.innerHTML = '<div class="nodata">Az ENTSO-E napi adattár (<code>hist/</code>) még nem érhető el, ezért az összefüggések nem számíthatók. Az OVF-adatok a fenti nézetekben így is használhatók.</div>'; return; }
+  // 1) hőmérséklet és fogyasztás: az OVF országos napi átlaghőmérsékletéből (utolsó 90 nap)
+  const air = G.air ? O.nationalDaily(M, G.air.key, 5) : null;
+  parts.push('<div class="relfig" id="rf1"></div>');
+  parts.push('<div class="relfig" id="rf2"></div>');
+  parts.push('<div class="relfig" id="rf3"></div>');
+  host.innerHTML = parts.join("");
+  // 1
+  const f1 = $("rf1");
+  if (!air || !ld){ f1.innerHTML = "<h3>Napi átlaghőmérséklet és a napi átlagos fogyasztás</h3><p class=\"nodata\">" + (!air ? "Az OVF-adatban nincs levegőhőmérséklet." : "Nincs ENTSO-E fogyasztási napi adat.") + "</p>"; }
+  else {
+    const pairs = O.joinDaily(air.dates, air.mean, ld.days, ld.values);
+    if (pairs.length < 10) f1.innerHTML = "<h3>Napi átlaghőmérséklet és a napi átlagos fogyasztás</h3><p class=\"nodata\">Nincs elég közös nap az OVF országos napi átlaghőmérséklete (utolsó 90 nap) és az ENTSO-E fogyasztása között (n = " + pairs.length + ").</p>";
+    else {
+      const wk = pairs.filter(p => !GFWx.isWeekend(p.day)), we = pairs.filter(p => GFWx.isWeekend(p.day));
+      const mn = Math.min(...pairs.map(p => p.x)), mx = Math.max(...pairs.map(p => p.x)), a0 = Math.floor(mn / 2) * 2 - 2, b0 = Math.max(Math.ceil(mx / 2) * 2 + 2, a0 + 6), edges = GFWx.range(a0, b0, 2);
+      const r = O.pearson(pairs.map(p => p.x), pairs.map(p => p.y), 20);
+      f1.innerHTML = "<h3>Napi átlaghőmérséklet és a napi átlagos fogyasztás</h3>" +
+        '<div class="gqrow">' + GFQ.chipHTML("calculated", "OVF óraadatból napi, országos átlag (saját)", "") + GFQ.chipHTML("measured", "ENTSO-E (fogyasztás)", "") + GFQ.chipHTML("calculated", "sávmedián, korreláció (saját)", "") + "</div>" +
+        '<p class="hint">Időszak: ' + esc(pairs[0].day) + " – " + esc(pairs[pairs.length - 1].day) + ", " + pairs.length + " nap (az OVF napi sora 90 napot tart). Az OVF állomásainak egyszerű átlaga, nem népességgel súlyozott; az ENTSO-E napi átlagos fogyasztása MW-ban. " + (r.r == null ? "Pearson r: nincs (n = " + r.n + ", legalább 20 kell)." : "Pearson r = " + sign(r.r) + " (n = " + r.n + ").") + '</p><div class="chart" id="rf1c"></div><div id="rf1e"></div>';
+      GFWxChart.draw($("rf1c"), {title:"Napi átlagos fogyasztás az OVF napi átlaghőmérséklet függvényében", summary:"Hétköznapok és hétvégék külön; pontfelhő és sávmedián.", xLabel:"Napi átlaghőmérséklet (OVF)", xUnit:"°C", yLabel:"Napi átlagos fogyasztás (ENTSO-E)", yUnit:"MW", xDomain:[edges[0], edges[edges.length - 1]],
+        groups:[{id:"wd", label:"Hétköznap", color:css("--ink"), points:wk, bins:GFWx.bins(wk, edges, 5), dec:0, marker:"circle"}, {id:"we", label:"Hétvége", color:css("--muted"), points:we, bins:GFWx.bins(we, edges, 3), dec:0, marker:"square"}], tableNote:"A sáv szélessége 2 °C; hétköznapra legalább 5, hétvégére legalább 3 nap kell. A munkaszüneti napok nincsenek külön kezelve."});
+      const hot = O.extremeDays(pairs.map(p => p.x), pairs.map(p => p.y), 25, "ge"), cold = O.extremeDays(pairs.map(p => p.x), pairs.map(p => p.y), 0, "le");
+      const row = (nm, e) => "<tr><th scope=\"row\" style=\"font-weight:500;text-align:left\">" + nm + '</th><td class="v num">' + e.n + '</td><td class="v num">' + (e.n ? esc(nf(e.median, 0)) + " MW" : "–") + '</td><td class="v num">' + (e.n ? esc(nf(e.max, 0)) + " MW" : "–") + '</td><td class="v num">' + (e.nRest ? esc(nf(e.medianRest, 0)) + " MW (n = " + e.nRest + ")" : "–") + "</td></tr>";
+      $("rf1e").innerHTML = '<h3>Hőségnapok és fagyos napok a fogyasztáson</h3><div class="tbl"><table><caption class="sr">Extrém hőmérsékletű napok fogyasztása</caption><thead><tr><th scope="col">Nap fajtája (országos átlaghőmérséklet)</th><th scope="col" class="v">Napok</th><th scope="col" class="v">Medián fogyasztás</th><th scope="col" class="v">Legnagyobb napi átlag</th><th scope="col" class="v">A többi nap mediánja</th></tr></thead><tbody>' +
+        row("Hőségnap (≥ 25 °C, saját küszöb)", hot) + row("Fagyos nap (≤ 0 °C, saját küszöb)", cold) + '</tbody></table></div><p class="note2">A 25 és 0 °C saját, tájékoztató küszöb, nem hivatalos hőségriasztási fokozat. ' + (hot.n === 0 ? "A vizsgált 90 napban nem volt hőségnap, ezért ilyen napokra nincs összevetés. " : "") + (cold.n === 0 ? "A vizsgált 90 napban nem volt fagyos nap. " : "") + "Kevés nap (n &lt; 5) esetén a medián csak tájékoztató.</p>";
+    }
+  }
+  // 2) korrelációs táblázat és szórás-ábra: országos medián aszályindex/vízhiány és ENTSO-E napi adatok
+  const f2 = $("rf2"), f3 = $("rf3");
+  if (HIST_STATE !== "ok" || !HIST || !HIST.series){
+    f2.innerHTML = "<h3>Aszályindex, vízhiány és a villamosenergia-rendszer</h3><p class=\"nodata\">Az OVF országos múltbeli összesítése (<code>aszaly-hist.json</code>) még nincs meg, ezért a hosszú távú összefüggés nem számítható. Az „Aszály és talaj adatok (OVF)” munkafolyamat kézi indításakor a <i>multbeli_osszesites = igen</i> bemenet készíti el.</p>"; f3.remove(); return;
+  }
+  const targets = [["Fogyasztás (napi átlag)", ld, "MW"], ["Vízerőművi termelés (napi átlag)", hy, "MW"], ["Napenergia-termelés (jelentett, napi átlag)", sol, "MW"], ["Szélerőművi termelés (jelentett, napi átlag)", wd, "MW"]].filter(t => t[1]);
+  const rows = [];
+  HKEYS.forEach(([k, nm]) => {
+    const hs = histMasked(k); if (!hs) return;
+    targets.forEach(([tn, tv]) => {
+      const pr = O.joinDaily(hs.dates, hs.median, tv.days, tv.values), days = pr.map(p => p.day), xs = pr.map(p => p.x), ys = pr.map(p => p.y);
+      const raw = O.pearson(xs, ys), adj = O.pearson(O.removeMonthMean(days, xs), O.removeMonthMean(days, ys));
+      rows.push({nm, tn, n:pr.length, from:days[0], to:days[days.length - 1], raw, adj});
+    });
+  });
+  const fr2 = (r) => r.r == null ? '<span class="nodata" style="padding:0;border:0">' + (r.n < O.MIN_PAIRS ? "nincs elég közös nap (n = " + r.n + ")" : "nem számítható (a sor állandó)") + "</span>" : esc(sign(r.r));
+  f2.innerHTML = "<h3>Aszályindex, vízhiány és a villamosenergia-rendszer: korrelációk</h3>" +
+    '<div class="gqrow">' + GFQ.chipHTML("calculated", "OVF országos medián (saját)", "") + GFQ.chipHTML("measured", "ENTSO-E napi átlag", "") + GFQ.chipHTML("calculated", "korreláció (saját)", "") + "</div>" +
+    '<p class="hint">Az országos napi medián az OVF állomásainak napi értékéből készül; az ENTSO-E oldalon a magyar napi átlag szerepel (legalább 20 érvényes órás napok). A korreláció csak legalább ' + O.MIN_PAIRS + ' közös napból számolódik; a „hónapátlag levonva” oszlop mindkét oldalról kivonja a naptári hónap átlagát, így az évszak közös mozgása nem torzítja.</p>' +
+    (rows.length ? '<div class="tbl"><table><caption class="sr">Korrelációk az OVF országos mutatói és az ENTSO-E napi adatok között</caption><thead><tr><th scope="col">OVF mutató</th><th scope="col">ENTSO-E mennyiség</th><th scope="col">Közös időszak</th><th scope="col" class="v">Napok (n)</th><th scope="col" class="v">Pearson r</th><th scope="col" class="v">r, hónapátlag levonva</th></tr></thead><tbody>' +
+      rows.map(r => "<tr><td>" + esc(r.nm) + "</td><td>" + esc(r.tn) + "</td><td>" + (r.n ? esc(r.from + " – " + r.to) : "–") + '</td><td class="v num">' + r.n + '</td><td class="v num">' + fr2(r.raw) + '</td><td class="v num">' + fr2(r.adj) + "</td></tr>").join("") + "</tbody></table></div>" : '<p class="nodata">Nincs közös időszak az OVF összesítése és az ENTSO-E napi adatai között.</p>');
+  // 3) szórás-ábra: aszályindex és vízerőmű
+  const di = histMasked("drought_index");
+  if (!di || !hy){ f3.remove(); return; }
+  const pr3 = O.joinDaily(di.dates, di.median, hy.days, hy.values);
+  if (pr3.length < O.MIN_PAIRS){ f3.innerHTML = "<h3>Aszályindex és a vízerőművi termelés</h3><p class=\"nodata\">Nincs elég közös nap (n = " + pr3.length + ", legalább " + O.MIN_PAIRS + " kell).</p>"; return; }
+  const lo = Math.floor(Math.min(...pr3.map(p => p.x)) * 10) / 10, hi = Math.max(Math.ceil(Math.max(...pr3.map(p => p.x)) * 10) / 10, lo + 0.3), e3 = GFWx.range(lo, hi, 0.1);
+  f3.innerHTML = "<h3>Aszályindex (országos medián) és a vízerőművi termelés</h3>" +
+    '<div class="gqrow">' + GFQ.chipHTML("calculated", "OVF országos medián (saját)", "") + GFQ.chipHTML("measured", "ENTSO-E", "") + GFQ.chipHTML("calculated", "sávmedián (saját)", "") + "</div>" +
+    '<p class="hint">Időszak: ' + esc(pr3[0].day) + " – " + esc(pr3[pr3.length - 1].day) + ", " + pr3.length + ' nap. A vízerőművi termelést a vízjárás mellett az üzemeltetési döntések és a hálózati igények is alakítják, ezért az ábra nem a vízhozam és a termelés kapcsolata.</p><div class="chart" id="rf3c"></div>';
+  GFWxChart.draw($("rf3c"), {title:"Napi átlagos vízerőművi termelés az országos aszályindex-medián függvényében", summary:"Pontfelhő és sávmedián.", xLabel:"Aszályindex, országos medián (OVF)", xUnit:"egység nélkül, az OVF skálája szerint", yLabel:"Vízerőművi termelés (ENTSO-E)", yUnit:"MW", xDomain:[e3[0], e3[e3.length - 1]], xDec:1,
+    groups:[{id:"hy", label:"Vízerőmű (napi átlag)", color:css("--s-hydro") || css("--c3"), points:pr3, bins:GFWx.bins(pr3, e3, 10), dec:0, marker:"circle"}], tableNote:"A sáv szélessége 0,1 indexpont; legalább 10 nap kell a mediánhoz."});
+}
+
+function foot(){
+  $("foot").innerHTML =
+    '<p><b>Forrás és feltételek.</b> ' + esc(SRC) + ' Az OVF közlése szerint az adatok a forrás megjelölésével, módosítás nélkül közölhetők, és szabadon feldolgozhatók. A GridFlow saját számításai (napi átlag és összeg, országos összesítés, korrelációk) önálló feldolgozás eredményei, <b>nem az OVF eredeti adatai</b>; ezek tartalmáért, pontosságáért és felhasználásáért az OVF nem vállal felelősséget. A nyers adatok kereskedelmi értékesítése és továbbadása tilos; ez az oldal nem kereskedelmi, nyers adatot nem kínál letöltésre.</p>' +
+    '<p>Az adatok tájékoztató jellegűek (az adatsorok egy része még nem feldolgozott). Hivatalos eljáráshoz az OVF vagy az illetékes Vízügyi Igazgatóság adata kérhető: <a href="https://aszalymonitoring.vizugy.hu/" style="color:inherit">aszalymonitoring.vizugy.hu</a>. A mérőállomások helyét az OVF EOV-koordinátáiból számoltuk át WGS84-re (legfeljebb néhány méteres eltéréssel). Az energetikai összefüggések: ENTSO-E Transparency Platform; az összefüggés nem bizonyított ok.</p>';
+}
+load();
+</script>
+</body>
+</html>

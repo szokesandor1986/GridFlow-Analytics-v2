@@ -37,14 +37,14 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["fooldal", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
+PAGES = ["fooldal", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
 SECTION_OF = {"fooldal": "kezdolap", "index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
-DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
+DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "aszaly.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
 SUBMENU = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]      # az aktuális rendszerkép nézetei
-NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Forgó tömeg", "Stresszradar",
+NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Aszály és talaj", "Forgó tömeg", "Stresszradar",
           "Földgáz és tárolók", "Nemzetközi összehasonlítás", "Módszertan és adatforrások", "Rólunk"]
 VIEW = [("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})]
 FAIL = []
@@ -153,7 +153,7 @@ def test_all_pages(browser, base):
                             check(not crumb and not sel and not views, "%s: a belépőoldalon nincs morzsasor, modulváltó és nézetválasztó (csempék vannak)" % name)
                         else:
                             check(crumb == ["adatok.html"] and crumbcur != "", "%s: morzsasor: Adatok › %s" % (name, crumbcur))
-                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó kilenc modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
+                            check(sel == DATAMENU and selcur == want, "%s: a modulváltó tíz modult kínál, a jelenlegi kijelölt (%s)" % (name, selcur))
                             if own in SUBMENU:
                                 check(views == SUBMENU and viewcur == [own], "%s: a nézetválasztó négy nézet, a jelenlegi jelölt %s" % (name, viewcur))
                             else:
@@ -1088,7 +1088,7 @@ def test_static_pages(browser, base):
             if name == "modszertan":
                 check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
-                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 13, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
+                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 14, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
@@ -1458,6 +1458,172 @@ def test_stilus(browser, base):
     pg.close()
 
 
+def _hu(v, d):
+    """Mint a GF.nf: magyar tizedesvessző, valódi mínusz jel – a teszt a megjelenített szöveget a demo fájlból számolt értékkel veti össze."""
+    return ("%.*f" % (d, v)).replace(".", ",").replace("-", "\u2212")
+
+
+def test_aszaly(browser, base):
+    """Aszály és talaj: a megjelenített értékek egyeznek a demo fájllal, a hiányzó érték „nincs adat” (nem nulla), a hiányzó fájlok érthető üzenetet adnak, az elavult adat jelölt."""
+    import json as _json
+    main = _json.load(open(os.path.join(ROOT, "demo-aszaly.json"), encoding="utf-8"))
+    SRC = "Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API."
+    keys = [v["key"] for v in main["variables"]]
+    for label, vp in VIEW:
+        errs = []
+        pg = open_page(browser, base, "aszaly", vp, "light", errs, wait=3000)
+        tag = "Aszály / " + label
+        check(not errs, "%s: nincs JS- vagy konzolhiba %s" % (tag, errs[:2]))
+        check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás (%s px)" % (tag, overflow(pg)))
+        check(pg.evaluate("document.querySelector('#banners .banner.demo') !== null"), "%s: a demo adat jelölt" % tag)
+        check(pg.evaluate("[...document.querySelectorAll('section.card.ovf')].every(c => c.getAttribute('data-src').startsWith('%s'))" % SRC) and pg.evaluate("document.querySelectorAll('section.card.ovf').length") == 5,
+              "%s: mind az öt kártyán ott a kötelező OVF-forrássor" % tag)
+        # --- A) térkép és állomásválasztó
+        check(pg.evaluate("document.querySelectorAll('#mapHost .am-st').length") == len(main["stations"]), "%s: a térképen minden állomás látszik (%d)" % (tag, len(main["stations"])))
+        check(pg.evaluate("document.querySelectorAll('#layerSel option').length") == 1 + len(keys), "%s: a réteg-választó a frissesség mellett mind a %d paramétert kínálja" % (tag, len(keys)))
+        txt = pg.evaluate("document.getElementById('stTable').innerText")
+        check(_hu(main["latest"]["air_temp"][0][1], 2) in txt and _hu(main["latest"]["soil_moist_10"][0][1], 2) in txt, "%s: az első állomás értékei egyeznek a demo fájllal" % tag)
+        check(pg.evaluate("document.querySelectorAll('#stTable tbody tr').length") == len(keys), "%s: az állomás-táblázat minden paramétert felsorol" % tag)
+        check("tájékoztató" in txt and "mért" in txt and "számított (OVF)" in txt, "%s: a táblázat jelöli a típust és a minőséget" % tag)
+        pg.select_option("#stSel", "43")                     # az utolsó állomásnak nincs adata
+        pg.wait_for_timeout(500)
+        txt = pg.evaluate("document.getElementById('stTable').innerText")
+        rows = pg.evaluate("[...document.querySelectorAll('#stTable tbody tr')].map(r => r.cells[1].innerText.trim())")
+        check(all(r == "nincs adat" for r in rows) and len(rows) == len(keys), "%s: az adat nélküli állomásnál minden érték „nincs adat”, nem nulla %s" % (tag, rows[:2]))
+        check(not re.search(r"\b(NaN|undefined|null)\b", pg.evaluate("document.getElementById('cMap').innerText + document.getElementById('cSoil').innerText")), "%s: nincs NaN/undefined a szövegben" % tag)
+        want = pg.evaluate("document.querySelectorAll('#mapHost .am-st')[5].getAttribute('data-i')")
+        pg.evaluate("document.querySelectorAll('#mapHost .am-st')[5].dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+        pg.wait_for_timeout(400)
+        sel = pg.evaluate("document.getElementById('stSel').value")
+        check(sel == want and pg.evaluate("document.querySelector('#mapHost .am-st.on').getAttribute('data-i')") == want, "%s: az állomásra kattintva az állomás-választó és a kijelölés követi (%s)" % (tag, sel))
+        pg.select_option("#layerSel", "soil_moist_10")
+        pg.wait_for_timeout(500)
+        check(pg.evaluate("document.querySelectorAll('#mapLeg .amap-ramp i').length") == 7, "%s: értékrétegnél 7 lépéses skála a jelmagyarázatban" % tag)
+        # --- B) talaj
+        pg.select_option("#stSel", "0")
+        pg.wait_for_timeout(500)
+        check(pg.evaluate("document.querySelectorAll('#soilFig svg.soil rect').length") >= 6, "%s: a talajszelvényen a sávok megvannak" % tag)
+        check("V/V %" in pg.evaluate("document.querySelector('#soilFig svg.soil').getAttribute('aria-label')"), "%s: a talajszelvénynek szöveges leírása van" % tag)
+        pg.focus("#soilChart svg")
+        pg.keyboard.press("ArrowLeft")
+        tip = pg.evaluate("document.querySelector('#soilChart .tip').innerText")
+        check("V/V %" in tip and "OVF" in tip, "%s: a talaj-idősor billentyűzettel bejárható, a tooltip egységet és forrást ír" % tag)
+        pg.click("#soilW button:has-text('30 nap')")
+        pg.wait_for_timeout(300)
+        check("számított" in pg.evaluate("document.getElementById('soilNote').innerText").lower() or "saját számítás" in pg.evaluate("document.getElementById('soilNote').innerText"), "%s: a napi nézetnél jelölt, hogy a napi érték saját számítás" % tag)
+        # --- C) aszály
+        tiles = pg.evaluate("[...document.querySelectorAll('#dryTiles .ovk-i')].map(t => t.innerText)")
+        check(len(tiles) == 6, "%s: hat mutató: aszályindex, két vízhiány, háromféle csapadékösszeg (%d)" % (tag, len(tiles)))
+        di = main["latest"]["drought_index"][0][1]
+        check(_hu(di, 2) in tiles[0], "%s: az aszályindex a demo fájl értéke (%s)" % (tag, _hu(di, 2)))
+        pr = [row[0] for row in main["daily"]["precip"][-7:]]
+        known = [v for v in pr if v is not None]
+        t7 = [t for t in tiles if "7 nap" in t][0]
+        m7 = re.search(r"([\d\u2212,]+)\s*mm", t7)
+        check(m7 is not None and abs(float(m7.group(1).replace(",", ".")) - sum(known)) < 0.06 and ("%d / 7 napra" % len(known)) in t7, "%s: a 7 napos csapadékösszeg és a lefedettség újraszámolva egyezik (%.1f mm, %d / 7)" % (tag, sum(known), len(known)))
+        check("saját számítás" in t7 and "számított, OVF" in tiles[0], "%s: a saját és az OVF-számítás külön jelölt" % tag)
+        pg.select_option("#areaVar", "drought_index")
+        pg.wait_for_timeout(300)
+        check(pg.evaluate("document.querySelectorAll('#areaBox .bars .tr').length") == 20, "%s: területi összevetés: tíz legnagyobb és tíz legkisebb érték" % tag)
+        check(pg.evaluate("document.querySelectorAll('#areaBox details.alt tbody tr').length") == 43, "%s: a teljes lista táblázatban 43 állomást tartalmaz (az adat nélküli kimarad)" % tag)
+        check(pg.evaluate("document.querySelectorAll('#idxChart svg').length") == 1 and pg.evaluate("document.querySelectorAll('#defChart svg').length") == 1 and pg.evaluate("document.querySelectorAll('#preChart svg').length") == 1, "%s: az aszályindex, a vízhiány és a csapadék ábrája megvan" % tag)
+        pg.wait_for_selector("#histBox #hChart svg", timeout=6000)
+        check(pg.evaluate("document.querySelectorAll('#hKey button').length") == 3, "%s: az országos múltbeli összesítés paraméterváltója három gombot ad" % tag)
+        # --- D) összefüggések
+        pg.wait_for_selector("#enBody .relfig .chart svg", timeout=8000)
+        en = pg.evaluate("document.getElementById('cEn').innerText")
+        check("Összefüggés, nem bizonyított ok" in en, "%s: kötelező „összefüggés, nem bizonyított ok” jelölés" % tag)
+        check(pg.evaluate("document.querySelectorAll('#enBody table tbody tr').length") >= 6, "%s: a korrelációs táblázat kitöltött" % tag)
+        check("n =" in en and "Időszak:" in en, "%s: az ábrák mellett a napok száma és az időszak látszik" % tag)
+        check(not re.search(r"\b(NaN|undefined|null)\b", en), "%s: az összefüggés-kártyán nincs NaN/undefined" % tag)
+        check(pg.evaluate("document.querySelectorAll('#enBody .gq-calculated').length") >= 3 and pg.evaluate("document.querySelectorAll('#enBody .gq-measured').length") >= 3, "%s: az összefüggés-ábrák mérték/számított címkéi megvannak" % tag)
+        foot = pg.evaluate("document.getElementById('foot').innerText")
+        check("nem az OVF eredeti adatai" in foot and "nem vállal felelősséget" in foot and "tilos" in foot, "%s: a láblécben a származtatott adat jelölése, a felelősség és a nyers adat tilalma" % tag)
+        pg.close()
+    # --- tengelyfeliratok: a lépéshez igazodó tizedes (0,25 lépésnél nem 0,3)
+    errs = []
+    pg = open_page(browser, base, "aszaly", {"width": 1280, "height": 900}, "dark", errs, wait=3000)
+    ticks = pg.evaluate("[...document.querySelectorAll('#idxChart svg text')].map(t => t.textContent)")
+    check(any(t in ticks for t in ("0,25", "0,75")), "Aszály: az aszályindex tengelyfeliratai nem kerekítenek hamisan %s" % ticks[:5])
+    check(not errs, "Aszály / sötét: nincs JS-hiba %s" % errs[:2])
+    pg.close()
+    # --- hiányzó óránkénti és múltbeli fájl: érthető üzenet, a többi működik
+    errs = []
+    pg = browser.new_page(viewport={"width": 1200, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-aszaly-oras.json", lambda r: r.abort())
+    pg.route("**/demo-aszaly-hist.json", lambda r: r.abort())
+    pg.goto(base + "/aszaly.html?demo=1&modul=1")
+    pg.wait_for_timeout(3000)
+    check("nem érhető el" in pg.evaluate("document.getElementById('soilChart').innerText"), "Aszály / nincs óránkénti fájl: a 3 napos nézet érthető üzenetet ad")
+    pg.click("#soilW button:has-text('30 nap')")
+    pg.wait_for_timeout(300)
+    check(pg.evaluate("document.querySelectorAll('#soilChart svg').length") == 1, "Aszály / nincs óránkénti fájl: a napi nézet működik")
+    check("még nincs meg" in pg.evaluate("document.getElementById('histBox').innerText"), "Aszály / nincs múltbeli összesítés: érthető üzenet")
+    check("nem számítható" in pg.evaluate("document.getElementById('enBody').innerText") or "nincs meg" in pg.evaluate("document.getElementById('enBody').innerText"), "Aszály / nincs múltbeli összesítés: az összefüggés-kártya nem számol ki semmit")
+    check(pg.evaluate("document.querySelectorAll('#enBody #rf1c svg').length") == 1, "Aszály / nincs múltbeli összesítés: a hőmérséklet–fogyasztás ábra (90 napos OVF-sor) megmarad")
+    check(not errs, "Aszály / hiányzó fájlok: nincs kezeletlen JS-hiba %s" % errs[:2])
+    pg.close()
+    # --- hiányzó ENTSO-E tár
+    errs = []
+    pg = browser.new_page(viewport={"width": 1200, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-hist/**", lambda r: r.abort())
+    pg.goto(base + "/aszaly.html?demo=1&modul=1")
+    pg.wait_for_timeout(3000)
+    check("nem érhető el" in pg.evaluate("document.getElementById('enBody').innerText"), "Aszály / nincs ENTSO-E tár: az összefüggések érthető üzenetet adnak, nem számolnak")
+    check(pg.evaluate("document.querySelectorAll('#mapHost .am-st').length") == len(main["stations"]), "Aszály / nincs ENTSO-E tár: a térkép és a többi kártya működik")
+    check(not errs, "Aszály / nincs ENTSO-E tár: nincs kezeletlen JS-hiba %s" % errs[:2])
+    pg.close()
+    # --- éles mód adatfájl nélkül: nincs kitalált mérés
+    errs = []
+    pg = browser.new_page(viewport={"width": 1200, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/aszaly.json", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto(base + "/aszaly.html?modul=1")
+    pg.wait_for_timeout(1500)
+    txt = pg.evaluate("document.querySelector('main').innerText")
+    check("nem tölthető be" in txt and "nem pótol kitalált értéket" in txt, "Aszály / nincs adatfájl: érthető üzenet, nincs kitalált érték")
+    check(pg.evaluate("document.querySelectorAll('#mapHost svg').length") == 0 or pg.evaluate("getComputedStyle(document.getElementById('cMap')).display") == "none", "Aszály / nincs adatfájl: a térkép nem jelenik meg")
+    check(not errs, "Aszály / nincs adatfájl: nincs kezeletlen JS-hiba %s" % errs[:2])
+    pg.close()
+    # --- éles mód, elavult adat: a jelzés megjelenik, a demo-jelzés nem
+    import datetime as _dt
+    old = dict(main)
+    old.pop("demo", None)
+    old["generated_utc"] = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    old["source"] = "Országos Vízügyi Főigazgatóság (OVF)"
+    errs = []
+    pg = browser.new_page(viewport={"width": 1200, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/aszaly.json", lambda r: r.fulfill(status=200, content_type="application/json", body=_json.dumps(old)))
+    pg.route("**/aszaly-oras.json", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.route("**/aszaly-hist.json", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.route("**/hist/**", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto(base + "/aszaly.html?modul=1")
+    pg.wait_for_timeout(2500)
+    check(pg.evaluate("document.querySelector('#banners .banner.warn') !== null") and "Elavult adat" in pg.evaluate("document.getElementById('banners').innerText"), "Aszály / elavult adat: az „Elavult adat” sáv megjelenik")
+    check(pg.evaluate("document.querySelector('#banners .banner.demo') === null"), "Aszály / éles mód: nincs demo-jelzés")
+    check(not errs, "Aszály / elavult adat: nincs kezeletlen JS-hiba %s" % errs[:2])
+    pg.close()
+    # --- az egyoldalas felületen a modul az Időjárás szakaszban, saját horgonnyal nyílik
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.on("console", lambda m: errs.append("konzol: " + m.text[:160]) if m.type == "error" else None)
+    pg.goto(base + "/index.html?demo=1#aszaly")
+    pg.wait_for_selector("#aszaly section.card.ovf #mapHost .am-st", timeout=15000)
+    pg.wait_for_timeout(1500)
+    check(pg.evaluate("document.querySelectorAll('#aszaly section.card.ovf').length") == 5, "Aszály / egyoldalas felület: mind az öt kártya betöltődik az #aszaly horgonyra")
+    check(pg.evaluate("document.getElementById('aszaly').closest('section#idojaras') !== null"), "Aszály / egyoldalas felület: a modul az Időjárás szakaszban van (nincs új főmenüpont)")
+    check(pg.evaluate("document.querySelectorAll('header.site nav.mainnav a').length") == 8, "Aszály / egyoldalas felület: a menü továbbra is nyolc szakasz")
+    check(not errs, "Aszály / egyoldalas felület: nincs JS- vagy konzolhiba %s" % errs[:2])
+    # a modul CSS-e nem ront el más modulokat: minden szabálya az .ovf osztályra van leszűkítve (az egyoldalas felületen a stílusok közösek)
+    check(pg.evaluate("""(() => { const st = [...document.querySelectorAll('style[data-spa-mod]')].find(s => s.textContent.includes('.ovf .ctl'));
+        return !!st && st.textContent.split('\\n').filter(l => l.trim()).every(l => /^(\\.ovf|@media|@keyframes)/.test(l.trim())); })()"""), "Aszály / egyoldalas felület: a modul stílusai le vannak szűkítve (.ovf)")
+    pg.close()
+
+
 def test_adatok(browser, base):
     """Adatok belépőoldal: csempék, valódi kattintás, modulváltó, billentyűzet, mobil."""
     for label, vp in VIEW:
@@ -1470,7 +1636,7 @@ def test_adatok(browser, base):
         tag = "adatok / %s" % label
         check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
         check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
-        check(pg.evaluate("document.querySelectorAll('.tile').length") == 9, "%s: kilenc csempe" % tag)
+        check(pg.evaluate("document.querySelectorAll('.tile').length") == 10, "%s: tíz csempe" % tag)
         check(pg.query_selector(".loading") is None, "%s: nincs betöltésjelző (statikus oldal)" % tag)
         hs = pg.evaluate("[...document.querySelectorAll('.tile h2 a')].map(a=>a.getAttribute('href'))")
         check(hs == DATAMENU, "%s: a csempék sorrendje a modulsorrend" % tag)
@@ -1496,8 +1662,8 @@ def test_adatok(browser, base):
     ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})
     pg = ctx.new_page()
     pg.goto("%s/adatok.html" % base)
-    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 9 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
-          "JavaScript nélkül: a kilenc modul és a négy nézet linkje megvan")
+    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 10 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
+          "JavaScript nélkül: a tíz modul és a négy nézet linkje megvan")
     ctx.close()
 
 
@@ -1680,7 +1846,7 @@ def main():
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)
             if not only or "subpath" in only:
