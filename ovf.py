@@ -32,6 +32,8 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+# HTTP-fejléc csak latin-1 karaktert tartalmazhat (a requests ezt ellenőrzi): ékezet nélküli ASCII marad.
+USER_AGENT = "GridFlow-Analytics/2 (aszalymonitoring adatgyujtes)"
 BASE = "https://aszalymonitoring.vizugy.hu/api.php"
 SOURCE = "Országos Vízügyi Főigazgatóság (OVF) – Operatív Vízhiány Értékelő és Előrejelző Rendszer, Aszálymonitoring API"
 SOURCE_URL = "https://aszalymonitoring.vizugy.hu/"
@@ -79,7 +81,7 @@ class Http:
         import requests
         data = {"view": view}
         data.update(params or {})
-        r = requests.post(BASE, data=data, timeout=timeout, headers={"User-Agent": "GridFlow-Analytics/2 (aszalymonitoring adatgyűjtés)"})
+        r = requests.post(BASE, data=data, timeout=timeout, headers={"User-Agent": USER_AGENT})
         if r.status_code >= 400:
             raise ApiError(f"HTTP {r.status_code}", r.status_code)
         try:
