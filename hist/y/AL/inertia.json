@@ -1,0 +1,1 @@
+{"schema":1,"zone":"AL","cat":"inertia","tier":"y","unit":"GWs","agg":"mean","quality":"estimated","per":"h","last":1796335200,"keys":["2026"],"h":[8760],"series":{"hydro":{"avg":[null],"min":[null],"max":[null],"n":[4560]},"other":{"avg":[null],"min":[null],"max":[null],"n":[4560]},"total":{"avg":[null],"min":[null],"max":[null],"n":[4560]}}}
