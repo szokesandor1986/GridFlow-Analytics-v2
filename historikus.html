@@ -13,14 +13,14 @@
 <script src="assets/gfhist.js" defer></script>
 <script src="assets/gfchart.js" defer></script>
 <style>
-.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px;align-items:end}
-.ctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:650;color:var(--ink2)}
-.ctl select,.ctl input[type=date]{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:7px 9px;min-height:40px;max-width:100%}
-.ctl select:hover,.ctl input:hover{border-color:var(--ink2)}
-.ctl [hidden]{display:none!important}
-.ctl .wide{grid-column:1/-1}
-.ctl .cust{display:none;grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px}
-.ctl .cust.on{display:grid}
+.hctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px;align-items:end}
+.hctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:650;color:var(--ink2)}
+.hctl select,.hctl input[type=date]{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:7px 9px;min-height:40px;max-width:100%}
+.hctl select:hover,.hctl input:hover{border-color:var(--ink2)}
+.hctl [hidden]{display:none!important}
+.hctl .wide{grid-column:1/-1}
+.hctl .cust{display:none;grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px}
+.hctl .cust.on{display:grid}
 .qline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;color:var(--ink2);font-size:13px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--ink2);background:var(--surface);color:var(--ink);cursor:pointer;min-height:40px}
@@ -44,7 +44,7 @@
 
   <section class="card" aria-labelledby="ctlh">
     <h2 id="ctlh">Beállítások</h2>
-    <form class="ctl" id="ctl" onsubmit="return false">
+    <form class="hctl" id="ctl" onsubmit="return false">
       <label>Ország / ajánlati zóna<select id="zone"></select></label>
       <label>Kategória<select id="cat"></select></label>
       <label>Időszak<select id="per">
@@ -79,7 +79,7 @@
   <section class="card" id="cMore">
     <h2>További nézetek</h2>
     <p class="hint">Hőtérképek és az ár–termelés összefüggés ugyanarra az országra és kategóriára. Az óránkénti nézetekhez a visszatöltött óránkénti adattár kell.</p>
-    <form class="ctl" onsubmit="return false">
+    <form class="hctl" onsubmit="return false">
       <label>Nézet<select id="mview"><option value="heatmy">Hőtérkép: hónap × év</option><option value="heathm">Hőtérkép: napszak × hónap (egy év)</option><option value="scatter">Szórás: day-ahead ár és termelés / terhelés</option></select></label>
       <label id="msWrap" hidden>Sorozat<select id="mser"></select></label>
       <label id="myWrap">Év<select id="myear"></select></label>
