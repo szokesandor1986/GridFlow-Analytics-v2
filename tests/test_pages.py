@@ -526,6 +526,153 @@ def test_foldgaz_map(browser, base):
     pg.close()
 
 
+def _hu_signed(v):
+    import math
+    a = int(math.floor(abs(v) + 0.5))
+    return ("+" if v > 0 and a else "−" if v < 0 and a else "") + str(a)
+
+
+def test_semak(browser, base):
+    """Műszaki sémák: gépészeti gázrajz (Földgáz) és villamos egyvonalas rajz (Határkeresztező).
+    Az értékek a meglévő adatfájlokból jönnek; irány, hiányzó adat (≠ nulla), nyílhegy csökkentett mozgásnál is, szöveges változat."""
+    bad = r"\b(NaN|undefined|null|Infinity)\b"
+    G = _demo_json("demo-gas.json")
+    D = _demo_json("demo-data.json")
+
+    def fulfill(body):
+        return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    def info(pg, card, slider):
+        return pg.evaluate("""([card, slider]) => { const c = document.getElementById(card), s = c.querySelector('svg.sc-svg');
+            const vb = s ? s.viewBox.baseVal : null;
+            return {vis: c.style.display !== 'none' && !!s, vbw: vb ? vb.width : 0, txt: c.innerText, svgtxt: s ? s.textContent : '',
+              runs: s ? s.querySelectorAll('.sc-run').length : 0, anim: s ? s.querySelectorAll('.sc-run.sc-anim').length : 0, arrows: s ? s.querySelectorAll('.sc-arr').length : 0,
+              nodata: s ? s.querySelectorAll('.sc-wall.sc-nodata').length : 0, src: c.getAttribute('data-src') || '', chips: c.querySelectorAll('.gq').length,
+              how: !!c.querySelector('details.how table'), ov: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              animName: s && s.querySelector('.sc-run.sc-anim') ? getComputedStyle(s.querySelector('.sc-run.sc-anim')).animationName : null,
+              label: document.querySelector('#' + card + ' b.num') ? document.querySelector('#' + card + ' b.num').textContent : ''}; }""", [card, slider])
+
+    # ---- Földgáz
+    gd = G["agsi"]["hu_last_day"]; fl = G["flows"]; di = fl["days"].index(gd)
+    exp_net = {}
+    for pt in fl["points"]:
+        v = pt["gwh"][di]
+        if v is not None:
+            exp_net[pt["country"]] = exp_net.get(pt["country"], 0) + (v if pt["side"] == "entry" else -v)
+    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
+        errs = []
+        pg = open_page(browser, base, "foldgaz", vp, "light", errs, wait=4500)
+        d = info(pg, "gz_cScheme", "gz_schSlider")
+        check(d["vis"], "Gázséma / %s: a kártya és az ábra látszik" % label)
+        check(d["vbw"] == (1000 if label == "asztali" else 420), "Gázséma / %s: az elrendezés a szélességhez igazodik (viewBox %s)" % (label, d["vbw"]))
+        check(not errs and d["ov"] <= 1, "Gázséma / %s: nincs JS-hiba és nincs vízszintes túlcsordulás %s %s" % (label, errs[:2], d["ov"]))
+        check(not re.search(bad, d["txt"]), "Gázséma / %s: nincs NaN/undefined/null a szövegben" % label)
+        check(all(("Ausztria", "Szlovákia", "Szerbia", "Magyar tárolók", "Felhasználás") and x in d["svgtxt"] for x in ("Ausztria", "Szlovákia", "Szerbia", "Magyar tárolók", "Felhasználás")), "Gázséma / %s: a határpontok, a tároló és a felhasználás látszik" % label)
+        check(all(_hu_signed(exp_net[c]) + " GWh/nap" in d["svgtxt"] for c in ("AT", "SK", "RS") if c in exp_net), "Gázséma / %s: a kiírt nettó értékek egyeznek a fájlból számolttal (előjellel)" % label)
+        check(d["arrows"] == d["runs"] and d["runs"] >= 5 and d["anim"] >= 4, "Gázséma / %s: minden futó vonalon van nyílhegy (%s/%s), és mozog (%s)" % (label, d["arrows"], d["runs"], d["anim"]))
+        check("ENTSOG" in d["src"] and "AGSI" in d["src"], "Gázséma / %s: a forrás megjelölve a kártyán" % label)
+        check(d["chips"] >= 3 and "számított" in d["txt"].lower() and "hazai kitermelés nélkül" in d["svgtxt"], "Gázséma / %s: mért és számított jelölés, a hazai kitermelés hiánya kimondva" % label)
+        check(d["how"], "Gázséma / %s: szöveges (táblázatos) változat van" % label)
+        check("Felhasználás" in d["svgtxt"] and "számított, nem mért" in d["svgtxt"], "Gázséma / %s: a felhasználás számítottként jelölt" % label)
+        # csúszka: másik napra lép, az ábra frissül
+        before = d["label"]
+        pg.evaluate("(() => { const s = document.getElementById('gz_schSlider'); s.value = String(+s.value - 7); s.dispatchEvent(new Event('input')); })()")
+        pg.wait_for_timeout(300)
+        d2 = info(pg, "gz_cScheme", "gz_schSlider")
+        check(d2["label"] != before and d2["vis"], "Gázséma / %s: a csúszka másik napot mutat (%s → %s)" % (label, before, d2["label"]))
+        # lejátszás: elindul és leáll
+        pg.click("#gz_schPlay"); pg.wait_for_timeout(300)
+        on = pg.get_attribute("#gz_schPlay", "aria-pressed")
+        pg.click("#gz_schPlay"); pg.wait_for_timeout(150)
+        off = pg.get_attribute("#gz_schPlay", "aria-pressed")
+        check(on == "true" and off == "false", "Gázséma / %s: a lejátszás gomb indít és leállít" % label)
+        pg.close()
+    # csökkentett mozgás: nincs animáció, a nyílhegy marad
+    pg = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
+    pg.goto("%s/foldgaz.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
+    d = info(pg, "gz_cScheme", "gz_schSlider")
+    check(d["animName"] in (None, "none") and d["arrows"] >= 5, "Gázséma / csökkentett mozgás: nincs animáció, a nyílhegyek az irányt mutatják (%s, %s)" % (d["animName"], d["arrows"]))
+    pg.close()
+    # hiányzó határpont-adat: szaggatott „nincs adat” vezeték, nem nulla; tároló nélkül nincs kitalált szint
+    G2 = json.loads(json.dumps(G))
+    for pt in G2["flows"]["points"]:
+        if pt["country"] == "AT":
+            pt["gwh"] = [None] * len(pt["gwh"])
+    G2["agsi"]["series"]["HU"]["full"] = [None] * len(G2["agsi"]["series"]["HU"]["full"])
+    for k in ("inj", "wdr"):
+        G2["agsi"]["series"]["HU"][k] = [None] * len(G2["agsi"]["series"]["HU"][k])
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-gas.json*", fulfill(G2)); pg.goto("%s/foldgaz.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
+    d = info(pg, "gz_cScheme", "gz_schSlider")
+    check(d["vis"] and d["nodata"] >= 2 and "Ausztria" in d["svgtxt"] and "nincs adat" in d["svgtxt"], "Gázséma / hiány: az ország és a tároló „nincs adat” jelölésű, szaggatott vezetékkel (%s)" % d["nodata"])
+    check("Ausztria−" not in d["svgtxt"] and "+0 GWh/nap" not in d["svgtxt"].split("Ausztria")[1][:40], "Gázséma / hiány: a hiányzó érték nem jelenik meg nullaként")
+    check(not errs and not re.search(bad, d["txt"]), "Gázséma / hiány: nincs JS-hiba, nincs NaN/undefined a szövegben %s" % errs[:2])
+    pg.close()
+
+    # ---- Határkeresztező villamos egyvonalas séma
+    lastI = D["hourly_ts"].index(D["last_complete_ts"])
+    def netb(code, i=lastI):
+        b = [x for x in D["borders"] if x["code"] == code][0]
+        a, e = b["import_mw"][i], b["export_mw"][i]
+        return None if a is None and e is None else (a or 0) - (e or 0)
+    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
+        errs = []
+        pg = open_page(browser, base, "hatarok", vp, "dark", errs, wait=4500)
+        d = info(pg, "schCard", "schSlider")
+        check(d["vis"], "Egyvonalas séma / %s: a kártya és az ábra látszik" % label)
+        check(d["vbw"] == (1000 if label == "asztali" else 420), "Egyvonalas séma / %s: az elrendezés a szélességhez igazodik (viewBox %s)" % (label, d["vbw"]))
+        check(not errs and d["ov"] <= 1, "Egyvonalas séma / %s: nincs JS-hiba és nincs vízszintes túlcsordulás %s %s" % (label, errs[:2], d["ov"]))
+        check(not re.search(bad, d["txt"]), "Egyvonalas séma / %s: nincs NaN/undefined/null a szövegben" % label)
+        shown = [c for c in ("AT", "SK", "RO", "HR", "RS", "SI") if netb(c) is not None]
+        check(all(_hu_signed(netb(c)) + " MW" in d["svgtxt"] for c in shown), "Egyvonalas séma / %s: a kiírt nettó értékek egyeznek a fájlból számolttal (előjellel)" % label)
+        tot = sum(netb(c) for c in [x["code"] for x in D["borders"]] if netb(c) is not None)
+        check(_hu_signed(tot) + " MW" in d["svgtxt"], "Egyvonalas séma / %s: a nettó egyenleg az adattal rendelkező határok összege (%s MW)" % (label, _hu_signed(tot)))
+        check(d["arrows"] == d["runs"] and d["runs"] >= 5, "Egyvonalas séma / %s: minden futó vonalon van nyílhegy (%s/%s)" % (label, d["arrows"], d["runs"]))
+        check("ENTSO-E" in d["src"] and d["chips"] >= 2, "Egyvonalas séma / %s: forrás és mért/számított jelölés" % label)
+        check("kapcsolási állapotot nem jeleznek" in d["txt"] and "feszültségszinteket" in d["txt"], "Egyvonalas séma / %s: kimondja, hogy a jelképek nem üzemállapotot mutatnak" % label)
+        check(d["how"], "Egyvonalas séma / %s: szöveges (táblázatos) változat van" % label)
+        before = d["label"]
+        pg.evaluate("(() => { const s = document.getElementById('schSlider'); s.value = String(+s.value - 5); s.dispatchEvent(new Event('input')); })()")
+        pg.wait_for_timeout(300)
+        check(info(pg, "schCard", "schSlider")["label"] != before, "Egyvonalas séma / %s: a csúszka másik órát mutat" % label)
+        pg.click("#schPlay"); pg.wait_for_timeout(300)
+        on = pg.get_attribute("#schPlay", "aria-pressed"); pg.click("#schPlay"); pg.wait_for_timeout(150)
+        check(on == "true" and pg.get_attribute("#schPlay", "aria-pressed") == "false", "Egyvonalas séma / %s: a lejátszás gomb indít és leállít" % label)
+        pg.close()
+    # hiányzó határ: mindkét irány hiányzik az órában
+    D2 = json.loads(json.dumps(D))
+    for b in D2["borders"]:
+        if b["code"] == "SK":
+            b["import_mw"][lastI] = None; b["export_mw"][lastI] = None
+    pg = browser.new_page(viewport={"width": 1280, "height": 900})
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-data.json*", fulfill(D2)); pg.goto("%s/hatarok.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
+    d = info(pg, "schCard", "schSlider")
+    tot2 = sum(netb(c) for c in [x["code"] for x in D["borders"]] if c != "SK" and netb(c) is not None)
+    check(d["vis"] and d["nodata"] >= 1 and "Szlovákia" in d["svgtxt"], "Egyvonalas séma / hiány: a hiányzó határ szaggatott „nincs adat” vezetékkel jelenik meg (%s)" % d["nodata"])
+    check("Ebben az órában nincs adat: Szlovákia" in d["txt"] and "részleges" in d["txt"] and _hu_signed(tot2) + " MW" in d["svgtxt"], "Egyvonalas séma / hiány: a nettó egyenleg a hiányzó határ nélkül, részlegesként jelölve")
+    check(not errs and not re.search(bad, d["txt"]), "Egyvonalas séma / hiány: nincs JS-hiba, nincs NaN/undefined a szövegben %s" % errs[:2])
+    pg.close()
+    pg = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
+    pg.goto("%s/hatarok.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
+    d = info(pg, "schCard", "schSlider")
+    check(d["animName"] in (None, "none") and d["arrows"] >= 5, "Egyvonalas séma / csökkentett mozgás: nincs animáció, a nyílhegyek az irányt mutatják")
+    pg.close()
+
+
+def test_aszaly_spa_valasztok(browser, base):
+    """Az egyoldalas nézetben a Historikus modul nem szivárogtatott `.ctl label` stílusa az Aszály választóit (180 px magas legördülő, 2026-12-05)."""
+    for label, w in (("asztali", 1280), ("mobil", 390)):
+        pg = browser.new_page(viewport={"width": w, "height": 900})
+        pg.goto("%s/index.html?demo=1#historikus" % base); pg.wait_for_timeout(2500)
+        pg.goto("%s/index.html?demo=1#aszaly" % base); pg.wait_for_timeout(5000)
+        r = pg.evaluate("""() => ['layerSel','stSel','cmpVar','cmpAdd','areaVar'].map(i => { const e = document.getElementById(i); if (!e) return [i, 0, 0, '']; const b = e.getBoundingClientRect(); return [i, b.width, b.height, getComputedStyle(e.parentElement).flexDirection]; })""")
+        check(all(x[2] and x[2] < 60 for x in r), "Aszály / SPA / %s: a legördülők alacsonyak (%s)" % (label, [(x[0], round(x[2])) for x in r]))
+        check(all(x[3] == "row" for x in r), "Aszály / SPA / %s: a címke és a választó egy sorban van" % label)
+        pg.close()
+
+
 def test_foldgaz_remit(browser, base):
     """Földgáz: a HUPX gáz-infrastruktúra kiesések kártyája (hupx.json "gas"): közölt mennyiség és mértékegység átváltás nélkül,
     a hiány nem nulla, az üres lista és a hiányzó fájl külön szöveg."""
@@ -1088,7 +1235,7 @@ def test_static_pages(browser, base):
             if name == "modszertan":
                 check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
-                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 14, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
+                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 15, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
@@ -1846,7 +1993,7 @@ def main():
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_semak, test_aszaly_spa_valasztok, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)
             if not only or "subpath" in only:
