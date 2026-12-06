@@ -2,7 +2,9 @@ name: Adatfrissítés és közzététel
 
 # Az ENTSO-E adatai óránként frissülnek, ezért 20 percenként futtatni bőven elég.
 # A GitHub az ütemezett futásokat késleltetheti; ez normális.
-# Feltöltéskor (push) is lefut, hogy az új oldalak azonnal megjelenjenek. Ha egymás után több feltöltés érkezik
+# Feltöltéskor (push) is lefut, de GYORS módban: csak a teszteket futtatja, az oldalakat teszi közzé, az élő adatfájlokat
+# pedig az éppen élő oldalról másolja át. Külső adatforrást (ENTSO-E, Energy-Charts, Open-Meteo, HUPX, JAO) csak az ütemezett
+# és a kézi (workflow_dispatch) futás hív meg. Így egy feltöltés után pár perc alatt kint van az új oldal. Ha egymás után több feltöltés érkezik
 # (pl. előbb az oldalfájlok, utána a .github mappa), az újabb megszakítja a régebbit, és csak az utolsó gyűjt adatot.
 on:
   schedule:
@@ -31,7 +33,7 @@ jobs:
       # és még nem hívott meg semmilyen külső szolgáltatást.
       - name: Várakozás a további feltöltésekre
         if: github.event_name == 'push'
-        run: sleep 150
+        run: sleep 40
 
       - uses: actions/checkout@v4
 
@@ -47,19 +49,37 @@ jobs:
         run: |
           python -I tests/test_collector.py
           python -I tests/test_freq.py
+          python -I tests/test_energycharts.py
           python -I tests/test_hupx.py
+          python -I tests/test_ovf.py
+          node tests/test_gfovf.js
+          node tests/test_gfscheme.js
+          node tests/test_gfexplain.js
           python -I tests/test_jao.py
           python -I tests/test_weather.py
           python -I tests/test_publish.py
           python -I tests/test_site.py
           python -I tests/test_plants.py
+          python -I tests/test_tokens.py
           node tests/test_gfplants.js
+          node tests/test_gfhome.js
+          node tests/test_gfquality.js
+          node tests/test_gfday.js
+          node tests/test_gfwx.js
+          python -I tests/test_wxhist.py
+          python -I tests/test_status.py
+          python -I tests/test_collector_errors.py
+          python -I tests/test_inertia.py
+          python -I tests/test_fingrid.py
+          node tests/test_gfinertia.js
           node tests/test_gfhist.js
+          node tests/test_gfhomefb.js
+          node tests/test_gfan.js
 
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.
       - name: Tárolt adatok betöltése (data ág)
-        run: bash scripts/load_data.sh history.json gas.json hist
+        run: bash scripts/load_data.sh history.json gas.json hist wx aszaly.json aszaly-oras.json aszaly-hist.json
 
       # Az oldalak másolása az adatgyűjtés ELŐTT történik, és a gyűjtés hibája nem állítja meg a közzétételt:
       # ha az ENTSO-E átmenetileg nem ad adatot, az élő oldal előző data.json fájlja marad.
@@ -67,21 +87,44 @@ jobs:
         run: |
           mkdir -p dist
           # oldalak: a hét főmenüpont és a Rendszerkép részletes nézetei (hatarok, muszaki, europa, idojaras, foldgaz)
-          cp index.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html dist/
-          cp hatarok.html muszaki.html europa.html foldgaz.html idojaras.html europe-geo.json hu-geo.json plants.json dist/
-          cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json dist/
+          cp index.html fooldal.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html adatok.html dist/
+          cp figyelo.html hatarok.html muszaki.html europa.html foldgaz.html idojaras.html aszaly.html forgotomeg.html stresszradar.html magyarazo.html europe-geo.json hu-geo.json plants.json dist/
+          cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json demo-installed.json demo-aszaly.json demo-aszaly-oras.json demo-aszaly-hist.json dist/
           cp -r assets dist/assets
+          cp -r adatelemzesek dist/                   # adatvezérelt elemzések (statikus HTML, az ábrák böngészőben rajzolódnak)
           cp -r demo-elemzesek dist/ 2>/dev/null || true
           cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
           cp history.json gas.json dist/ 2>/dev/null || true
+          cp aszaly.json aszaly-oras.json aszaly-hist.json dist/ 2>/dev/null || true   # OVF aszály- és talajadatok (az ovf-update.yml gyűjti, a data ágról jön)
           cp -r hist dist/hist 2>/dev/null || true
+          # a nagy óránkénti forgó tömeg partíciókból csak a HU, a CE és a NORD kerül ki (a többi zónának a napi és a durvább összesítő elég)
+          if [ -d dist/hist ]; then python scripts/prune_hist.py dist/hist; fi
+          cp -r wx dist/wx 2>/dev/null || true               # időjárási múlt-adattár (az Időjárás oldal összefüggés-ábráihoz)
+          cp -r demo-wx dist/ 2>/dev/null || true
+
+      # GYORS mód (push): a legutóbbi élő adatfájlok átmásolása az éppen közzétett oldalról. Ami még nincs kint, azt kihagyja.
+      - name: Élő adatfájlok átvétele (csak push)
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          mkdir -p dist
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json hupx_probe.json jao_probe.json status.json; do
+            curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
+          done
 
       - name: Adatgyűjtés az ENTSO-E-ről
+        if: github.event_name != 'push'
         continue-on-error: true
         env:
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
         run: |
-          curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json" -o dist/data.json || rm -f dist/data.json
+          # Az előző élő fájlok visszahozása: a gyűjtő hiba esetén "nem írja felül" a fájlt, de ez csak akkor igaz,
+          # ha az előző példány itt van. Nélküle egy sikertelen gyűjtés után a fájl végleg eltűnik az élő oldalról.
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in data.json engineer.json europe.json countries.json; do
+            curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
+          done
           python collector.py --out dist/data.json
 
       # Elemzések (publikációk): a havi history.json lezárt hónapjaiból, statikus HTML-ként. Ha a history.json még nincs meg
@@ -94,6 +137,7 @@ jobs:
       # Hálózati frekvencia (Energy-Charts, kulcs nélkül). Az előző állapotot (napi összesítések) az élő oldalról
       # töltjük le, így nem kell a repóba commitolni. Hiba esetén a közzététel akkor is megtörténik.
       - name: Frekvencia (Energy-Charts)
+        if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -101,8 +145,21 @@ jobs:
           curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/frequency.json" -o dist/frequency.json || rm -f dist/frequency.json
           python freq.py --out dist/frequency.json --max-fetch 3
 
+      # Beépített teljesítmény (Energy-Charts, kulcs nélkül, CC BY 4.0). Az előző állapotot az élő oldalról töltjük le;
+      # hiba esetén a fájl nem íródik felül. A frekvencia-lépés kérései után kell várni (2 kérés/perc korlát).
+      - name: Beépített teljesítmény (Energy-Charts)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          mkdir -p dist
+          curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/installed-hu.json" -o dist/installed-hu.json || rm -f dist/installed-hu.json
+          sleep 60
+          python energycharts.py --out dist/installed-hu.json
+
       # Időjárás (Open-Meteo, kulcs nélkül, nem kereskedelmi használat, CC BY 4.0). Hiba esetén az előző fájl marad az élő oldalról.
       - name: Időjárás (Open-Meteo)
+        if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 3
         run: |
@@ -113,17 +170,53 @@ jobs:
       # REMIT-kiesések a HUPX Inside Information Platformról (kulcs: HUPX_KEY secret). Kulcs vagy hiba esetén a
       # kártya egyszerűen nem jelenik meg, a közzététel megtörténik.
       - name: HUPX kiesések (REMIT)
+        if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 5
         env:
           HUPX_KEY: ${{ secrets.HUPX_KEY }}
-        run: python hupx.py --out dist/hupx.json
+        run: |
+          # Az előző élő hupx.json visszahozása: ha a kulcs hiányzik vagy a HUPX átmenetileg nem válaszol, a kiesések kártyája
+          # nem tűnhet el az oldalról (a hupx.py sikertelen lekérésnél nem ír fájlt). Siker esetén a friss fájl felülírja.
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          curl -fsS --max-time 30 "$base/hupx.json" -o dist/hupx.json || rm -f dist/hupx.json
+          python hupx.py --out dist/hupx.json
+
+      # HUPX felderítő próba (gáz és szűrő nélküli szerkezet): csak mezőneveket és darabszámokat ír a hupx_probe.json-ba, nevet nem.
+      # Ebből építjük meg a gáz-közlések valódi feldolgozását. Hiba esetén nem akadályoz.
+      - name: HUPX felderítő próba (gáz)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          HUPX_KEY: ${{ secrets.HUPX_KEY }}
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          curl -fsS --max-time 30 "$base/hupx_probe.json" -o dist/hupx_probe.json || rm -f dist/hupx_probe.json
+          sleep 2
+          python hupx.py --probe --out dist/hupx_probe.json
 
       # JAO (Core flow-based) felderítő próba: a mezőneveket a logban és a jao_probe.json-ban rögzíti. Hiba esetén nem akadályoz.
       - name: JAO felderítő próba
+        if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 5
         run: python jao.py --out dist/jao_probe.json
+
+      # Adatfrissesség-napló (status.json): melyik adatkör utolsó értéke mikorra vonatkozik, és mennyi a késése. Az előző élő példányból
+      # folytatódik a rövid napló (nincs commit). Csak a már összegyűjtött fájlokat olvassa; hiba esetén a közzététel megtörténik.
+      - name: Adatfrissesség-napló
+        continue-on-error: true
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          [ -f dist/status.json ] || curl -fsS --max-time 30 "$base/status.json" -o dist/status.json || rm -f dist/status.json
+          python status.py --dir dist
+
+      - name: Közzétett fájlok listája (diagnosztika)
+        run: |
+          echo "== dist gyökér =="; ls -la dist | head -60
+          echo "== dist/adatelemzesek =="; ls -la dist/adatelemzesek || echo "HIÁNYZIK a dist/adatelemzesek mappa"
+          echo "== elemzesek.html: nap-es-szel említés =="; grep -c "nap-es-szel" dist/elemzesek.html || true
 
       - uses: actions/upload-pages-artifact@v5
         with:
