@@ -91,7 +91,7 @@
   //        (layers lehet függvény is: nézet → réteglista), controls:[{id,label,min,max,step,value,unit,dec}], scene(vals, variant)->SVG szöveg, calc(vals, variant)->{rows:[[k,v]], formula, assume}, intro, live()->HTML, note}
   P.mount = function (host, spec) {
     var uid = "pl" + (++UID), variant = spec.variant || (spec.variants && spec.variants[0] && spec.variants[0].id) || "";
-    var state = { sel: null, layer: "all", moving: !reduced(), vals: {} };
+    var state = { sel: null, layer: "all", moving: !reduced(), vals: {}, lock: null, speed: 1 };
     (spec.controls || []).forEach(function (c) { state.vals[c.id] = c.value; });
     var timerLive = null;
 
@@ -149,7 +149,16 @@
     function draw() {
       var s = svgEl(); if (!s) return;
       s.innerHTML = spec.scene(state.vals, variant);
-      decorate(); applyLayer(); calcShow();
+      decorate(); applyLayer(); calcShow(); applySpeed();
+    }
+    // A mozgás sebessége a (valós) terheléshez igazítható: az alap időtartamot elosztjuk a tényezővel.
+    function applySpeed() {
+      var s = svgEl(); if (!s) return;
+      s.querySelectorAll(".pl-run, .ex-spin").forEach(function (el) {
+        var b = el.getAttribute("data-base");
+        if (b == null) { b = parseFloat(el.style.animationDuration); if (!isFinite(b) || b <= 0) return; el.setAttribute("data-base", String(b)); }
+        el.style.animationDuration = (+b / state.speed).toFixed(2) + "s";
+      });
     }
 
     function calcShow() {
@@ -198,7 +207,12 @@
 
     function live() { var el = R() && R().querySelector(".pl-live"); if (!el) return; var t = spec.live ? spec.live() : ""; el.innerHTML = t || ""; el.hidden = !t; if (state.sel) dossier(); }
 
-    function motionBtn() { var b = R().querySelector(".pl-motion"); b.textContent = state.moving ? "❚❚ Mozgás szüneteltetése" : "▶ Mozgás indítása"; b.setAttribute("aria-pressed", String(!state.moving)); R().classList.toggle("pl-paused", !state.moving); }
+    function motionBtn() {
+      var b = R().querySelector(".pl-motion");
+      if (state.lock) { b.textContent = state.lock; b.disabled = true; b.setAttribute("aria-pressed", "true"); R().classList.add("pl-paused"); return; }
+      b.disabled = false;
+      b.textContent = state.moving ? "❚❚ Mozgás szüneteltetése" : "▶ Mozgás indítása"; b.setAttribute("aria-pressed", String(!state.moving)); R().classList.toggle("pl-paused", !state.moving);
+    }
 
     function bind() {
       var r = R(), s = svgEl();
@@ -223,7 +237,10 @@
     return {
       select: select, selected: function () { return state.sel; }, layer: function (l) { if (l != null) { state.layer = l; applyLayer(); } return state.layer; },
       set: function (id, v) { state.vals[id] = +v; var inp = R().querySelector('input[data-c="' + id + '"]'); if (inp) inp.value = v; draw(); dossier(); }, value: function (id) { return state.vals[id]; },
-      refreshLive: live, variant: function () { return variant; }, parts: partsOfView
+      refreshLive: live, variant: function () { return variant; }, parts: partsOfView,
+      // A hívó (valós adat alapján) bekapcsolja vagy leállítja a mozgást; lock = a gomb helyén megjelenő szöveg (a mozgás nem indítható).
+      motion: function (on, lock) { state.moving = !!on && !lock; state.lock = lock || null; motionBtn(); },
+      speed: function (f) { state.speed = P.clamp(f, 0.25, 4); applySpeed(); }
     };
   };
 

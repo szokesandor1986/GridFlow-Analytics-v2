@@ -174,10 +174,9 @@ details.mod-fold>.mod{padding-bottom:10px}
 .pv-u .uw small{display:block;font:400 11.5px system-ui,sans-serif;color:var(--muted);margin-top:2px}
 .pv-line{display:block;width:100%;height:18px;overflow:visible}
 .pv-line .rail{stroke:var(--grid);stroke-width:1.5;fill:none}
-.pv-line .fl{stroke:var(--kc,var(--ink));stroke-linecap:butt;fill:none;stroke-dasharray:7 9;animation:gm-dash var(--d,2s) linear infinite}
-.pv-line .fl.off{animation:none;stroke-dasharray:2 6;stroke:var(--muted);opacity:.6}
+.pv-line .fl{stroke:var(--kc,var(--ink));stroke-linecap:butt;fill:none}
+.pv-line .fl.off{stroke-dasharray:2 6;stroke:var(--muted);opacity:.6}
 .pv-line .nd{fill:var(--page);stroke:var(--kc,var(--ink2));stroke-width:1.5}
-@media (prefers-reduced-motion:reduce){.pv-line .fl{animation:none}}
 .pv-spark{display:block;width:100%;height:34px;margin:2px 0 0}
 .pv-spark path{fill:none;stroke:var(--kc,var(--ink));stroke-width:1.3;vector-effect:non-scaling-stroke}
 .pv-spark .z{stroke:var(--grid);stroke-width:1}
@@ -253,3 +252,11 @@ details.mod-fold>summary::before{content:none}
 :root[data-theme="light"] header.site.spa-head{--hdr-ink:#0b0b0b;--hdr-ink2:#52514e}
 :root[data-theme="light"] header.site.spa-head nav.mainnav a:hover{background:rgba(0,0,0,.06)}
 :root[data-theme="light"] header.site.spa-head .themebtn{border-color:var(--grid)}
+
+/* Erőműsémák az erőműnézetben (GFPlant): a kijelölt erőmű működési sémája a térkép alatt, teljes szélességben */
+.pv-scenebox{margin:30px 0 0;padding-top:18px;border-top:1px solid var(--grid);min-width:0}
+.pv-scenebox[hidden]{display:none}
+.pv-scenebox .pl-head h3{font:600 clamp(22px,2.4vw,28px)/1.15 var(--serif-gf);margin:0 0 4px;letter-spacing:-.01em}
+.pv-toscene-w{margin:0 0 8px}
+.pv-toscene{background:none;border:0;border-bottom:1px solid currentColor;color:var(--link);font:inherit;font-size:14.5px;cursor:pointer;padding:0 0 1px}
+.pv-toscene:focus-visible{outline:2px solid var(--link);outline-offset:3px}
