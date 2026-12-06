@@ -366,7 +366,7 @@
       spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
       sceneBox.hidden = false; sceneBox.innerHTML = "";
       var inst = root.GFPlant.mount(sceneBox, spec);
-      inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus mért termelése most 0 MW" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
+      inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus most nem termel (a mért érték 0 MW vagy kisebb)" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
       inst.speed(P3.speedFactor(L.frac));
     }
     side.addEventListener("click", function (e) { if (e.target.closest(".pv-toscene")) sceneBox.scrollIntoView({ block: "start", behavior: "smooth" }); });
