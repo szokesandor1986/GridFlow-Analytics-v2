@@ -149,5 +149,12 @@ ok(P3.speedFactor(0) === 0.5 && P3.speedFactor(1) === 2 && P3.speedFactor(null) 
 // ---------------------------------------------------------------- szöveg: nem „áram” az energia
 const src = fs.readFileSync(path.join(ROOT, "assets/gfplants3.js"), "utf8");
 ok(!/villamos áram|áramtermel|áramfogyaszt|áramrendszer|áramot term/i.test(src), "a szövegekben nincs „áram” az energia helyén");
+// ---------------------------------------------------------------- az animáció mindig látszik: közös sémarajzoló és beágyazható séma
+ok(typeof P3.renderScene === "function" && typeof P3.mountScene === "function", "a séma önállóan is kirajzolható (Most fejezet), nem csak kijelöléskor");
+ok(/FEATURED = "paks"/.test(src) && /function showFeatured/.test(src), "kijelölés nélkül is a paksi séma látszik az Erőművek fejezetben");
+ok(/renderList\(\)[\s\S]{0,80}showFeatured\(\)|map\.select\(null\); showFeatured\(\)/.test(src), "a lista visszaállításakor a séma nem tűnik el");
+const nowSrc = fs.readFileSync(path.join(ROOT, "assets/gfnow.js"), "utf8");
+ok(/mountScene\(host\.querySelector\("#nowScene"\), "paks"\)/.test(nowSrc), "a Most fejezet a paksi sémát is mutatja");
+ok(/world: true/.test(nowSrc) && /setGrid\(true\)/.test(nowSrc), "a kezdőtérkép Európáig nagyítható és mutatja az átviteli hálózatot");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);

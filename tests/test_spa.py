@@ -45,7 +45,7 @@ def main():
         pg = page(b, base, 1280, errs, bad)
         ids = pg.evaluate("[...document.querySelectorAll('main > section[id]')].map(s=>s.id)")
         check(ids == SECS, "a nyolc fejezet megvan, a megadott sorrendben %s" % ids)
-        links = pg.evaluate("[...document.querySelectorAll('nav a[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
+        links = pg.evaluate("[...document.querySelectorAll('header nav.mainnav a[href^=\"#\"], .spa-head nav a[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
         check(links == SECS, "a menü pontosan a nyolc fejezetre mutat, ugyanabban a sorrendben")
         check(pg.evaluate("document.querySelectorAll('.sec-head .num').length") == 0, "nincs számozott fejezetjelölő")
 
@@ -56,7 +56,7 @@ def main():
 
         # --- Most: kulcsszámok, egy térkép, határáramlások, erőművek, figyelő sor
         pg.wait_for_timeout(1500)
-        check(pg.evaluate("document.querySelectorAll('#most h1').length") == 1 and "most" in pg.evaluate("document.querySelector('#most h1').textContent"), "Most: egyetlen főcím")
+        check(pg.evaluate("document.querySelectorAll('#most h1').length") == 1 and "villamosenergia" in pg.evaluate("document.querySelector('#most h1').textContent"), "Most: egyetlen főcím")
         check(pg.evaluate("document.querySelectorAll('#nowNums > div').length") == 5, "Most: öt kulcsszám (fogyasztás, termelés, nettó import/export, frekvencia, ár)")
         check(pg.evaluate("document.querySelectorAll('#nowMap svg.gm-svg').length") == 1, "Most: egyetlen térkép")
         check(pg.evaluate("document.querySelectorAll('#nowMap .gm-flow').length") >= 5, "Most: a határáramlások nyilai rajzolva (%d)" % pg.evaluate("document.querySelectorAll('#nowMap .gm-flow').length"))
@@ -116,7 +116,7 @@ def main():
         anim = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#pvHost *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
         check(set(anim) <= SCENE_ANIMS and "gm-dash" not in anim, "az erőműnézetben egyféle (séma-) animáció van, nincs külön vonalas animáció (%s)" % anim)
         pg.click("#pvHost .pv-back"); pg.wait_for_timeout(300)
-        check(pg.evaluate("document.querySelector('#pvScene').hidden"), "a lista nézetben a séma el van rejtve")
+        check(pg.evaluate("!document.querySelector('#pvScene').hidden && document.querySelectorAll('#pvScene .pl-svg').length === 1 && /Paks/i.test(document.querySelector('#pvScene').textContent)"), "a lista nézetben is látszik egy működő séma (alapból a paksi)")
         check(pg.evaluate("document.querySelectorAll('#eromuvek .tc-row, #eromuvek .plpanel').length") == 0, "a régi, második erőművi nézet nem látszik")
 
         # --- Piac: zónaárak térképen és rangsorban
@@ -143,13 +143,13 @@ def main():
         check(not bad_words, "a látható szövegben nincs „áram” az energia helyén %s" % bad_words[:3])
         check("NaN" not in txt and "undefined" not in txt, "nincs NaN vagy undefined a látható szövegben")
         # --- menü és régi horgonyok
-        pg.click("nav a[href='#adattar']"); pg.wait_for_timeout(900)
+        pg.click("header nav.mainnav a[href='#adattar']"); pg.wait_for_timeout(2200)
         check(pg.evaluate("location.hash") == "#adattar" and pg.evaluate("document.getElementById('adattar').getBoundingClientRect().top") < 220, "a menü az Adattárhoz görget")
         pg.close()
         pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(2200)
         for sec in ("piac", "eromuvek", "halozat"):
-            pg.click("nav a[href='#%s']" % sec); pg.wait_for_timeout(1200)
-            cur = pg.evaluate("(document.querySelector('nav a[aria-current]')||{getAttribute:()=>null}).getAttribute('href')")
+            pg.click("header nav.mainnav a[href='#%s']" % sec); pg.wait_for_timeout(2600)
+            cur = pg.evaluate("(document.querySelector('header nav.mainnav a[aria-current]')||{getAttribute:()=>null}).getAttribute('href')")
             check(cur == "#" + sec, "a menü a látott fejezetet jelöli: #%s (jelölt: %s)" % (sec, cur))
         nopen = pg.evaluate("document.querySelectorAll('details.mod-fold[open]').length"); H2 = pg.evaluate("document.body.scrollHeight")
         check(nopen == 0 and H2 < 16000, "a fejezetre ugrás nem nyit meg lenyílót és az oldal rövid marad (%d nyitott, %d px)" % (nopen, H2))
@@ -183,11 +183,16 @@ def main():
             pg = b.new_page(viewport={"width": w, "height": 900})
             pg.route("**/demo-data.json", lambda r: r.fulfill(body=body, content_type="application/json"))
             pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(2200)
-            r = pg.evaluate("""()=>{const z=document.querySelector('#nowMap .gm-zoom').getBoundingClientRect(),m=document.querySelector('#nowMap svg').getBoundingClientRect(),bad=[];
-              document.querySelectorAll('#nowMap .gm-fl-t, #nowMap .gm-fl-s').forEach(t=>{const q=t.getBoundingClientRect();
+            r = pg.evaluate("""()=>{const z=document.querySelector('#nowMap .gm-zoom').getBoundingClientRect(),m=document.querySelector('#nowMap svg').getBoundingClientRect(),bad=[],R=[];
+              document.querySelectorAll('#nowMap .gm-card').forEach(t=>{const q=t.getBoundingClientRect();R.push(q);
                 const hit=!(q.right<z.left||q.left>z.right||q.bottom<z.top||q.top>z.bottom), out=q.right>m.right+1||q.left<m.left-1||q.top<m.top-1||q.bottom>m.bottom+1;
-                if(hit||out)bad.push(t.textContent)});return {n:document.querySelectorAll('#nowMap .gm-fl-t').length,bad}}""")
-            check(r["n"] == 7 and not r["bad"], "határáram-feliratok rendben %d px szélességnél (hét felirat, nincs ütközés: %s)" % (w, r["bad"]))
+                if(hit||out)bad.push(t.textContent.slice(0,14))});
+              for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))bad.push('átfedés '+i+'/'+j)}
+              const ch=document.getElementById('nowChips');return {n:document.querySelectorAll('#nowMap .gm-card').length,chips:ch&&!ch.hidden?ch.children.length:0,bad}}""")
+            if w >= 560:
+                check(r["n"] == 7 and not r["bad"] and r["chips"] == 0, "határáram-kártyák rendben %d px szélességnél (hét kártya, nincs ütközés/átfedés: %s)" % (w, r["bad"]))
+            else:
+                check(r["n"] == 0 and r["chips"] == 7, "keskeny képernyőn a hét határáramlás a térkép alatti sorban áll, a térképet nem takarja kártya (%d kártya, %d sor)" % (r["n"], r["chips"]))
             pg.close()
         # --- világos téma: a fejléc szövege olvasható (nem fehér a fehéren)
         pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.add_init_script("try{localStorage.setItem('gf-theme','light')}catch(e){}")

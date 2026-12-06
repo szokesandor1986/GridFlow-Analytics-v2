@@ -67,5 +67,42 @@ ok(Object.keys(D.countries).length === 8, "nyolc szomszédos ország");
 ok(D.counties.length === 20, "húsz megye (a főváros külön elem lehet)");
 ok(D.lakes.length >= 3 && D.rivers.length >= 10, "tavak és folyók");
 ok(D.cities.length >= 15 && D.cities.some(c => c.cap), "városok és a főváros");
+
+// --- Európa-nézet és átviteli hálózat: tiszta részek
+ok(M.GRID_CLASSES.length === 5 && M.GRID_CLASSES.map(c => c.k).join() === "750,400,330,220,110", "öt feszültségosztály, a nagyobb elöl");
+const WB = M.worldBounds(D), EU = M.euView(D), FRAME = { x0: 0, y0: 0, x1: D.w, y1: D.h };
+ok(WB.x0 < -1000 && WB.x1 > D.w + 1000 && WB.y0 < -1000 && WB.y1 > D.h + 1000, "a világtéglalap sokkal nagyobb a magyar keretnél");
+ok(EU.k > 0.05 && EU.k < 0.3, "az Európa-nézet kicsinyít (k=" + EU.k.toFixed(3) + ")");
+const c50 = M.project(50, 14, D); ok(near(EU.x + c50[0] * EU.k, D.w / 2, 0.01) && near(EU.y + c50[1] * EU.k, D.h / 2, 0.01), "az Európa-nézet közepe 14° K / 50° É");
+const bp = M.project(47.5, 19.04, D), bx = EU.x + bp[0] * EU.k, by = EU.y + bp[1] * EU.k; ok(bx > 0 && bx < D.w && by > 0 && by < D.h, "Budapest látszik az Európa-nézetben");
+const eu0 = M.project(36, -9, D), eu1 = M.project(62, 33, D); ok(EU.x + eu0[0] * EU.k > -50 && EU.x + eu1[0] * EU.k < D.w + 50, "Ibéria és a Balti-tenger térsége belefér a nézetbe vízszintesen");
+// clampZ: a magyar kereten belül a régi viselkedés; Európa-nézetben a világ határán belül
+let cz = M.clampZ({ k: 1, x: 50, y: -30 }, D, FRAME); ok(cz.x === 0 && cz.y === 0, "k=1 mellett a magyar keret nem mozdítható");
+cz = M.clampZ({ k: 2, x: 100, y: 100 }, D, FRAME); ok(cz.x === 0 && cz.y === 0, "kinagyítva sem lóghat ki a bal-felső sarkon");
+cz = M.clampZ({ k: 2, x: -5000, y: -5000 }, D, FRAME); ok(near(cz.x, D.w - D.w * 2, 1e-9) && near(cz.y, D.h - D.h * 2, 1e-9), "kinagyítva a jobb-alsó sarkon megáll");
+cz = M.clampZ({ k: 0.5, x: 0, y: 0 }, D, FRAME); ok(near(cz.x, D.w * 0.25, 1e-9) && near(cz.y, D.h * 0.25, 1e-9), "ha a keret kisebb a nézetnél, középre kerül");
+cz = M.clampZ({ k: EU.k, x: 1e6, y: 1e6 }, D, WB); ok(cz.x < 1e6 && cz.y < 1e6 && -cz.x / cz.k >= WB.x0 - 1e-6, "Európa-nézetben a világ határán túl nem húzható");
+cz = M.clampZ({ k: EU.k, x: EU.x, y: EU.y }, D, WB); ok(near(cz.x, EU.x, 1e-6) && near(cz.y, EU.y, 1e-6), "az Európa-nézet a határon belül van, nem mozdul");
+
+// --- a hálózati adatfájlok (scripts/build_grid.py kimenete)
+const gs = { window: {} }; gs.globalThis = gs; vm.createContext(gs);
+vm.runInContext(fs.readFileSync(path.join(root, "assets/gfgrid-hu.js"), "utf8"), gs);
+vm.runInContext(fs.readFileSync(path.join(root, "assets/gfgrid-eu.js"), "utf8"), gs);
+const GH = gs.window.GFGridDataHU, GE = gs.window.GFGridDataEU, KEYS = M.GRID_CLASSES.map(c => c.k);
+ok(GH && GE, "mindkét hálózati adatfájl betöltődik");
+ok(GH.levels.every(l => KEYS.indexOf(l.k) >= 0 && /^M-?\d/.test(l.d)), "a magyar rétegek ismert osztályúak, útvonalak");
+ok(["400", "220", "110"].every(k => GH.levels.some(l => l.k === k && l.d.length > 5000)), "Magyarországon van 400, 220 és 110 kV-os vezeték");
+ok(GE.levels.some(l => l.k === "750") && GE.levels.some(l => l.k === "400") && GE.levels.every(l => KEYS.indexOf(l.k) >= 0), "Európában is vannak szintek");
+ok(/OpenStreetMap/.test(GH.src) && /ENTSO-E/.test(GH.src), "a forrásmegjelölés (OSM, ENTSO-E) az adatban van");
+ok(["HU", "AT", "DE", "FR", "RO", "UA", "ES", "PL"].every(k => GE.countries[k] && /^M/.test(GE.countries[k].d)), "az európai országalakok megvannak");
+ok(GE.countries.HU.lx != null && GE.countries.DE.lx != null && GE.countries.LU.lx == null, "a feliratok: nagyoknak van, a törpéknek nincs");
+// a hálózat és az erőművek vetülete egymásra illik: a Paksi Atomerőmű 400 kV-os vezetékcsomópontja közelében van
+const pts = (d) => (d.match(/-?\d+\.?\d*\s-?\d+\.?\d*/g) || []).map(t => t.split(" ").map(Number));
+const p400 = pts(GH.levels.filter(l => l.k === "400")[0].d), paks = M.project(46.5707, 18.8537, D);
+const dmin = Math.min.apply(null, p400.map(q => Math.hypot(q[0] - paks[0], q[1] - paks[1])));
+ok(dmin < 12, "a 400 kV-os hálózat Paks közelében halad (" + dmin.toFixed(1) + " nézetpont ≈ " + (dmin / D.s).toFixed(1) + " km)");
+const subPaks = GH.subs.filter(q => /Paks/.test(q[3]))[0]; ok(subPaks && Math.hypot(subPaks[0] - paks[0], subPaks[1] - paks[1]) < 15, "a paksi alállomás az erőmű mellett van");
+const allHU = GH.levels.reduce((a, l) => a.concat(pts(l.d)), []);
+ok(allHU.every(q => q[0] > -5 && q[0] < D.w + 5 && q[1] > -5 && q[1] < D.h + 5), "a magyar rétegek a nézetablakon belül maradnak");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);
