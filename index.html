@@ -44,7 +44,9 @@
 <script src="assets/gffield.js"></script>
 <script src="assets/gfwxmap.js"></script>
 <script src="assets/gfwx3.js"></script>
+<script src="assets/gfgrid-gas.js"></script>
 <script src="assets/gfgas3.js"></script>
+<script src="assets/gfmarket3.js"></script>
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
@@ -101,7 +103,7 @@
 
   <section id="piac" class="spa-sec" aria-labelledby="h-piac">
     <header class="sec-head"><h2 id="h-piac">Piac és határok</h2><p class="sec-sub">Mennyibe kerül a villamos energia Magyarországon és a szomszédos zónákban, és mennyi lép át a határokon.</p></header>
-    <header class="sub-head"><h3>Day-ahead ár a szomszédos zónákban</h3></header>
+    <header class="sub-head"><h3>Day-ahead ár Európában és a magyar határokon</h3></header>
     <div id="prHost"><p class="hint">Az árak betöltése…</p></div>
     <details class="mod-fold"><summary>Európai árak és termelés, hosszabb távon<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
       <div class="mod" data-notitle data-src="europa.html"></div></details>
@@ -239,7 +241,7 @@
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
   run("wxHost", function () { GFWx3.mount($("#wxHost")); });
   run("gzHost", function () { GFGas3.mount($("#gzHost")); });
-  run("prHost", function () { GFNow.mountPrices($("#prHost")); });
+  run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
 </script>
 </body>
