@@ -459,6 +459,7 @@
     svg.addEventListener("pointermove", function (e) {
       if (e.pointerType === "touch" || !hov.length) return;
       if (e.buttons && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) { hoverOff(); return; }
+      if (e.target.closest && e.target.closest(".gm-own")) { if (hovCur && hovCur.h.leave) hovCur.h.leave(hovCur.r.data); hovCur = null; hlEl.style.display = "none"; host.classList.remove("gm-hov-on"); return; }   // a saját tippet kezelő elem (nyíl, jelölő, vezeték): az ország-tipp nem írja felül
       if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) { hoverOff(); return; }
       var b = pick(e.clientX, e.clientY); if (!b) { hoverOff(); return; }
       if (hovCur && hovCur.h === b.h && b.h.same && b.h.same(hovCur.r.data, b.r.data)) { if (b.h.html) showTip(b.h.html(b.r.data, b.q), e.clientX, e.clientY); hovCur.q = b.q; return; }
@@ -468,7 +469,7 @@
     svg.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY]; });
     svg.addEventListener("click", function (e) {
       if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
-      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) return;
+      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom, .gm-own")) return;
       var b = pick(e.clientX, e.clientY); if (!b) return;
       if (b.h.click) b.h.click(b.r.data, e, b.q);
       else if (b.h.html) { showTip(b.h.html(b.r.data, b.q), e.clientX, e.clientY); clearTimeout(api._tt); api._tt = setTimeout(hideTip, 3500); }   // érintésnél nincs hover: koppintásra rövid időre megjelenik

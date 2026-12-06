@@ -123,3 +123,54 @@
 .gz-pts li b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.gz-pts li.entry b{color:var(--imp)}.gz-pts li.exit b{color:var(--exp)}
 .wx-side .gz-sel .hint{margin:10px 0 0;font:400 12.5px/1.45 var(--sans);color:var(--muted)}
 .gz.wx .wx-side .panel.gz-rank{padding:12px 12px 10px}.gz-rank h3{margin:0 0 6px;font:600 20px var(--serif-gf)}
+
+/* ================================================================ Piac-fejezet (árak és áramlások térképen) */
+.gm-eu.mk-sel,.gm-hu.mk-sel{stroke:var(--brass);stroke-width:2;paint-order:stroke}
+.gm-eu.mk-hl{stroke:var(--ink);stroke-width:1.8}
+.gm-eu.mk-hu,.gm-hu.mk-hu{stroke-width:1.6}
+.mk-v{font:600 15px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3.4px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
+.mk-v.hu{font:700 22px var(--sans)}
+.mk-n{font:500 10px var(--sans);fill:var(--ink2);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3px;stroke-linejoin:round}
+.mk-arrow .ln{stroke:var(--ink2);fill:none;stroke-linecap:butt;stroke-dasharray:8 6;opacity:.7;animation:mk-march 1.1s linear infinite}
+.mk-arrow.hu .ln{stroke:var(--brass);opacity:1}
+.mk-arrow .hit{stroke:transparent;fill:none;pointer-events:stroke;cursor:default}
+.mk-arrow .hd{fill:var(--ink2)}.mk-arrow.hu .hd{fill:var(--brass)}
+.mk-arrow:hover .ln{opacity:1;stroke:var(--ink)}
+@keyframes mk-march{to{stroke-dashoffset:-15}}
+@media (prefers-reduced-motion:reduce){.mk-arrow .ln{animation:none}}
+.mk-lg{display:flex;gap:10px;align-items:center;font:400 12px var(--sans);color:var(--ink2)}.mk-lg i{display:inline-block;width:18px;height:0;border-top:3px dashed var(--ink2);margin-right:2px}.mk-lg i.b{border-top:3px solid var(--brass);margin-left:6px}
+.wxc .pt.ref{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
+.wxc .zero{stroke:var(--muted);stroke-width:1;opacity:.6}
+.wxc .nowl{stroke:var(--brass);stroke-width:1;stroke-dasharray:3 3}
+.wxc-leg .k.ref{border-top:2px dashed var(--muted)}.wxc-leg .k.nowk{border-top:2px dashed var(--brass)}
+.mk-sel h3{margin:0 0 2px;font:600 22px/1.2 var(--serif-gf)}
+.mk-sel .sub{margin:0 0 8px;font:400 13px var(--sans);color:var(--muted)}
+.mk-big{margin:0;font:600 44px/1 var(--sans);font-variant-numeric:tabular-nums}.mk-big small{font:400 16px var(--sans);color:var(--muted)}
+.mk-d{margin:8px 0 0;font:500 14px/1.35 var(--sans)}.mk-d.up{color:var(--exp)}.mk-d.dn{color:var(--imp)}
+.mk-ex{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}.mk-ex dt{font:400 12.5px/1.25 var(--sans);color:var(--muted)}.mk-ex dd{margin:3px 0 0;font:600 15px/1.25 var(--sans);font-variant-numeric:tabular-nums}.mk-ex dd small{font:400 12px var(--sans);color:var(--muted)}
+.mk-sel h4{margin:14px 0 6px;font:600 14px var(--sans);color:var(--ink2)}
+.mk-sel .hint{margin:10px 0 0;font:400 12.5px/1.45 var(--sans);color:var(--muted)}
+.mk-bd,.mk-rk{list-style:none;margin:0;padding:0}
+.mk-bd li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--grid);font:400 14px/1.3 var(--sans)}.mk-bd li small{color:var(--muted);font-size:12px}
+.mk-bd li b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.mk-bd li.in b{color:var(--imp)}.mk-bd li.out b{color:var(--exp)}
+.mk.wx .wx-side .panel.mk-rank{padding:12px 12px 10px}.mk-rank h3{margin:0 0 6px;font:600 20px var(--serif-gf)}
+.mk-rk{max-height:430px;overflow:auto}
+.mk-rk li button{display:grid;grid-template-columns:1fr 64px 40px;gap:8px;align-items:center;width:100%;text-align:left;font:400 13.5px var(--sans);color:var(--ink2);background:none;border:0;border-radius:6px;padding:5px 6px;cursor:pointer}
+.mk-rk li button:hover,.mk-rk li button[aria-current]{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.mk-rk li button i{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--brass) 60%,transparent)}.mk-rk li button b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.mk #pmMap .gm-eun,.mk #pmMap .gm-cn{display:none}
+.mk .gm-eu-view .gm-l-flows{display:inline}
+
+/* Gáz: hazai vezetékrendszer */
+.gz-tab-pipes .wx-time,.gz-tab-pipes .wx-range,.gz-tab-pipes .wx-demo{display:none}
+.gz-pp .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gz-pp.hu .ln{stroke:var(--brass)}.gz-pp.tso .ln{stroke:var(--link);opacity:.9}.gz-pp.dist .ln{stroke:var(--muted);opacity:.7}
+.gz-pp .hit{fill:none;stroke:transparent;pointer-events:stroke}
+.gz-pp:hover .ln{stroke:var(--ink);opacity:1}
+.gz-site .sc{fill:var(--surface);stroke:var(--brass);stroke-width:2}.gz-site.stor .sc{stroke:var(--link)}
+.gz-site:hover .sc,.gz-site:focus .sc{fill:var(--brass)}.gz-site.stor:hover .sc,.gz-site.stor:focus .sc{fill:var(--link)}
+.gz-site{outline:none}
+.gz-lg2{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font:400 12px var(--sans);color:var(--ink2);margin-top:3px}
+.gz-lg2 i{display:inline-block;width:18px;height:0;border-top:3px solid var(--muted);margin-right:2px}.gz-lg2 i.hu{border-top-color:var(--brass)}.gz-lg2 i.tso{border-top-color:var(--link)}
+.gz-lg2 s{display:inline-block;width:9px;height:9px;border:2px solid var(--brass);background:var(--surface);margin-right:3px;text-decoration:none}.gz-lg2 s.c{transform:rotate(45deg)}.gz-lg2 s.t{border-radius:50%;border-color:var(--link)}
+@media (max-width:640px){.mk-lg{font-size:11px;gap:6px;flex-wrap:wrap}.mk-lg i{width:12px}.mk-arrow .ln{opacity:.55}.mk-arrow.hu .ln{opacity:1}}
