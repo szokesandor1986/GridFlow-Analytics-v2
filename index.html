@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="assets/gfspa.css">
 <link rel="stylesheet" href="assets/gfv3.css">
 <link rel="stylesheet" href="assets/gfdash.css">
+<link rel="stylesheet" href="assets/gfx.css">
 <script src="assets/gf.js"></script>
 <script>try { if (!localStorage.getItem("gf-theme")) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }</script>
 <script src="assets/gfquality.js"></script>
@@ -40,6 +41,10 @@
 <script src="assets/gfinertia.js"></script>
 <script src="assets/gfmap-hu.js"></script>
 <script src="assets/gfmap.js"></script>
+<script src="assets/gffield.js"></script>
+<script src="assets/gfwxmap.js"></script>
+<script src="assets/gfwx3.js"></script>
+<script src="assets/gfgas3.js"></script>
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
@@ -59,7 +64,8 @@
         <li><a href="#eromuvek">Erőművek</a></li>
         <li><a href="#piac">Piac és határok</a></li>
         <li><a href="#halozat">Hálózat</a></li>
-        <li><a href="#idojaras">Időjárás és gáz</a></li>
+        <li><a href="#idojaras">Időjárás</a></li>
+        <li><a href="#gaz">Gáz</a></li>
         <li><a href="#elemzesek">Elemzések</a></li>
         <li><a href="#adattar">Adattár</a></li>
         <li><a href="#modszertan">Módszertan</a></li>
@@ -113,10 +119,16 @@
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
-    <header class="sec-head"><h2 id="h-idojaras">Időjárás és gáz</h2><p class="sec-sub">Hőmérséklet, napsugárzás és szél a termeléssel és a fogyasztással együtt; aszály és talajnedvesség; gáztározók és határpontok.</p></header>
-    <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás<small>hőmérséklet, napsugárzás, szél</small></summary><div class="mod" data-notitle data-src="idojaras.html"></div></details>
+    <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás dönti el, mennyi szél- és napenergia lesz, és mennyit fogyasztunk. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
+    <div id="wxHost"><p class="hint">Az időjárás-térkép betöltése…</p></div>
+    <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás együtt<small>hőmérséklet, napsugárzás, szél a mért termeléssel</small></summary><div class="mod" data-notitle data-src="idojaras.html"></div></details>
     <div id="aszaly"><details class="mod-fold"><summary>Aszály és talajnedvesség<small>OVF állomások</small></summary><div class="mod" data-notitle data-src="aszaly.html"></div></details></div>
-    <details class="mod-fold"><summary>Földgáz: tározók és határpontok<small>GIE AGSI+, ENTSOG</small></summary><div class="mod" data-notitle data-src="foldgaz.html"></div></details>
+  </section>
+
+  <section id="gaz" class="spa-sec" aria-labelledby="h-gaz">
+    <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A gáz a villamosenergia-rendszer tartaléka és a fűtés alapja: tározók, határpontok és a hazai vezetékrendszer.</p></header>
+    <div id="gzHost"><p class="hint">A gázadatok betöltése…</p></div>
+    <details class="mod-fold"><summary>Földgáz részletesen: tározók, áramlások, a rendszer sémája<small>GIE AGSI+, ENTSOG, ALSI</small></summary><div class="mod" data-notitle data-src="foldgaz.html"></div></details>
   </section>
 
   <section id="elemzesek" class="spa-sec" aria-labelledby="h-elemzesek">
@@ -225,6 +237,8 @@
   function run(name, fn) { try { fn(); } catch (e) { if (window.console) console.error("[gf] " + name + ": ", e); var h = document.getElementById(name); if (h) h.innerHTML = '<p class="nodata" role="alert">Ez a rész most nem érhető el.</p>'; } }
   run("nowHost", function () { GFNow.mount($("#nowHost")); });
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
+  run("wxHost", function () { GFWx3.mount($("#wxHost")); });
+  run("gzHost", function () { GFGas3.mount($("#gzHost")); });
   run("prHost", function () { GFNow.mountPrices($("#prHost")); });
 })();
 </script>
