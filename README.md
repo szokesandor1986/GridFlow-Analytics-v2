@@ -4,6 +4,20 @@
 
 Ez a repó (javasolt név: `GridFlow-Analytics-v2`) a korábbi két oldalcsalád egyesítése: a v2 térképei, az ábrák és a hozzáférhetőség, valamint a v1 szélessége (a Rendszerállapot, az Európai piac, az Időjárás és a Földgáz oldal). A v1 repó (`GridFlow-Analytics`) változatlan marad.
 
+## Az oldal szerkezete (v3, 2026. december 6.)
+
+Az oldal egyetlen lap (`index.html`), nyolc fejezettel: **Most · Erőművek · Piac és határok · Hálózat · Időjárás és gáz · Elemzések · Adattár · Módszertan**. Alapból csak az „első nézet” látszik (kb. 8000 px a korábbi 65 000 px helyett); a részletes ábrák fejezetenként lenyíló részben vannak, és az első megnyitáskor töltődnek be. A régi horgonyok (`#rendszerallapot`, `#terkepek`, `#magyarazo`, `#historikus`…) az új fejezetre visznek; a régi modul-oldalak (`historikus.html` stb.) az egyoldalas nézet megfelelő fejezetére irányítanak.
+
+| Új fájl | Szerepe |
+|---|---|
+| `assets/gfmap-hu.js` | magyar térképalap (Natural Earth 1:10M; országok, megyék, tavak, folyók), előállítja: `scripts/build_map.py`; Lambert-féle kúpvetület |
+| `assets/gfmap.js` | az egyetlen térképmotor: vetítés, nagyítás/húzás, erőműjelek, áramlási nyilak, állandó képpontméretű feliratok |
+| `assets/gfnow.js` | a „Most” fejezet: kulcsszámok, térkép határáramlásokkal és erőművekkel, figyelő sor; a „Piac” zónaár-térképe és rangsora |
+| `assets/gfplants3.js` + `plants3.json` | az egységes erőműnézet (114 erőmű, 9 típus; állapot, 24 órás görbe, egységek, kiesés), adatbázis: `scripts/build_plants3.py` (OpenStreetMap/Wikidata + ENTSO-E egységszerkezet + a Mátrai Erőmű engedélye) |
+| `assets/gfv3.css` | az új vizuális réteg (EB Garamond a címekhez és számokhoz, melegszürke paletta, a térkép és a fejezetek stílusa, a régi modulok egységes kinézete) |
+
+Az erőműveken **egyféle** animáció van (mozgó szaggatott vonal: közölt, nem nulla teljesítmény), és csak közölt adathoz kötődik. A típusszínek a térképen és a diagramokon azonosak (`--s-*`). A régi `gfexplain`/`gfplant` magyarázó jelenetek a kódban megmaradtak, de nem látszanak. Az MEKH és a MAVIR adatait **nem** használtuk. Részletek: `docs/07-atalakitas-v3.md`, a Módszertan `#forrasok` és `#eromuvek` pontja. Az alábbi, régebbi oldaltérkép a modulok fájljait írja le; ezek ma az egyes fejezetek lenyíló részeiben jelennek meg.
+
 ## Oldaltérkép
 
 Három főmenüpont van: **Főoldal – Elemzések – Adatok**. Az Adatok belépőoldala (`adatok.html`) tíz csempén mutatja a modulokat; a modulokon morzsasor és modulváltó van, az Aktuális rendszerkép négy nézetét szegmentált választó adja.
@@ -104,7 +118,7 @@ python -I tests/test_historikus.py  # a Historikus adatok oldal böngészős pr�
 node tests/test_gfinertia.js       # a forgó tömeg számítási rétege: RoCoF, érzékenységi sáv, összevetés, zónasorrend
 python -I tests/test_inertia.py      # a becslés képlete, érvényesség, területi összeg, tagság, gyűjtés és összesítés kitalált klienssel
 python -I tests/test_fingrid.py      # a Fingrid-letöltő: lapozás, hiány, kulcs nélküli kilépés
-python -I tests/test_spa.py         # az egyoldalas felület: szekciók, menü, mobil menü, átirányítás, hibamentesség
+python -I tests/test_spa.py         # az egyoldalas felület: nyolc fejezet, kezdőképernyő, erőműnézet, árak, régi horgonyok, mobil menü, hibamentesség (Playwright; CI-ben nincs)
 python -I tests/test_pages.py       # minden oldal böngészős próbája (Playwright; az Aszály és talaj oldalé külön tesztet kap): mobil, sötét, alútvonal, JavaScript nélkül, adatállapotok, erőművi térkép
 ```
 
