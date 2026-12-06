@@ -117,6 +117,8 @@
         var anchor = g.u[0] > .35 ? "start" : g.u[0] < -.35 ? "end" : "middle", dy = g.u[1] > .5 ? 12 : g.u[1] < -.5 ? -14 : 0;
         var lx = g.out[0] + g.u[0] * 15, ly = g.out[1] + g.u[1] * 12;
         var lo = pad + (anchor === "end" ? tw : anchor === "middle" ? tw / 2 : 0), hi = Dm.w - pad - (anchor === "start" ? tw : anchor === "middle" ? tw / 2 : 0);
+        // a jobb felső sarokban a nagyítógombok (kb. 48 × 122 képpont) fölé nem kerülhet felirat
+        if (ly + dy - 14 * cur < 122 * cur) hi = Math.min(hi, Dm.w - 48 * cur - (anchor === "start" ? tw : anchor === "middle" ? tw / 2 : 0));
         lx = Math.max(lo, Math.min(hi, lx)); ly = Math.max(pad + 16 * cur, Math.min(Dm.h - pad - 30 * cur, ly));
         var lg = map.el("g", { transform: "translate(" + lx.toFixed(1) + "," + ly.toFixed(1) + ")" }, map.layers.flows), li = map.el("g", {}, lg); map.addFixed(li);
         var t1 = map.el("text", { x: 0, y: dy, class: "gm-fl-t", "text-anchor": anchor }, li); t1.textContent = l1;
