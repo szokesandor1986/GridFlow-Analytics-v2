@@ -41,5 +41,27 @@ ok(an.len === 16 && G.arrowSize(5, 0).len === 16, "adat nélkül a legkisebb ny�
 // vezetékvastagság
 ok(G.pipeWidth({ c: "hu", d: 800 }) === 3.6 && G.pipeWidth({ c: "hu", d: 400 }) === 2.8 && G.pipeWidth({ c: "hu", d: 250 }) === 2 && G.pipeWidth({ c: "hu" }) === 1.4, "a magyar vezeték vastagsága az átmérővel nő");
 ok(G.pipeWidth({ c: "tso", d: 800 }) === 2.4 && G.pipeWidth({ c: "dist", d: 800 }) === 1.3 && G.pipeWidth(null) === 1.4, "a szomszédos és az elosztó vezeték vékonyabb marad; adat nélkül a legvékonyabb");
+// vezetékháló és szemléltető útvonal (kitalált háló: A–B–C egyenes, a C–D szakasz külön, szétszórt töredék)
+const lines = [{ l: [[17, 47], [18, 47], [19, 47]] }, { l: [[19.005, 47.001], [19, 48]] }, { l: [[22, 45], [22.01, 45.01]] }];
+const net = G.buildNet(lines, 0.02);
+ok(net.nodes.length === 5, "7 pontból 5 csomópont: a tol-nál közelebbi pontok (19,0–19,005 és 22,0–22,01) összeolvadnak");
+ok(net.size === 4 && net.main.filter(Boolean).length === net.size, "a legnagyobb összefüggő rész jelölt, a töredék nem része");
+const sA = G.snapNode(net, 17.01, 47.0, 10), sD = G.snapNode(net, 19.0, 48.0, 10), sFar = G.snapNode(net, 22.0, 45.0, 10);
+ok(sA && sD && sA.id !== sD.id, "a határpont a legközelebbi fő csomópontra illeszkedik");
+ok(sFar === null, "a fő hálón kívüli, messzi pontra nincs illesztés (maxKm)");
+const sp = G.shortest(net, sA.id, sD.id);
+ok(sp && sp.path.length >= 3 && sp.km > 100 && sp.km < 300, "a legrövidebb útvonal létezik és a kilométere a vártnak megfelel (~74+111 km)");
+const iso = net.main.indexOf(false);
+ok(iso >= 0 && G.shortest(net, sA.id, iso) === null, "a hálóból kiszakadt töredék csomópontjához nincs útvonal (null)");
+ok(G.dkm([19, 47], [19, 48]) > 110 && G.dkm([19, 47], [19, 48]) < 112, "a szélességi fok ~111 km");
+// napi mérleg
+const fl = { points: [{ side: "entry", gwh: [100, 120] }, { side: "exit", gwh: [30, 40] }, { side: "entry", gwh: [null, 10] }] };
+const B = G.dayBalance(fl, 1, 5, 25);
+ok(B.entry === 130 && B.exit === 40 && B.stNet === 20 && B.use === 110 && B.n === 3, "a napi mérleg: behozatal, kivitel, tárolói nettó kivétel, közelítő felhasználás");
+const B0 = G.dayBalance(fl, 0, null, null);
+ok(B0.entry === 100 && B0.stNet === null && B0.use === null, "tárolói adat nélkül a felhasználás nem számolható (null, nem nulla)");
+ok(G.dayBalance(fl, -1, 1, 2).entry === null && G.dayBalance(null, 0, 1, 2).use === null, "érvénytelen nap vagy hiányzó adat: null");
+const r0 = G.routeStyle(0, 100), r1 = G.routeStyle(100, 100);
+ok(r0.w < r1.w && r0.dur > r1.dur && G.routeStyle(null, 100).w === r0.w, "nagyobb áramlás: vastagabb és gyorsabb (rövidebb ciklus)");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);

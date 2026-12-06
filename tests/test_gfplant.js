@@ -2,7 +2,7 @@
 // Futtatás: node tests/test_gfplant.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = { console, module: undefined }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["gfplant.js", "gfplant-scenes.js", "gfplant-scenes2.js", "gfplant-scenes3.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
+for (const f of ["gfplant.js", "gfplant-scenes.js", "gfplant-scenes2.js", "gfplant-scenes3.js", "gfplant-ke.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
 const P = ctx.GFPlant, SC = ctx.GFPlantScenes; let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  HIBA ") + m); if (!c) fail++; };
 const near = (a, b, t) => Math.abs(a - b) <= (t == null ? 1e-6 : t);
@@ -72,7 +72,7 @@ for (const k of SC.order.concat(SC.order2 || [])) {
     if (!good || !links) ok(false, tag + ": adatlap hiányos vagy hibás hivatkozású (" + (good ? "" : "tartalom ") + (links ? "" : "kapcsolat: " + (p.links || []).filter(l => ids.indexOf(l) < 0 || l === id).join(",")) + ")");
     if (DOSSIER_BAD.test(JSON.stringify(p)) || BADJS.test(JSON.stringify(p))) ok(false, tag + ": „áram” az energia helyén vagy NaN/undefined az adatlapon");
     // szám + egység csak „jellemző” jelöléssel (vagy képlet, vagy a frekvenciából következő fizikai tény)
-    p.params.forEach(r => { if (/\d/.test(r[1]) && !/=|Hz/.test(r[1]) && !/ANSI/.test(r[0]) && r[2] !== "jellemző") ok(false, tag + ": jelöletlen számérték – „" + r[0] + ": " + r[1] + "”"); });
+    p.params.forEach(r => { if (/\d/.test(r[1]) && !/=|Hz/.test(r[1]) && !/ANSI/.test(r[0]) && r[2] !== "jellemző" && r[2] !== "rajz" && r[2] !== "jelölés") ok(false, tag + ": jelöletlen számérték – „" + r[0] + ": " + r[1] + "”"); });
   }
   ok(true, k + ": " + ids.length + " adatlap ellenőrizve (tartalom, hivatkozások, „jellemző” jelölés, nincs „áram”)");
   const cc = d.calc(defaults(d), vs[0]);

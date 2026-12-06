@@ -533,7 +533,7 @@ def _hu_signed(v):
 
 
 def test_semak(browser, base):
-    """Műszaki sémák: gépészeti gázrajz (Földgáz) és villamos egyvonalas rajz (Határkeresztező).
+    """Műszaki sémák: villamos egyvonalas rajz (Határkeresztező); a gázrendszer animált térképe a gfgas3 tesztjeiben.
     Az értékek a meglévő adatfájlokból jönnek; irány, hiányzó adat (≠ nulla), nyílhegy csökkentett mozgásnál is, szöveges változat."""
     bad = r"\b(NaN|undefined|null|Infinity)\b"
     G = _demo_json("demo-gas.json")
@@ -552,62 +552,11 @@ def test_semak(browser, base):
               animName: s && s.querySelector('.sc-run.sc-anim') ? getComputedStyle(s.querySelector('.sc-run.sc-anim')).animationName : null,
               label: document.querySelector('#' + card + ' b.num') ? document.querySelector('#' + card + ' b.num').textContent : ''}; }""", [card, slider])
 
-    # ---- Földgáz
-    gd = G["agsi"]["hu_last_day"]; fl = G["flows"]; di = fl["days"].index(gd)
-    exp_net = {}
-    for pt in fl["points"]:
-        v = pt["gwh"][di]
-        if v is not None:
-            exp_net[pt["country"]] = exp_net.get(pt["country"], 0) + (v if pt["side"] == "entry" else -v)
-    for label, vp in (("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})):
-        errs = []
-        pg = open_page(browser, base, "foldgaz", vp, "light", errs, wait=4500)
-        d = info(pg, "gz_cScheme", "gz_schSlider")
-        check(d["vis"], "Gázséma / %s: a kártya és az ábra látszik" % label)
-        check(d["vbw"] == (1000 if label == "asztali" else 420), "Gázséma / %s: az elrendezés a szélességhez igazodik (viewBox %s)" % (label, d["vbw"]))
-        check(not errs and d["ov"] <= 1, "Gázséma / %s: nincs JS-hiba és nincs vízszintes túlcsordulás %s %s" % (label, errs[:2], d["ov"]))
-        check(not re.search(bad, d["txt"]), "Gázséma / %s: nincs NaN/undefined/null a szövegben" % label)
-        check(all(("Ausztria", "Szlovákia", "Szerbia", "Magyar tárolók", "Felhasználás") and x in d["svgtxt"] for x in ("Ausztria", "Szlovákia", "Szerbia", "Magyar tárolók", "Felhasználás")), "Gázséma / %s: a határpontok, a tároló és a felhasználás látszik" % label)
-        check(all(_hu_signed(exp_net[c]) + " GWh/nap" in d["svgtxt"] for c in ("AT", "SK", "RS") if c in exp_net), "Gázséma / %s: a kiírt nettó értékek egyeznek a fájlból számolttal (előjellel)" % label)
-        check(d["arrows"] == d["runs"] and d["runs"] >= 5 and d["anim"] >= 4, "Gázséma / %s: minden futó vonalon van nyílhegy (%s/%s), és mozog (%s)" % (label, d["arrows"], d["runs"], d["anim"]))
-        check("ENTSOG" in d["src"] and "AGSI" in d["src"], "Gázséma / %s: a forrás megjelölve a kártyán" % label)
-        check(d["chips"] >= 3 and "számított" in d["txt"].lower() and "hazai kitermelés nélkül" in d["svgtxt"], "Gázséma / %s: mért és számított jelölés, a hazai kitermelés hiánya kimondva" % label)
-        check(d["how"], "Gázséma / %s: szöveges (táblázatos) változat van" % label)
-        check("Felhasználás" in d["svgtxt"] and "számított, nem mért" in d["svgtxt"], "Gázséma / %s: a felhasználás számítottként jelölt" % label)
-        # csúszka: másik napra lép, az ábra frissül
-        before = d["label"]
-        pg.evaluate("(() => { const s = document.getElementById('gz_schSlider'); s.value = String(+s.value - 7); s.dispatchEvent(new Event('input')); })()")
-        pg.wait_for_timeout(300)
-        d2 = info(pg, "gz_cScheme", "gz_schSlider")
-        check(d2["label"] != before and d2["vis"], "Gázséma / %s: a csúszka másik napot mutat (%s → %s)" % (label, before, d2["label"]))
-        # lejátszás: elindul és leáll
-        pg.click("#gz_schPlay"); pg.wait_for_timeout(300)
-        on = pg.get_attribute("#gz_schPlay", "aria-pressed")
-        pg.click("#gz_schPlay"); pg.wait_for_timeout(150)
-        off = pg.get_attribute("#gz_schPlay", "aria-pressed")
-        check(on == "true" and off == "false", "Gázséma / %s: a lejátszás gomb indít és leállít" % label)
-        pg.close()
-    # csökkentett mozgás: nincs animáció, a nyílhegy marad
-    pg = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
-    pg.goto("%s/foldgaz.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
-    d = info(pg, "gz_cScheme", "gz_schSlider")
-    check(d["animName"] in (None, "none") and d["arrows"] >= 5, "Gázséma / csökkentett mozgás: nincs animáció, a nyílhegyek az irányt mutatják (%s, %s)" % (d["animName"], d["arrows"]))
-    pg.close()
-    # hiányzó határpont-adat: szaggatott „nincs adat” vezeték, nem nulla; tároló nélkül nincs kitalált szint
-    G2 = json.loads(json.dumps(G))
-    for pt in G2["flows"]["points"]:
-        if pt["country"] == "AT":
-            pt["gwh"] = [None] * len(pt["gwh"])
-    G2["agsi"]["series"]["HU"]["full"] = [None] * len(G2["agsi"]["series"]["HU"]["full"])
-    for k in ("inj", "wdr"):
-        G2["agsi"]["series"]["HU"][k] = [None] * len(G2["agsi"]["series"]["HU"][k])
-    pg = browser.new_page(viewport={"width": 1280, "height": 900})
-    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    pg.route("**/demo-gas.json*", fulfill(G2)); pg.goto("%s/foldgaz.html?demo=1&modul=1" % base); pg.wait_for_timeout(4500)
-    d = info(pg, "gz_cScheme", "gz_schSlider")
-    check(d["vis"] and d["nodata"] >= 2 and "Ausztria" in d["svgtxt"] and "nincs adat" in d["svgtxt"], "Gázséma / hiány: az ország és a tároló „nincs adat” jelölésű, szaggatott vezetékkel (%s)" % d["nodata"])
-    check("Ausztria−" not in d["svgtxt"] and "+0 GWh/nap" not in d["svgtxt"].split("Ausztria")[1][:40], "Gázséma / hiány: a hiányzó érték nem jelenik meg nullaként")
-    check(not errs and not re.search(bad, d["txt"]), "Gázséma / hiány: nincs JS-hiba, nincs NaN/undefined a szövegben %s" % errs[:2])
+    # ---- Földgáz: a régi gépészeti séma kártyája megszűnt, helyette animált térkép van (assets/gfgas3.js, tests/test_gfgas3.js)
+    errs = []
+    pg = open_page(browser, base, "foldgaz", {"width": 1280, "height": 900}, "light", errs, wait=4500)
+    check(pg.evaluate("!document.getElementById('gz_cScheme')"), "Földgáz: a régi gépészeti séma kártyája nincs az oldalon")
+    check(not errs, "Földgáz: nincs JS-hiba a séma eltávolítása után %s" % errs[:2])
     pg.close()
 
     # ---- Határkeresztező villamos egyvonalas séma
