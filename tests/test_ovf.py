@@ -194,4 +194,13 @@ for (y, x), (la, lo) in REF:
     a_, b_ = ovf.eov_to_wgs84(y, x)
     assert abs(a_ - la) < 2e-5 and abs(b_ - lo) < 2e-5, ((y, x), a_, b_)            # kb. 2 m
 ok(19, "EOV -> WGS84: 3 ellenőrző pont a független EPSG:23700 átszámítással 2 méteren belül egyezik")
+# ---- 20. HTTP-fejléc: a requests latin-1-gyel kódolja; az ékezetes (pl. ű) fejléc éles futáskor kivételt dobott (2026-12-04, első éles futás)
+import glob, re as _re, os as _os
+ovf.USER_AGENT.encode("latin-1")
+assert ovf.USER_AGENT.isascii(), ovf.USER_AGENT
+root = _os.path.join(_os.path.dirname(__file__), "..")
+for f in glob.glob(_os.path.join(root, "*.py")):
+    for m_ in _re.finditer(r'"User-Agent":\s*"([^"]*)"', open(f, encoding="utf-8").read()):
+        m_.group(1).encode("latin-1")
+ok(20, "a User-Agent fejléc ASCII, minden gyűjtőé latin-1-kódolható (az első éles futás ezen bukott)")
 print("MINDEN TESZT ÁTMENT")

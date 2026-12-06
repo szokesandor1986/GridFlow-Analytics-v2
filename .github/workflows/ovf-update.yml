@@ -72,6 +72,12 @@ jobs:
           echo "files=$files" >> "$GITHUB_OUTPUT"
           [ -f aszaly.json ] && echo "yes=1" >> "$GITHUB_OUTPUT" || true
 
+      - name: Gyűjtés ellenőrzése (adatfájl nélkül a futás piros)
+        if: steps.have.outputs.yes != '1'
+        run: |
+          echo "::error::Az OVF-gyűjtés nem készített aszaly.json fájlt, és korábbi példány sincs a data ágon. Az Adatgyűjtés lépés naplójában a HIBA: sor mutatja az okot."
+          exit 1
+
       - name: Mentés a data ágra
         if: steps.have.outputs.yes == '1'
         env:
