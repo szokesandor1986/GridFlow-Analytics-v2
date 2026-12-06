@@ -170,8 +170,8 @@
   var links = Array.prototype.slice.call(menu.querySelectorAll("a"));
   var secs = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
   function mark() {
-    var y = window.scrollY + 120, cur = 0;
-    secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+    var cur = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= 160) cur = i; });
     links.forEach(function (a, i) { if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
   }
   var tick = false; window.addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; mark(); }); } }, { passive: true });
@@ -201,7 +201,13 @@
     if (el) { if (id !== raw) el.scrollIntoView(); hold(el); }
   }
   // a célba ágyazott, még zárt rész (pl. #aszaly) a hivatkozásra kinyílik
-  function openFoldIn(el) { var f = el && (el.closest("details.mod-fold") || el.querySelector("details.mod-fold")); if (f && !f.open) f.open = true; }
+  // (a fejezet maga nem nyit meg semmit: csak a benne lévő, nem fejezet-szintű célt tartalmazó rész nyílik)
+  function openFoldIn(el) {
+    if (!el) return;
+    var f = el.closest("details.mod-fold");
+    if (!f && !el.matches("main > section[id]")) f = el.querySelector("details.mod-fold");
+    if (f && !f.open) f.open = true;
+  }
   window.addEventListener("hashchange", jump); jump();
   links.forEach(function (a) { a.addEventListener("click", function () { GFSpa.ensure(a.getAttribute("href").slice(1)); }); });
   GFSpa.reader($("#elemzesek"), $("#anReader"));
