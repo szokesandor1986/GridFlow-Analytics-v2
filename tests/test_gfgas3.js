@@ -5,7 +5,7 @@ const fs = require("fs"), path = require("path");
 global.window = global; global.document = {};
 const G = require(path.join(__dirname, "../assets/gfgas3.js"));
 const d = JSON.parse(fs.readFileSync(path.join(__dirname, "../demo-gas.json"), "utf8")), A = d.agsi;
-let n = 0, fail = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log("  HIBA " + m); } }, near = (a, b, e) => Math.abs(a - b) <= e;
+let n = 0, fail = 0; const ok = (c, m) => { n++; if (!c) { fail++;console.log("  HIBA " + m); } }, near = (a, b, e) => Math.abs(a - b) <= e;
 const dates = ["2024-01-01", "2024-01-02", "2024-01-04", "2024-01-05"];
 ok(G.idxOf(dates, "2024-01-02") === 1 && G.idxOf(dates, "2024-01-03") === 1 && G.idxOf(dates, "2024-01-04") === 2, "dátum -> a legutolsó nem későbbi nap");
 ok(G.idxOf(dates, "2023-12-31") === -1 && G.idxOf(dates, "2030-01-01") === 3 && G.idxOf([], "2024-01-01") === -1 && G.idxOf(null, "x") === -1, "a lista elején túl -1, a végén túl az utolsó, üres: -1");
@@ -38,5 +38,8 @@ ok(d.lng.fac.every(f => f.inv.length === d.lng.fac_dates.length), "az LNG-készl
 const a0 = G.arrowSize(0, 100), a1 = G.arrowSize(25, 100), a2 = G.arrowSize(100, 100), an = G.arrowSize(null, 100);
 ok(a0.len === 16 && a2.len === 50 && near(a1.len, 33, 1e-9) && a0.len < a1.len && a1.len < a2.len && a0.w < a1.w && a1.w < a2.w, "a nyíl hossza és vastagsága az áramlással nő (négyzetgyökös)");
 ok(an.len === 16 && G.arrowSize(5, 0).len === 16, "adat nélkül a legkisebb nyíl");
+// vezetékvastagság
+ok(G.pipeWidth({ c: "hu", d: 800 }) === 3.6 && G.pipeWidth({ c: "hu", d: 400 }) === 2.8 && G.pipeWidth({ c: "hu", d: 250 }) === 2 && G.pipeWidth({ c: "hu" }) === 1.4, "a magyar vezeték vastagsága az átmérővel nő");
+ok(G.pipeWidth({ c: "tso", d: 800 }) === 2.4 && G.pipeWidth({ c: "dist", d: 800 }) === 1.3 && G.pipeWidth(null) === 1.4, "a szomszédos és az elosztó vezeték vékonyabb marad; adat nélkül a legvékonyabb");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);
