@@ -6,15 +6,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hogyan működik? – animált magyarázó ábrák az erőművekről és a rendszerről | GridFlow Analytics</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="Lépésenként magyarázó, animált ábrák: szélerőmű, napelem, gázturbina, atomerőmű, vízerőmű, valamint a rendszeregyensúly és a frekvencia. Az ábrák az elvet mutatják, mellettük a mért értékek jelölt forrással.">
+<meta name="description" content="Lépésenként magyarázó, animált ábrák: szélerőmű, napelem, gázturbina, atomerőmű, vízerőmű, valamint a rendszeregyensúly és a frekvencia; továbbá részletes, kattintható erőművi sémák (kombinált ciklusú fűtőerőmű, vízerőmű, atomerőmű). Az ábrák az elvet mutatják, mellettük a mért értékek jelölt forrással.">
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
 <script src="assets/gfexplain.js"></script>
 <script src="assets/gfexplain-scenes.js"></script>
+<script src="assets/gfplant.js"></script>
+<script src="assets/gfplant-scenes.js"></script>
 <style>
 #magyarazo-mod .card{margin-top:16px}
 #magyarazo-mod .ex-live .gq{margin-right:2px}
+#magyarazo-mod h2.part{font-size:22px;line-height:1.25;margin:34px 0 6px;padding-top:8px;border-top:1px solid var(--grid)}
+#magyarazo-mod .part-sub{margin:0 0 4px;color:var(--ink2);max-width:80ch}
 </style>
 </head>
 <body data-section="adatok" data-page="magyarazo.html">
@@ -32,6 +36,11 @@
   <section class="card" id="x_nuclear" data-src="Elv: általános fizika (nyomottvizes reaktor). Élő érték: ENTSO-E Transparency Platform (blokkszintű termelés, 100 MW feletti egységek)"><div class="exh"></div></section>
   <section class="card" id="x_hydro" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="exh"></div></section>
   <section class="card" id="x_balance" data-src="Elv: általános rendszerműködés. Élő érték: Energy-Charts (Fraunhofer ISE, CC BY 4.0), hálózati frekvencia"><div class="exh"></div></section>
+  <h2 class="part" id="reszletes">Részletes, kattintható sémák</h2>
+  <p class="part-sub">Mérnöki részletességű elvi sémák: kattints egy elemre (szivattyú, turbina, transzformátor, szelep…), és megjelenik az adatlapja: szerepe, jellemző értékei és a kapcsolódó elemek. A közegek szerint szűrhetsz, a nézetek között válthatsz, a csúszkákkal pedig kipróbálhatod, mi történik a teljesítménnyel.</p>
+  <section class="card" id="p_ccgt" data-src="Elv: általános műszaki gyakorlat (elvi séma, nem egy konkrét erőmű rajza). Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="plh"></div></section>
+  <section class="card" id="p_hydro" data-src="Elv: általános fizika és műszaki gyakorlat (elvi séma). Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="plh"></div></section>
+  <section class="card" id="p_nuclear" data-src="Elv: általános fizika és műszaki gyakorlat (nyomottvizes reaktor, VVER-440 típus elve). Élő érték: ENTSO-E Transparency Platform (blokkszintű termelés, 100 MW feletti egységek)"><div class="plh"></div></section>
 </main>
 <script>
 (function () {
@@ -76,6 +85,16 @@
     };
   }
 
+  function ccgtLive() {
+    var g = genLive("gas", "Gázerőművek", null);
+    return function () {
+      var h = g();
+      var us = (E && E.units || []).filter(function (u) { return /kelenf/i.test(u.name); });
+      if (!us.length) return h;
+      var parts = us.map(function (u) { var l = last(u.mw); return l ? esc(u.name) + ": <b>" + nf(l.v, 0) + " MW</b>" : esc(u.name) + ": nincs adat"; });
+      return h + "<span>Blokkszintű adat (ENTSO-E, 100 MW feletti egységek): " + parts.join(" · ") + "</span>";
+    };
+  }
   var LIVE = { wind: genLive("wind", "Szélerőművek", "wind"), solar: genLive("solar", "Napelemek", "solar"), gas: genLive("gas", "Gázerőművek", null), nuclear: nuclearLive(), hydro: genLive("hydro", "Vízerőművek", null), balance: freqLive() };
 
   function mountAll() {
@@ -86,9 +105,20 @@
       ctl[k] = GFX.mount(host, spec);
     });
   }
-  function refresh() { SC.order.forEach(function (k) { if (ctl[k]) ctl[k].refreshLive(); }); }
+  var PL = window.GFPlant, PS = window.GFPlantScenes, plc = {}, PLIVE = { ccgt: ccgtLive(), hydro: genLive("hydro", "Vízerőművek", null), nuclear: nuclearLive() };
+  function mountPlants() {
+    if (!PL || !PS) return;
+    PS.order.forEach(function (k) {
+      var spec = {}, def = PS[k]; Object.keys(def).forEach(function (n) { spec[n] = def[n]; });
+      spec.live = PLIVE[k];
+      var host = document.querySelector("#p_" + k + " .plh");
+      if (host) plc[k] = PL.mount(host, spec);
+    });
+  }
+  function refresh() { SC.order.forEach(function (k) { if (ctl[k]) ctl[k].refreshLive(); }); Object.keys(plc).forEach(function (k) { plc[k].refreshLive(); }); }
 
   mountAll();
+  mountPlants();
   var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
   Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
     E = r[0]; F = r[1];
