@@ -127,7 +127,7 @@ def read_kit(path):
                 if len(a) >= 2:
                     pts.append((float(a[0]), float(a[1])))      # lon lat
             if len(pts) >= 2:
-                rows.append((kv, pts, r.get("underground") in ("t", "True", "true")))
+                rows.append((kv, pts, r.get("underground") in ("t", "True", "true"), r.get("circuits")))
     return rows
 
 
@@ -190,12 +190,12 @@ def main():
     lines = []        # [(cls, [(x,y)...], source)]
     hu_buf = hu_poly.buffer(6.0)
     n_kit = 0
-    for kv, pts, ug in read_kit(a.kit):
+    for kv, pts, ug, circ in read_kit(a.kit):
         pr = [lcc(lo, la) for lo, la in pts]
         ls = LineString(pr)
         if a.osm and hu_buf.contains(ls.interpolate(0.5, normalized=True)):
             continue      # a magyarországi szakaszt az OSM adja
-        lines.append((cls_of(kv), pr, "kit"))
+        lines.append((cls_of(kv), pr, "kit", {"v": "%d" % round(kv), "c": circ}))
         n_kit += 1
     subs = []
     if a.osm:
@@ -205,7 +205,8 @@ def main():
                 continue
             pr = [lcc(lo, la) for lo, la in L["p"]]
             if len(pr) >= 2:
-                lines.append((cls_of(L["v"]), pr, "osm"))
+                lab = "/".join(str(int(round(x))) for x in (L.get("vs") or [L["v"]]))
+                lines.append((cls_of(L["v"]), pr, "osm", {"v": lab, "c": L.get("c")}))
         for s in o.get("subs", []):
             if s["v"] >= 220:
                 x, y = lcc(s["x"], s["y"])
@@ -214,7 +215,7 @@ def main():
 
     def collect(clip, tol):
         by = {c: [] for c in CLASSES}
-        for c, pr, src in lines:
+        for c, pr, src, _m in lines:
             g = LineString(pr)
             g = g.intersection(clip) if clip is not None else g
             if g.is_empty:
@@ -232,7 +233,34 @@ def main():
     outside_clip = EUR.difference(FRAME_IN)
     outside = collect(outside_clip, 0.5)
 
-    hu_lv = {"src": "Magyarország: © OpenStreetMap-közreműködők (ODbL); külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022)", "levels": inside,
+    # vezetékenkénti adat a mutatóhoz (hover): osztály, névleges feszültség, áramkörök, forrás, ország, hossz (km), útvonal
+    def country_of(pt):
+        for iso, pg in ctr.items():
+            b = pg.bounds
+            if b[0] <= pt.x <= b[2] and b[1] <= pt.y <= b[3] and pg.contains(pt):
+                return iso
+        return None
+    hov = []
+    for c, pr, src, m in lines:
+        g = LineString(pr).intersection(FRAME_IN)
+        if g.is_empty:
+            continue
+        parts = [x for x in (g.geoms if g.geom_type.startswith("Multi") else [g]) if x.geom_type == "LineString"]
+        if not parts:
+            continue
+        km = sum(x.length for x in parts)
+        if km < 1.5:
+            continue
+        gs = MultiLineString([x.simplify(0.15, preserve_topology=False) for x in parts])
+        mid = LineString(pr).interpolate(0.5, normalized=True)
+        circ = None
+        try:
+            circ = int(float(m.get("c"))) if m.get("c") not in (None, "") else None
+        except (TypeError, ValueError):
+            circ = None
+        hov.append({"k": c, "v": m["v"], "c": circ, "s": src, "o": country_of(mid), "l": round(km, 1), "d": to_path(gs, view)})
+    print("hover-vonalak:", len(hov), file=sys.stderr)
+    hu_lv = {"src": "Magyarország: © OpenStreetMap-közreműködők (ODbL); külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022)", "levels": inside, "lines": hov,
              "subs": [[round((x - OX) * S, 1), round((OY - y) * S, 1), c, n] for x, y, c, n in subs if FRAME.contains(Point(x, y))]}
     eu = {"countries": countries, "levels": outside}
     with open("%s/gfgrid-hu.js" % a.out, "w", encoding="utf-8") as f:
