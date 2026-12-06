@@ -1,0 +1,1 @@
+{"schema":1,"zone":"AL","cat":"inv_gen","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1796421600,"keys":["2026"],"h":[8760],"series":{"inv":{"avg":[null],"min":[null],"max":[null],"n":[4584]},"gen":{"avg":[null],"min":[null],"max":[null],"n":[4584]}}}

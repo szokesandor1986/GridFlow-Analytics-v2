@@ -1,0 +1,1 @@
+{"schema":1,"zone":"UA","cat":"co2","tier":"y","unit":"g/kWh","agg":"gen_weighted","quality":"estimated","per":"h","last":1645794000,"keys":["2021","2022"],"h":[8760,8760],"series":{"intensity":{"avg":[null,null],"min":[null,null],"max":[null,null],"n":[2831,1314]}}}
