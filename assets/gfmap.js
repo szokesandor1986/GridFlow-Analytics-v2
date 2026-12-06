@@ -151,10 +151,14 @@
 
   // Az átviteli hálózat jelmagyarázata (HTML) és forrásmegjelölése; a feszültségszint fölé állva a térkép kiemeli a szintet.
   M.gridLegendHTML = function () {
-    return '<ul class="gm-grid-legend" aria-label="Átviteli hálózat: feszültségszintek">' + M.GRID_CLASSES.map(function (c) { return '<li class="l-' + c.k + '" data-k="' + c.k + '" title="' + esc(c.note) + '" tabindex="0"><i aria-hidden="true"></i>' + esc(c.label) + "</li>"; }).join("") + "</ul>" +
+    return '<ul class="gm-grid-legend" aria-label="Átviteli hálózat: feszültségszintek">' + M.GRID_CLASSES.map(function (c) { return '<li class="l-' + c.k + (c.k === "110" ? " off" : "") + '" data-k="' + c.k + '" role="button" aria-pressed="' + (c.k === "110" ? "false" : "true") + '" title="' + esc(c.note) + ' – kattintásra be/ki" tabindex="0"><i aria-hidden="true"></i>' + esc(c.label) + "</li>"; }).join("") + "</ul>" +
       '<p class="gm-grid-src">Magyarország vezetékei: © OpenStreetMap-közreműködők (ODbL). Külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022. március), a feszültség a sáv alsó határa, a vonalvezetés vázlatos. Csak a 110 kV feletti átviteli és nagyfeszültségű hálózat; a vezetékek terhelését nem mutatjuk.</p>';
   };
   M.bindGridLegend = function (map, ul) {
+    function tog(li) { var k = li.getAttribute("data-k"), off = !li.classList.contains("off"); li.classList.toggle("off", off); li.setAttribute("aria-pressed", String(!off)); map.setGridLevel(k, !off); }
+    [].forEach.call(ul.querySelectorAll("li[data-k]"), function (li) { if (li.classList.contains("off")) map.setGridLevel(li.getAttribute("data-k"), false); });
+    ul.addEventListener("click", function (e) { var li = e.target.closest && e.target.closest("li[data-k]"); if (li) tog(li); });
+    ul.addEventListener("keydown", function (e) { var li = e.target.closest && e.target.closest("li[data-k]"); if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tog(li); } });
     function on(e) { var li = e.target.closest && e.target.closest("li[data-k]"); map.highlightGrid(li ? li.getAttribute("data-k") : null); }
     ul.addEventListener("pointerover", on); ul.addEventListener("focusin", on);
     ul.addEventListener("pointerleave", function () { map.highlightGrid(null); }); ul.addEventListener("focusout", function () { map.highlightGrid(null); });
@@ -181,7 +185,7 @@
     var hu = M.parsePath(D.hu);
     Object.keys(D.countries).forEach(function (k) { el("path", { d: D.countries[k].d, class: "gm-nb", "data-c": k }, L.land); });
     el("path", { d: D.hu, class: "gm-hu", "data-c": "HU" }, L.land);
-    if (opts.counties !== false) D.counties.forEach(function (c) { el("path", { d: c.d, class: "gm-county" }, L.borders); });
+    if (opts.counties === true) D.counties.forEach(function (c) { el("path", { d: c.d, class: "gm-county" }, L.borders); });
     el("path", { d: D.hu, class: "gm-hu-line" }, L.borders);
     if (opts.rivers !== false) {
       D.lakes.forEach(function (l) { el("path", { d: l.d, class: "gm-lake" }, L.water); });
@@ -405,7 +409,7 @@
       var idx = M.buildSegIndex(lines, 24);
       api.addHover({ tag: "grid", pri: 5, r: 7,
         on: function () { return gridOn; },
-        test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 9 * k); return h ? { d: h.d / k, data: lines[h.li] } : null; },
+        test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 9 * k); return h && !lvlOff[lines[h.li].k] ? { d: h.d / k, data: lines[h.li] } : null; },
         same: function (a, b) { return a === b; },
         html: function (ln) {
           var cl = M.GRID_CLASSES.filter(function (c) { return c.k === ln.k; })[0], km = ln.l;
@@ -426,6 +430,8 @@
       if (world) jobs.push(api.setEurope().then(function () { return loadScript("assets/gfgrid-eu.js"); }));
       return Promise.all(jobs);
     };
+    var lvlOff = {};
+    api.setGridLevel = function (k, on) { lvlOff[k] = !on; svg.classList.toggle("gm-gh-" + k, !on); if (SEL_PATH && gridSel && gridSel.k === k && !on) api.clearSelection(); };
     api.highlightGrid = function (k) {
       GRID_K.forEach(function (c) { svg.classList.remove("gm-hl-" + c); }); svg.classList.toggle("gm-hl", !!k);
       if (k) svg.classList.add("gm-hl-" + k);

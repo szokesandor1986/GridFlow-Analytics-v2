@@ -1,20 +1,22 @@
 /* GridFlow – saját arculat (a gfv3.css után töltődik be, csak kiegészít/felülír).
    1. Térkép: átviteli hálózat feszültségszintenként, Európa-nézet, nagyítás.
-   2. Arculat: sötét grafit alap, halvány, tompa színek (nincs fényhatás), Garamond címek, rendszer-sans szöveg és számok, mondatkezdő nagybetűs feliratok. */
+   2. Arculat: sötét grafit alap, halvány, tompa színek (nincs fényhatás), rendszer-sans szöveg és számok, mondatkezdő nagybetűs feliratok. */
 
 /* ================================================================ 1. térkép: átviteli hálózat */
 :root{
-  --gv-750:#c2185b; --gv-400:#a68100; --gv-330:#7b3fc4; --gv-220:#0b7bb5; --gv-110:#5b7388;
+  --gv-750:#b5176b; --gv-400:#b07d00; --gv-330:#2e8b57; --gv-220:#1565c0; --gv-110:#6b7785;
 }
 :root[data-theme="dark"]{
-  --gv-750:#d27ba5; --gv-400:#d3b565; --gv-330:#a68fd0; --gv-220:#6eb1cb; --gv-110:#70869a;
+  --gv-750:#e5609f; --gv-400:#f0c040; --gv-330:#5fcf8a; --gv-220:#4da3f0; --gv-110:#aeb8c4;
 }
 .gm-gl{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.92;pointer-events:none}
-.gm-g-750{stroke:var(--gv-750);stroke-width:calc(2px*var(--gm-gk,1))}
-.gm-g-400{stroke:var(--gv-400);stroke-width:calc(1.5px*var(--gm-gk,1))}
-.gm-g-330{stroke:var(--gv-330);stroke-width:calc(1.4px*var(--gm-gk,1))}
-.gm-g-220{stroke:var(--gv-220);stroke-width:calc(1.15px*var(--gm-gk,1))}
-.gm-g-110{stroke:var(--gv-110);stroke-width:calc(.85px*var(--gm-gk,1));opacity:.7}
+.gm-g-750{stroke:var(--gv-750);stroke-width:calc(2.6px*var(--gm-gk,1))}
+.gm-g-400{stroke:var(--gv-400);stroke-width:calc(2.1px*var(--gm-gk,1))}
+.gm-g-330{stroke:var(--gv-330);stroke-width:calc(1.8px*var(--gm-gk,1))}
+.gm-g-220{stroke:var(--gv-220);stroke-width:calc(1.5px*var(--gm-gk,1))}
+.gm-g-110{stroke:var(--gv-110);stroke-width:calc(.9px*var(--gm-gk,1));opacity:.75}
+.gm-gh-750 .gm-g-750,.gm-gh-400 .gm-g-400,.gm-gh-330 .gm-g-330,.gm-gh-220 .gm-g-220,.gm-gh-110 .gm-g-110,.gm-gh-110 .gm-sg-110{display:none}
+.gm-grid-legend li.off{opacity:.45;text-decoration:line-through}.gm-grid-legend li{cursor:pointer}
 /* egy szint kiemelése a jelmagyarázatra állva */
 .gm-hl .gm-gl{opacity:.12}
 .gm-hl-750 .gm-g-750,.gm-hl-400 .gm-g-400,.gm-hl-330 .gm-g-330,.gm-hl-220 .gm-g-220,.gm-hl-110 .gm-g-110{opacity:1;stroke-width:calc(3px*var(--gm-gk,1))}
@@ -22,7 +24,7 @@
 .gm-sub{display:none;cursor:default}
 .gm-z3 .gm-sub{display:block}
 .gm-sub-c{fill:var(--gm-sea);stroke:var(--gv-400);stroke-width:1.6;vector-effect:non-scaling-stroke}
-.gm-sg-750 .gm-sub-c{stroke:var(--gv-750)}.gm-sg-220 .gm-sub-c{stroke:var(--gv-220)}
+.gm-sg-750 .gm-sub-c{stroke:var(--gv-750)}.gm-sg-330 .gm-sub-c{stroke:var(--gv-330)}.gm-sg-220 .gm-sub-c{stroke:var(--gv-220)}.gm-sg-110 .gm-sub-c{stroke:var(--gv-110)}
 /* Európa: országalak, felirat; Európa-nézetben a magyar részletek (megyék, folyók, erőművek, nyilak) elbújnak */
 .gm-eu{vector-effect:non-scaling-stroke;fill:var(--gm-nb);stroke:var(--gm-county);stroke-width:.6;stroke-linejoin:round}
 .gm-eu-hu{fill:var(--gm-hu);stroke:var(--gm-line);stroke-width:1}
@@ -39,7 +41,7 @@
 .gm-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:color-mix(in srgb,var(--surface) 94%,transparent);color:var(--ink);border:1px solid var(--grid);border-radius:6px;padding:6px 12px;font:400 12.5px/1.3 system-ui,sans-serif;pointer-events:none;z-index:5}
 /* jelmagyarázat a hálózatrétegnek */
 .gm-grid-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--ink2);line-height:1.3}
-.gm-grid-legend li{display:inline-flex;align-items:center;gap:7px;cursor:default;padding:2px 4px;border-radius:4px}
+.gm-grid-legend li{display:inline-flex;align-items:center;gap:7px;cursor:pointer;padding:2px 4px;border-radius:4px}
 .gm-grid-legend li:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .gm-grid-legend i{display:inline-block;width:26px;height:0;border-top:2.4px solid var(--c);border-radius:2px}
 .gm-grid-legend .l-750{--c:var(--gv-750)}.gm-grid-legend .l-400{--c:var(--gv-400)}.gm-grid-legend .l-330{--c:var(--gv-330)}.gm-grid-legend .l-220{--c:var(--gv-220)}.gm-grid-legend .l-110{--c:var(--gv-110)}
@@ -51,7 +53,7 @@
    A címek Garamond (mondatkezdő nagybetű), a szöveg és a számok rendszer-sans; a behozatal agyagszín, a kivitel zsálya-zöld, a „most" sárgaréz. */
 :root{
   --imp:#b8703f; --exp:#3f8f7c; --brass:#a9823c; --panel:#fcfcfb; --panel-line:var(--grid);
-  --serif-gf:"EB Garamond",Georgia,"Times New Roman",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif-gf:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 :root[data-theme="dark"]{
   --page:#0e1319; --surface:#141a21; --ink:#e5e9ed; --ink2:#a8b3be; --muted:#7c8894; --grid:#232c36; --neutral:#1b232c;

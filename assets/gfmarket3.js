@@ -185,9 +185,24 @@
         var g = map.el("g", { transform: "translate(" + anchor[c][0].toFixed(1) + "," + anchor[c][1].toFixed(1) + ")", "pointer-events": "none" }, labG), inner = map.el("g", {}, g);
         var t = map.el("text", { x: 0, y: 0, "text-anchor": "middle", class: "mk-v" + (c === "HU" ? " hu" : "") }, inner); t.textContent = !num(val) ? "–" : d ? (val > 0 ? "+" : val < 0 ? "−" : "") + f(Math.abs(val), 0) : f(val, 0);
         var s = map.el("text", { x: 0, y: c === "HU" ? 15 : 12, "text-anchor": "middle", class: "mk-n" }, inner); s.textContent = c;
-        map.addFixed(inner);
+        map.addFixed(inner); inner.setAttribute("data-c", c);
+      });
+      declutter();
+    }
+    // Átfedő feliratok elrejtése (a magyar felirat előbb, utána a lista sorrendje); nagyításkor több fér ki, ezért újraszámoljuk.
+    function declutter() {
+      if (!labG) return; var els = [].slice.call(labG.querySelectorAll("g > g[data-c]")), kept = [];
+      els.forEach(function (e) { e.style.display = ""; });
+      els.sort(function (a, b) { return (b.getAttribute("data-c") === "HU") - (a.getAttribute("data-c") === "HU"); });
+      els.forEach(function (e) {
+        var r = e.getBoundingClientRect(); if (!r.width) return; var pad = 3;
+        var hit = kept.some(function (k) { return !(r.right + pad < k.left || r.left - pad > k.right || r.bottom + pad < k.top || r.top - pad > k.bottom); });
+        if (hit) e.style.display = "none"; else kept.push(r);
       });
     }
+    var dcT = null; function declutterSoon() { clearTimeout(dcT); dcT = setTimeout(function () { declutter(); setTimeout(declutter, 650); }, 90); }
+    ["wheel", "click", "dblclick", "pointerup"].forEach(function (ev) { map.svg.addEventListener(ev, declutterSoon); });
+    if (host.addEventListener) host.addEventListener("click", declutterSoon);
 
     // ---- áramlás-nyilak
     function drawFlows() {

@@ -183,7 +183,7 @@
         if (p.group) h += '<p class="pl-dg">' + esc(p.group) + "</p>";
         h += '<p class="pl-dp">' + esc(p.role) + "</p>";
         if (p.params && p.params.length) {
-          h += '<table class="pl-pt"><caption>Jellemző értékek <span class="pl-tag">nagyságrend, nem egy konkrét gép adata</span></caption><tbody>' + p.params.map(function (q) { return "<tr><th scope=\"row\">" + esc(q[0]) + "</th><td>" + esc(q[1]) + (q[2] ? ' <span class="pl-tag">' + esc(q[2]) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
+          h += '<table class="pl-pt"><caption>Jellemző értékek <span class="pl-tag">' + esc(spec.paramsTag || "nagyságrend, nem egy konkrét gép adata") + '</span></caption><tbody>' + p.params.map(function (q) { return "<tr><th scope=\"row\">" + esc(q[0]) + "</th><td>" + esc(q[1]) + (q[2] ? ' <span class="pl-tag">' + esc(q[2]) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
         }
         if (p.links && p.links.length) {
           h += '<p class="pl-dl-h">Kapcsolódik:</p><div class="pl-dl">' + p.links.filter(function (id) { return spec.parts[id]; }).map(function (id) { return '<button type="button" class="pl-chip pl-lk" data-go="' + esc(id) + '">' + esc(spec.parts[id].name) + "</button>"; }).join("") + "</div>";

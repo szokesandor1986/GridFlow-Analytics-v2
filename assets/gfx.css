@@ -128,9 +128,9 @@
 .gm-eu.mk-sel,.gm-hu.mk-sel{stroke:var(--brass);stroke-width:2;paint-order:stroke}
 .gm-eu.mk-hl{stroke:var(--ink);stroke-width:1.8}
 .gm-eu.mk-hu,.gm-hu.mk-hu{stroke-width:1.6}
-.mk-v{font:600 15px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3.4px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
-.mk-v.hu{font:700 22px var(--sans)}
-.mk-n{font:500 10px var(--sans);fill:var(--ink2);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3px;stroke-linejoin:round}
+.mk-v{font:600 12.5px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3.4px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
+.mk-v.hu{font:700 17px var(--sans)}
+.mk-n{font:500 9px var(--sans);fill:var(--ink2);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3px;stroke-linejoin:round}
 .mk-arrow .ln{stroke:var(--ink2);fill:none;stroke-linecap:butt;stroke-dasharray:8 6;opacity:.7;animation:mk-march 1.1s linear infinite}
 .mk-arrow.hu .ln{stroke:var(--brass);opacity:1}
 .mk-arrow .hit{stroke:transparent;fill:none;pointer-events:stroke;cursor:default}
@@ -145,7 +145,7 @@
 .wxc-leg .k.ref{border-top:2px dashed var(--muted)}.wxc-leg .k.nowk{border-top:2px dashed var(--brass)}
 .mk-sel h3{margin:0 0 2px;font:600 22px/1.2 var(--serif-gf)}
 .mk-sel .sub{margin:0 0 8px;font:400 13px var(--sans);color:var(--muted)}
-.mk-big{margin:0;font:600 44px/1 var(--sans);font-variant-numeric:tabular-nums}.mk-big small{font:400 16px var(--sans);color:var(--muted)}
+.mk-big{margin:0;font:600 32px/1 var(--sans);font-variant-numeric:tabular-nums}.mk-big small{font:400 16px var(--sans);color:var(--muted)}
 .mk-d{margin:8px 0 0;font:500 14px/1.35 var(--sans)}.mk-d.up{color:var(--exp)}.mk-d.dn{color:var(--imp)}
 .mk-ex{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}.mk-ex dt{font:400 12.5px/1.25 var(--sans);color:var(--muted)}.mk-ex dd{margin:3px 0 0;font:600 15px/1.25 var(--sans);font-variant-numeric:tabular-nums}.mk-ex dd small{font:400 12px var(--sans);color:var(--muted)}
 .mk-sel h4{margin:14px 0 6px;font:600 14px var(--sans);color:var(--ink2)}
@@ -174,3 +174,18 @@
 .gz-lg2 i{display:inline-block;width:18px;height:0;border-top:3px solid var(--muted);margin-right:2px}.gz-lg2 i.hu{border-top-color:var(--brass)}.gz-lg2 i.tso{border-top-color:var(--link)}
 .gz-lg2 s{display:inline-block;width:9px;height:9px;border:2px solid var(--brass);background:var(--surface);margin-right:3px;text-decoration:none}.gz-lg2 s.c{transform:rotate(45deg)}.gz-lg2 s.t{border-radius:50%;border-color:var(--link)}
 @media (max-width:640px){.mk-lg{font-size:11px;gap:6px;flex-wrap:wrap}.mk-lg i{width:12px}.mk-arrow .ln{opacity:.55}.mk-arrow.hu .ln{opacity:1}}
+
+/* Gáz: animált hazai rendszer (szemléltető útvonalak) */
+.gz-rt .bg{fill:none;stroke:var(--gm-hu);stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round}
+.gz-rt .mv{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 11;animation:gz-march var(--d,2s) linear infinite}
+.gz-rt .hit{fill:none;stroke:transparent;pointer-events:stroke;cursor:default}
+.gz-rt.in .mv{stroke:var(--imp)}.gz-rt.out .mv{stroke:var(--exp)}.gz-rt.st .mv{stroke:var(--link)}
+.gz-rt:hover .mv{stroke-dasharray:2 9}
+@keyframes gz-march{to{stroke-dashoffset:-12}}
+.gz-bp .dot{fill:var(--gm-hu);stroke-width:2}.gz-bp.in .dot{stroke:var(--imp)}.gz-bp.out .dot{stroke:var(--exp)}
+.gz-bp .bl,.gz-hub .bl{font:600 11px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--gm-hu);stroke-width:3px;stroke-linejoin:round}
+.gz-hub .hc{fill:var(--gm-hu);stroke:var(--ink);stroke-width:2}
+.gz-lg2 i.rin,.gz-lg2 i.rout,.gz-lg2 i.rst{border-top:3px dotted var(--imp)}.gz-lg2 i.rout{border-top-color:var(--exp)}.gz-lg2 i.rst{border-top-color:var(--link)}
+@media (prefers-reduced-motion:reduce){.gz-rt .mv{animation:none;stroke-dasharray:1 7}}
+/* erőművi egyvonalas sémák: villamos energia áramlása (animált) */
+.pl-k-el{stroke:var(--c6)}.pl-k-elm{stroke:var(--c7)}.pl-k-ell{stroke:var(--c4)}

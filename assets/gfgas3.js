@@ -45,6 +45,69 @@
   // A nyíl hossza és vastagsága (képpontban) az áramlás nagyságához: négyzetgyökös skála, hogy a kicsik is látszanak.
   G.arrowSize = function (v, vmax) { var r = num(v) && vmax > 0 ? Math.sqrt(Math.max(0, v) / vmax) : 0; return { len: 16 + 34 * r, w: 1.6 + 8 * r }; };
 
+  // ------------------------------------------------------------------ vezetékháló és szemléltető útvonalak
+  // A hazai (FGSZ) vezetékek pontjaiból gráfot építünk: az egymáshoz tol foknál közelebbi pontok egy csomópont. Csak a legnagyobb összefüggő rész számít,
+  // a szétszórt OSM-töredékeken nem keresünk útvonalat. lines: [{l: [[lon, lat], ...]}].
+  var KMLON = 74, KMLAT = 111;   // km / fok, ~47° szélességen
+  function dkm(a, b) { return Math.hypot((a[0] - b[0]) * KMLON, (a[1] - b[1]) * KMLAT); }
+  G.dkm = dkm;
+  G.buildNet = function (lines, tol) {
+    tol = tol || 0.02; var pts = [], cellOf = function (p) { return [Math.floor(p[0] / tol), Math.floor(p[1] / tol)]; }, cells = {}, par = [];
+    (lines || []).forEach(function (ln) { (ln.l || []).forEach(function (q) { pts.push([q[0], q[1]]); }); });
+    function find(a) { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }
+    pts.forEach(function (p, i) { par[i] = i; var c = cellOf(p), k = c[0] + "," + c[1]; (cells[k] || (cells[k] = [])).push(i); });
+    pts.forEach(function (p, i) {
+      var c = cellOf(p);
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
+        var arr = cells[(c[0] + dx) + "," + (c[1] + dy)]; if (!arr) continue;
+        for (var j = 0; j < arr.length; j++) { var k2 = arr[j]; if (k2 < i && Math.hypot(pts[k2][0] - p[0], pts[k2][1] - p[1]) <= tol) par[find(i)] = find(k2); }
+      }
+    });
+    var nid = {}, nodes = [], sums = [];
+    pts.forEach(function (p, i) { var r = find(i); if (nid[r] == null) { nid[r] = nodes.length; nodes.push([0, 0]); sums.push(0); } var n = nid[r]; nodes[n][0] += p[0]; nodes[n][1] += p[1]; sums[n]++; });
+    nodes = nodes.map(function (n, i) { return [n[0] / sums[i], n[1] / sums[i]]; });
+    var adj = nodes.map(function () { return []; }), idx = 0;
+    (lines || []).forEach(function (ln) {
+      var ids = (ln.l || []).map(function () { return nid[find(idx++)]; });
+      for (var i = 1; i < ids.length; i++) { var a = ids[i - 1], b = ids[i]; if (a === b) continue; var w = dkm(nodes[a], nodes[b]); adj[a].push([b, w]); adj[b].push([a, w]); }
+    });
+    // legnagyobb összefüggő rész
+    var comp = new Array(nodes.length).fill(-1), best = -1, bestN = 0, nc = 0;
+    for (var s0 = 0; s0 < nodes.length; s0++) {
+      if (comp[s0] >= 0) continue; var st = [s0], n = 0; comp[s0] = nc;
+      while (st.length) { var u = st.pop(); n++; adj[u].forEach(function (e) { if (comp[e[0]] < 0) { comp[e[0]] = nc; st.push(e[0]); } }); }
+      if (n > bestN) { bestN = n; best = nc; } nc++;
+    }
+    return { nodes: nodes, adj: adj, main: comp.map(function (c) { return c === best; }), size: bestN };
+  };
+  // A legközelebbi csomópont a fő részben; {id, km} vagy null, ha maxKm-nél messzebb van.
+  G.snapNode = function (net, lon, lat, maxKm) {
+    var b = -1, bd = Infinity; for (var i = 0; i < net.nodes.length; i++) { if (!net.main[i]) continue; var d = dkm(net.nodes[i], [lon, lat]); if (d < bd) { bd = d; b = i; } }
+    return b >= 0 && (maxKm == null || bd <= maxKm) ? { id: b, km: bd } : null;
+  };
+  // Legrövidebb vezetéki útvonal (Dijkstra): {km, path: [csomópont-azonosítók]} vagy null, ha nincs.
+  G.shortest = function (net, a, b) {
+    var n = net.nodes.length, dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false); dist[a] = 0;
+    for (;;) {
+      var u = -1, ud = Infinity; for (var i = 0; i < n; i++) if (!done[i] && dist[i] < ud) { ud = dist[i]; u = i; }
+      if (u < 0 || u === b) break; done[u] = true;
+      net.adj[u].forEach(function (e) { if (ud + e[1] < dist[e[0]]) { dist[e[0]] = ud + e[1]; prev[e[0]] = u; } });
+    }
+    if (!isFinite(dist[b])) return null; var path = [], c = b; while (c >= 0) { path.push(c); c = prev[c]; } path.reverse(); return { km: dist[b], path: path };
+  };
+  // A szemléltető csomópont (a fogyasztás és az elosztás súlypontja) és a határpontok hozzávetőleges helye (hosszúság, szélesség).
+  G.HUB = [19.04, 47.45];
+  G.BORDER_XY = { AT: [17.27, 47.87], SK: [19.29, 48.07], UA: [22.55, 48.13], RO: [20.72, 46.25], RS: [20.03, 46.17], HR: [17.60, 45.85] };
+  // A napi rendszerkép tiszta számítása: a határpontok napi értékeiből (GWh/nap), a tároló betáplálásából és kivételéből.
+  // Kimenet: {entry, exit, stNet (kivétel − betáplálás), use (közelítő belföldi felhasználás hazai kitermelés nélkül), n}; ahol nincs adat, null.
+  G.dayBalance = function (flows, fi, inj, wdr) {
+    var e = 0, x = 0, n = 0; (flows && flows.points || []).forEach(function (p) { var v = fi >= 0 ? p.gwh[fi] : null; if (!num(v)) return; n++; if (p.side === "entry") e += v; else x += v; });
+    var net = num(inj) && num(wdr) ? wdr - inj : null;
+    return { entry: n ? e : null, exit: n ? x : null, stNet: net, use: n && net != null ? e - x + net : null, n: n };
+  };
+  // Egy útvonal vonalvastagsága és a mozgás ciklusideje az áramlás nagyságához (négyzetgyökös skála).
+  G.routeStyle = function (v, vmax) { var r = num(v) && vmax > 0 ? Math.sqrt(Math.max(0, v) / vmax) : 0; return { w: 1.8 + 5.2 * r, dur: 2.6 - 1.6 * r }; };
+
   // A vezeték vonalvastagsága (képpont) az átmérőből és az üzemeltetői osztályból: a magyar átviteli vezeték vastagabb; az átmérő nélküli vonal vékony.
   G.pipeWidth = function (o) {
     var d = o && num(o.d) ? o.d : 0, base = d >= 600 ? 3.6 : d >= 400 ? 2.8 : d >= 200 ? 2 : 1.4;
@@ -52,11 +115,11 @@
   };
 
   // ------------------------------------------------------------------ nézet
-  var TABS = [["storage", "Tárolók töltöttsége"], ["flows", "Magyar határpontok"], ["lng", "LNG-terminálok"], ["pipes", "Hazai vezetékrendszer"]];
+  var TABS = [["storage", "Tárolók töltöttsége"], ["flows", "Magyar határpontok"], ["lng", "LNG-terminálok"], ["pipes", "Hazai gázrendszer"]];
   var HELP = {
     storage: "A földalatti gáztárolók nyáron telnek, télen ürülnek. A töltöttség azt mutatja, mennyi tartalék van a hideg hónapokra; a villamosenergia-rendszer számára is fontos, mert a gázerőművek is ebből dolgoznak. Húzd az időcsúszkát, vagy indítsd el a lejátszást, és nézd, hogyan lélegzik a kontinens.",
     flows: "A határpontokon át érkezik és távozik a földgáz. A nyíl iránya mutatja, hogy az adott ponton be- vagy kifelé áramlik a gáz, a vastagsága a napi mennyiséget (GWh/nap).",
-    pipes: "A földgáz a szállítóvezetékeken jut el a határoktól a kompresszorállomásokig és a nagy fogyasztókig, köztük a gázerőművekig. A vastagabb vonal nagyobb átmérőjű vezeték. Vidd az egeret egy vezeték fölé, és megmutatja az üzemeltetőt, az átmérőt és a nyomást, ha az OpenStreetMap-ben szerepel.",
+    pipes: "A gáz a határpontokon lép be a magyar szállítóhálózatba, és a kompresszorállomásokon át jut el a fogyasztókhoz, a tárolókhoz és a kivitel felé. A mozgó pöttyök az adott nap határponti áramlását mutatják az FGSZ-vezetékeken, a legrövidebb úton: minél vastagabb és gyorsabb, annál nagyobb a mennyiség. Húzd az idősávot vagy indítsd el a lejátszást, hogy lásd, hogyan változik a behozatal, a kivitel és a tárolók szerepe a hidegben. Vidd az egeret egy vezeték fölé az üzemeltetőért és az átmérőért.",
     lng: "A cseppfolyósított földgáz (LNG) tengeri terminálokon érkezik. A jelölés mérete a terminál névleges tárolókapacitását, a színe az aktuális töltöttségét mutatja."
   };
   G.mount = function (host) {
@@ -90,7 +153,7 @@
     var euReady = map.setEurope();
 
     // ---- idő: a fül saját napjai szerint
-    function days() { return st.tab === "flows" && flows ? flows.days : st.tab === "lng" && lng ? lng.fac_dates : dates; }
+    function days() { return (st.tab === "flows" || st.tab === "pipes") && flows ? flows.days : st.tab === "lng" && lng ? lng.fac_dates : dates; }
     function iso() { return st.iso || dates[dates.length - 1]; }
 
     // ---- térkép: országok színezése
@@ -161,12 +224,60 @@
         g.addEventListener("pointerenter", tipf); g.addEventListener("pointermove", tipf); g.addEventListener("pointerleave", map.tip.hide); g.addEventListener("focus", function () { tipf(null); }); g.addEventListener("blur", map.tip.hide);
         map.addFixed(inner);
       });
+      if (flows) drawRoutes(L);
+    }
+
+    // ---- szemléltető útvonalak: a határpontok napi áramlása a hazai vezetékhálón, a legrövidebb vezetéki úton a „csomópontig"
+    var net = null, routeMemo = {};
+    function getNet() { if (!net && pipes) net = G.buildNet(pipes.lines.filter(function (l) { return l.c === "hu"; }), 0.02); return net; }
+    function routeBetween(a, b, key) {
+      if (routeMemo[key] !== undefined) return routeMemo[key];
+      var n = getNet(), r = null, sa = n && G.snapNode(n, a[0], a[1], 45), sb = n && G.snapNode(n, b[0], b[1], 45);
+      if (sa && sb) { var sp = G.shortest(n, sa.id, sb.id); if (sp) r = { km: sp.km, pts: [a].concat(sp.path.map(function (i) { return n.nodes[i]; })).concat([b]) }; }
+      return (routeMemo[key] = r);
+    }
+    function pathD(pts) { return pts.map(function (q, i) { var xy = map.project(q[1], q[0]); return (i ? "L" : "M") + xy[0].toFixed(1) + " " + xy[1].toFixed(1); }).join(""); }
+    function drawRoutes(L) {
+      var fi = G.idxOf(flows.days, iso()); if (fi < 0 || flows.days[fi] !== iso()) return;
+      var vmax = 0; flows.points.forEach(function (p) { p.gwh.forEach(function (v) { if (num(v) && v > vmax) vmax = v; }); });
+      var R = map.el("g", { class: "gz-routes" }, L), hub = G.HUB, hubXY = map.project(hub[1], hub[0]);
+      function route(a, b, v, cls, title, sub) {
+        if (!num(v) || v < 0.5) return; var key = a.join(",") + ">" + b.join(","), rt = routeBetween(a, b, key); if (!rt) return;
+        var sty = G.routeStyle(v, vmax), d = pathD(rt.pts), g = map.el("g", { class: "gz-rt " + cls }, R);
+        map.el("path", { d: d, class: "bg", "stroke-width": (sty.w + 2).toFixed(1), "vector-effect": "non-scaling-stroke" }, g);
+        map.el("path", { d: d, class: "mv", "stroke-width": sty.w.toFixed(1), style: "--d:" + sty.dur.toFixed(2) + "s", "vector-effect": "non-scaling-stroke" }, g);
+        var hit = map.el("path", { d: d, class: "hit gm-own", "stroke-width": 14, "vector-effect": "non-scaling-stroke" }, g);
+        var show = function (e) { map.tip.show("<b>" + esc(title) + '</b><span class="t2"><b>' + f(v, 0) + " GWh/nap</b> · kb. " + f(rt.km, 0) + ' km a hazai hálózaton</span><span class="t3">' + esc(sub) + "</span>", e.clientX, e.clientY); };
+        hit.addEventListener("pointerenter", show); hit.addEventListener("pointermove", show); hit.addEventListener("pointerleave", map.tip.hide);
+      }
+      var sub = "szemléltető útvonal: a legrövidebb FGSZ-vezetéken; a valós szakaszáramlás nem nyilvános";
+      flows.points.forEach(function (p) {
+        var xy = G.BORDER_XY[p.country], v = p.gwh[fi]; if (!xy) return; var nm = p.label.replace(/ \(DEMO\)$/, "");
+        if (p.side === "entry") route(xy, hub, v, "in", nm + " → a belföldi rendszer", "behozatal · " + sub);
+        else route(hub, xy, v, "out", "a belföldi rendszer → " + nm, "kivitel · " + sub);
+        if (num(v)) {
+          var q = map.project(xy[1], xy[0]), g = map.el("g", { class: "gz-bp " + (p.side === "entry" ? "in" : "out"), transform: "translate(" + q[0].toFixed(1) + "," + q[1].toFixed(1) + ")", "pointer-events": "none" }, R), inner = map.el("g", {}, g);
+          map.el("circle", { r: 4.2, class: "dot" }, inner);
+          var tx = map.el("text", { x: q[0] > hubXY[0] ? 8 : -8, y: 4, "text-anchor": q[0] > hubXY[0] ? "start" : "end", class: "bl" }, inner); tx.textContent = nm + " " + f(v, 0);
+          map.addFixed(inner);
+        }
+      });
+      // földalatti tárolók: a magyar tárolók közös nettó kivétele (vagy betáplálása), tárolónként azonos arányban (a tárolónkénti adat itt nincs)
+      var hs = A.series.HU, ai = G.idxOf(dates, iso()), net0 = hs && hs.inj && hs.wdr ? G.dayBalance(null, -1, G.valueAt(hs.inj, ai), G.valueAt(hs.wdr, ai)).stNet : null;
+      var stors = (pipes.sites || []).filter(function (x) { return x.k === "stor" && x.x > 16 && x.x < 23 && x.y > 45.6 && x.y < 48.7; });
+      if (num(net0) && Math.abs(net0) >= 1 && stors.length) stors.forEach(function (s0) {
+        var part = Math.abs(net0) / stors.length, nm = s0.n;
+        if (net0 > 0) route([s0.x, s0.y], hub, part, "st", nm + " → a belföldi rendszer", "tárolói kivétel, a magyar tárolók összes kivétele egyenlően elosztva · " + sub);
+        else route(hub, [s0.x, s0.y], part, "st", "a belföldi rendszer → " + nm, "tárolói betáplálás, a magyar tárolók összes betáplálása egyenlően elosztva · " + sub);
+      });
+      var hg = map.el("g", { class: "gz-hub", transform: "translate(" + hubXY[0].toFixed(1) + "," + hubXY[1].toFixed(1) + ")", "pointer-events": "none" }, R), hi = map.el("g", {}, hg);
+      map.el("circle", { r: 7, class: "hc" }, hi); var ht = map.el("text", { x: 0, y: -12, "text-anchor": "middle", class: "bl" }, hi); ht.textContent = "belföldi felhasználás"; map.addFixed(hi);
     }
 
     // ---- jelmagyarázat
     function legend() {
       var th = theme(), stops = [0, 25, 50, 75, 100].map(function (v) { return G.css(G.fillColor(v, th)) + " " + v + "%"; }).join(",");
-      if (st.tab === "pipes") { $("#gzLegend").innerHTML = '<b>Gázvezetékek (OpenStreetMap)</b><span class="gz-lg2"><i class="hu"></i>FGSZ<i class="tso"></i>szomszédos átvitel<i class="dist"></i>egyéb</span><span class="gz-lg2"><s class="c"></s>kompresszorállomás<s class="t"></s>tároló</span>'; return; }
+      if (st.tab === "pipes") { $("#gzLegend").innerHTML = '<b>Gázvezetékek (OpenStreetMap)</b><span class="gz-lg2"><i class="hu"></i>FGSZ<i class="tso"></i>szomszédos átvitel<i class="dist"></i>egyéb</span><span class="gz-lg2"><s class="c"></s>kompresszorállomás<s class="t"></s>tároló</span>' + (flows ? '<span class="gz-lg2"><i class="rin"></i>behozatal<i class="rout"></i>kivitel<i class="rst"></i>tároló</span>' : ''); return; }
       if (st.tab === "storage" || st.tab === "lng") $("#gzLegend").innerHTML = "<b>" + (st.tab === "storage" ? "Tároló töltöttsége (%)" : "Terminál készlete (% a névlegesből)") + '</b><span class="bar" style="background:linear-gradient(to right,' + stops + ')"></span><span class="ticks"><i>0</i><i>25</i><i>50</i><i>75</i><i>100</i></span>';
       else $("#gzLegend").innerHTML = '<b>Gázáramlás a határon</b><span class="gz-lg"><i class="in"></i>behozatal<i class="out"></i>kivitel</span>';
     }
@@ -177,7 +288,7 @@
     function chart() {
       var dd = days(), n = dd.length, vals, lbl, lo = 0, hi = 100, unit = "%";
       if (st.tab === "storage") { var s = A.series[st.sel]; vals = s ? s.full : []; lbl = (names[st.sel] || st.sel) + " – tároló töltöttsége"; }
-      else if (st.tab === "flows") { vals = flows.points.reduce(function (acc, p) { return p.gwh.map(function (v, i) { return (acc[i] || 0) + (num(v) ? v : 0); }); }, []); lbl = "összes határponti áramlás (kiegyenlítetlen összeg)"; hi = Math.max.apply(null, vals) * 1.05 || 1; unit = "GWh/nap"; }
+      else if (st.tab === "flows" || st.tab === "pipes") { vals = flows.points.reduce(function (acc, p) { return p.gwh.map(function (v, i) { return (acc[i] || 0) + (num(v) ? v : 0); }); }, []); lbl = "összes határponti áramlás (kiegyenlítetlen összeg)"; hi = Math.max.apply(null, vals) * 1.05 || 1; unit = "GWh/nap"; }
       else { vals = dd.map(function (_, i) { return lng.fac.reduce(function (a, fc) { return a + (fc.inv && num(fc.inv[i]) ? fc.inv[i] : 0); }, 0) / 1000; }); lbl = "az LNG-terminálok összes készlete"; hi = Math.max.apply(null, vals) * 1.05 || 1; unit = "TWh"; }
       function yOf(v) { return PT + (CH - PT - PB) * (1 - (v - lo) / (hi - lo)); }
       var d0 = "", pen = false; vals.forEach(function (v, i) { if (!num(v)) { pen = false; return; } d0 += (pen ? "L" : "M") + xOf(i, n).toFixed(1) + " " + yOf(v).toFixed(1); pen = true; });
@@ -222,7 +333,13 @@
       }
       if (st.tab === "pipes") {
         var kmBy = pipes.km || {}, comps = (pipes.sites || []).filter(function (x) { return x.k === "comp" && x.o === "FGSZ"; }), stors = (pipes.sites || []).filter(function (x) { return x.k === "stor"; });
-        el.innerHTML = "<h3>A magyar gázrendszer térképe</h3><p class=\"sub\">OpenStreetMap-adat, " + esc(String(pipes.fetched || "")) + '</p><ul class="gz-pts"><li><span>FGSZ-vezetékek az adatban <small>alsó becslés: az adat hiányos lehet</small></span><b>~' + f(Math.round((kmBy.hu || 0) / 100) * 100, 0) + ' <small>km</small></b></li><li><span>FGSZ-kompresszorállomás <small>a térképen jelölve</small></span><b>' + comps.length + '</b></li><li><span>Gáztároló-létesítmény <small>a rajzolt területen</small></span><b>' + stors.length + "</b></li></ul>" +
+        var bal = "";
+        if (flows) {
+          var fi2 = G.idxOf(flows.days, iso()), hs2 = A.series.HU, ai2 = G.idxOf(dates, iso());
+          var B = G.dayBalance(flows, fi2, hs2 && hs2.inj ? G.valueAt(hs2.inj, ai2) : null, hs2 && hs2.wdr ? G.valueAt(hs2.wdr, ai2) : null);
+          bal = '<h4>' + esc(G.dateLabel(iso())) + ': mennyi gáz mozog?</h4><ul class="gz-pts"><li class="entry"><span>Behozatal a határokon</span><b>' + f(B.entry, 0) + ' <small>GWh/nap</small></b></li><li class="exit"><span>Kivitel a határokon</span><b>' + f(B.exit, 0) + ' <small>GWh/nap</small></b></li><li><span>Tárolók nettó kivétele <small>kivétel − betáplálás</small></span><b>' + f(B.stNet, 0) + ' <small>GWh/nap</small></b></li><li><span>Közelítő belföldi felhasználás <small>hazai kitermelés nélkül</small></span><b>' + f(B.use, 0) + ' <small>GWh/nap</small></b></li></ul><p class="hint">A mozgó pöttyök az FGSZ-hálózat legrövidebb útján szemléltetik az áramlást; a valós szakaszáramlást és a nyomást az üzemeltető nem teszi közzé.</p>';
+        }
+        el.innerHTML = "<h3>A magyar gázrendszer működés közben</h3>" + bal + "<h4>A hálózat</h4><p class=\"sub\">OpenStreetMap-adat, " + esc(String(pipes.fetched || "")) + '</p><ul class="gz-pts"><li><span>FGSZ-vezetékek az adatban <small>alsó becslés: az adat hiányos lehet</small></span><b>~' + f(Math.round((kmBy.hu || 0) / 100) * 100, 0) + ' <small>km</small></b></li><li><span>FGSZ-kompresszorállomás <small>a térképen jelölve</small></span><b>' + comps.length + '</b></li><li><span>Gáztároló-létesítmény <small>a rajzolt területen</small></span><b>' + stors.length + "</b></li></ul>" +
           '<h4>Mire jó a kompresszorállomás?</h4><p class="gz-sm">A gáz a vezetékben a súrlódás miatt fokozatosan veszít a nyomásából. A kompresszorállomások újra megemelik, hogy a gáz a következő több száz kilométeren is haladjon, és a nagy fogyasztók (gázerőművek, ipar) elég nyomást kapjanak.</p><p class="hint">Az útvonal és az adatok nem hivatalosak, térképi tájékoztatásra szolgálnak. © OpenStreetMap-közreműködők, ODbL.</p>';
         return;
       }
@@ -249,14 +366,14 @@
     $("#gzRank").addEventListener("pointerleave", function () { map.layers.europe.querySelectorAll("path.gz-hl").forEach(function (p) { p.classList.remove("gz-hl"); }); });
 
     function update() {
-      if (st.tab === "pipes") { drawPipes(); selPanel(); rankPanel(); return; }
+      if (st.tab === "pipes") { if (flows) { $("#gzWhen").textContent = G.dateLabel(iso()); $("#gzKind").textContent = demo ? "demo" : (st.i === days().length - 1 ? "a legutóbbi közölt nap" : "múltbeli nap"); chart(); } drawPipes(); selPanel(); rankPanel(); return; }
       $("#gzWhen").textContent = G.dateLabel(iso()); $("#gzKind").textContent = demo ? "demo" : (st.i === days().length - 1 ? "a legutóbbi közölt nap" : "múltbeli nap");
       if (st.tab === "storage") paintCountries(); else if (st.tab === "flows") drawFlows(); else drawLng();
       chart(); selPanel(); rankPanel();
     }
     function setTab(t) {
       stopPlay(); var cur = iso(); st.tab = t; host.querySelectorAll(".wx-seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-t") === t)); });
-      $("#gzHelp").textContent = HELP[t]; host.classList.toggle("gz-tab-flows", t === "flows" || t === "pipes"); host.classList.toggle("gz-tab-pipes", t === "pipes"); setSrc(); clearLayers(); legend();
+      $("#gzHelp").textContent = HELP[t]; host.classList.toggle("gz-tab-flows", t === "flows" || t === "pipes"); host.classList.toggle("gz-tab-pipes", t === "pipes" && !flows); setSrc(); clearLayers(); legend();
       var dd = days(), i = G.idxOf(dd, cur); if (i < 0) i = 0; st.i = i; st.iso = dd[st.i]; $("#gzRange").max = dd.length - 1; $("#gzRange").value = st.i;
       euReady.then(function () { if (t === "flows" || t === "pipes") map.reset(); else map.europe(); paintCountries(); });
       update();

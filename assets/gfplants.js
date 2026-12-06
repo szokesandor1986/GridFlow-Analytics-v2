@@ -95,6 +95,7 @@
       var tm = null, tot = 0, any = false, capSum = 0, capAll = true;
       us.forEach(function (u) {
         var l = P.latest(u, ts, upTo), cap = P.unitCapacity(u, caps);
+        if (l && l.mw < 0 && (p.fuel === "wind" || p.fuel === "solar")) l = { i: l.i, t: l.t, mw: 0 };   // saját fogyasztás szélcsendben: termelésként 0 MW (mindenhol ugyanaz az érték)
         st.units.push({ unit: u, latest: l, cap: cap, frac: l && cap ? l.mw / cap : null });
         if (l) { any = true; tot += l.mw; if (!tm || l.t > tm) tm = l.t; }
         if (cap == null) capAll = false; else capSum += cap;
