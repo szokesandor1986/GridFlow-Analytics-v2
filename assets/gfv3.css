@@ -260,3 +260,4 @@ details.mod-fold>summary::before{content:none}
 .pv-toscene-w{margin:0 0 8px}
 .pv-toscene{background:none;border:0;border-bottom:1px solid currentColor;color:var(--link);font:inherit;font-size:14.5px;cursor:pointer;padding:0 0 1px}
 .pv-toscene:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.pl-k-fuel{stroke:var(--ink)}.pl-k-brine{stroke:var(--c2)}.pl-k-sun{stroke:var(--c4)}.pl-k-dc{stroke:var(--c5)}.pl-k-wind{stroke:var(--c3)}.pl-k-biomass{stroke:var(--s-bio)}.pl-k-biogas{stroke:var(--c4)}

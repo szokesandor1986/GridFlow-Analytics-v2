@@ -88,7 +88,7 @@
   function reduced() { try { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
 
   // spec: {id, title, lead, variants:[{id,label}], variant, viewBox, alt, layers:[{id,label,color}], parts:{id:{name, group, role, params:[[k,v,basis?]], links:[id], live?:fn}},
-  //        (layers lehet függvény is: nézet → réteglista), controls:[{id,label,min,max,step,value,unit,dec}], scene(vals, variant)->SVG szöveg, calc(vals, variant)->{rows:[[k,v]], formula, assume}, intro, live()->HTML, note}
+  //        (layers lehet függvény is: nézet → réteglista), controls:[{id,label,min,max,step,value,unit,dec,view?}] (view: csak ebben a nézetben látszik a csúszka), scene(vals, variant)->SVG szöveg, calc(vals, variant)->{rows:[[k,v]], formula, assume}, intro, live()->HTML, note}
   P.mount = function (host, spec) {
     var uid = "pl" + (++UID), variant = spec.variant || (spec.variants && spec.variants[0] && spec.variants[0].id) || "";
     var state = { sel: null, layer: "all", moving: !reduced(), vals: {}, lock: null, speed: 1 };
@@ -116,7 +116,7 @@
       h += '<button type="button" class="ex-btn pl-motion" aria-pressed="false"></button></div>';
       h += '<div class="pl-body"><div class="pl-main"><div class="pl-fig"><svg class="pl-svg" viewBox="' + esc(spec.viewBox || "0 0 1000 620") + '" role="group" aria-label="' + esc(spec.alt || spec.title) + '" preserveAspectRatio="xMidYMid meet"></svg></div>';
       if (spec.controls && spec.controls.length) {
-        h += '<div class="pl-ctl"><p class="pl-ctl-h">Játssz vele: állítsd a csúszkákat</p>' + spec.controls.map(function (c) {
+        h += '<div class="pl-ctl"><p class="pl-ctl-h">Játssz vele: állítsd a csúszkákat</p>' + spec.controls.filter(function (c) { return !c.view || c.view === variant; }).map(function (c) {
           return '<label class="pl-sl"><span class="pl-sl-k">' + esc(c.label) + '</span><input type="range" data-c="' + esc(c.id) + '" min="' + c.min + '" max="' + c.max + '" step="' + (c.step || 1) + '" value="' + c.value + '"><output class="pl-sl-v" data-o="' + esc(c.id) + '"></output></label>';
         }).join("") + '<div class="pl-calc" aria-live="polite"></div></div>';
       }

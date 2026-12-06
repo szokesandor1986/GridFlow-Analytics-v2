@@ -35,14 +35,21 @@
   P3.HOW = HOW;
 
   // ------------------------------------------------------------------ erőműsémák (GFPlantScenes) és a mozgás valós alapja
-  // Melyik séma tartozik az erőműhöz: az erőmű azonosítója (ha ismert a szerkezete), különben a típusa.
-  // A kombinált ciklusú sémához azok a gázerőművek tartoznak, ahol gáz- és gőzturbina is van (OSM, ENTSO-E egységnevek, üzemeltetői közlés).
-  var SCENE_PLANT = { gonyu: "ccgt", csepel: "ccgt", dunamenti: "ccgt", kispest: "ccgt", kelenfold: "ccgt" };
-  var SCENE_KIND = { nuclear: "nuclear", hydro: "hydro" };
+  // Melyik séma tartozik az erőműhöz.
+  //  SCENE_PLANT: az erőmű azonosítója szerint (ha ismert a szerkezete: kombinált ciklusú gázerőmű, gázturbinás csúcserőmű, geotermikus erőmű).
+  //  SCENE_KIND: különben a típusa szerint (elvi séma; ilyenkor a séma ezt ki is mondja).
+  //  A kombinált ciklusú sémához azok a gázerőművek tartoznak, ahol gáz- és gőzturbina is van (OSM, ENTSO-E egységnevek, üzemeltetői közlés).
+  var SCENE_PLANT = { gonyu: "ccgt", csepel: "ccgt", dunamenti: "ccgt", kispest: "ccgt", kelenfold: "ccgt", sajoszoged: "gt", liter: "gt", lorinci: "gt", tura_geo: "geo" };
+  var SCENE_KIND = { nuclear: "nuclear", hydro: "hydro", coal: "coal", gas: "ccgt", solar: "solar", wind: "wind", storage: "storage", bio: "bio" };
+  var BIOGAS = { szarvas_biogaz: 1, nagykoros_biogaz: 1, zoldforras: 1, csongrad_biogaz: 1 };
   P3.sceneFor = function (p, SC) {
     var id = (p && (SCENE_PLANT[p.id] || SCENE_KIND[p.kind])) || null;
     return id && SC && SC[id] ? id : null;
   };
+  // A séma nézete (csak a két nézetű biomassza-sémánál): biogázüzem vagy kazános, gőzturbinás erőmű.
+  P3.sceneVariant = function (p) { return p && p.kind === "bio" ? (BIOGAS[p.id] ? "gas" : "steam") : null; };
+  // Pontosan ennek az erőműnek ismert a szerkezete, vagy csak a típusa szerinti elvi séma tartozik hozzá?
+  P3.sceneExact = function (p) { return !!(p && (SCENE_PLANT[p.id] || p.kind === "nuclear")); };
   // A séma mozgásának valós alapja. Hiány ≠ nulla.
   //  unit: az erőmű egységszintű ENTSO-E mérése (st.mw);  kind: csak a típus országos összesítése (ks.gen);  none: nincs adat.
   //  frac: a terhelés a beépített teljesítmény törtrésze (0..1), ha ismert. run: true (mozog) / false (áll) / null (nincs adat).
@@ -332,27 +339,34 @@
         else if (bl) h += '<span><b>Blokkok:</b> ' + bl.n + " blokkból " + bl.running + " termel" + (bl.unknown ? ", " + bl.unknown + " blokkhoz nincs adat" : "") + ": " + bl.items.map(function (i) { return i.b + ". " + (i.mw == null ? "nincs adat" : mwTxt(i.mw) + " MW"); }).join(", ") + ".</span>";
       } else if (L.basis === "kind") {
         h += '<span><b>Típus szintű adat:</b> a hazai ' + esc(kl.l.toLowerCase()) + "-típus együtt most " + mwTxt(L.mw) + " MW (ENTSO-E). Ehhez az erőműhöz önálló mérés nincs, ezért a séma mozgása a típus terheléséhez igazodik, nem ennek az erőműnek a mért értékéhez.</span>";
+      } else if (p.kind === "storage") {
+        h += "<span><b>Töltés és kisütés:</b> az egyes tárolókról nincs nyilvános, erőművenkénti mérés, ezért a séma áll. A csúszkák a teljesítményt és az irányt (töltés vagy betáplálás) szemléltetik, nem mért értéket.</span>";
       } else {
         h += "<span><b>Nincs élő mérés</b> ehhez az erőműhöz és típusához sem, ezért a séma áll. Egységszintű adatot az ENTSO-E csak a 100 MW feletti egységekről közöl.</span>";
       }
+      if (!P3.sceneExact(p)) h += "<span><b>Séma:</b> elvi, a típus szerint; ennek az erőműnek a konkrét felépítését nem ismerjük.</span>";
+      if (p.kind === "gas" && /olaj/i.test(p.note || "")) h += "<span>Az OSM szerint a tüzelőanyaga olaj; a séma a gázturbinás erőmű elvi felépítését mutatja.</span>";
       return h;
     }
     function showScene(p) {
       var SC = root.GFPlantScenes, id = P3.sceneFor(p, SC);
       if (!id || !root.GFPlant) { hideScene(); return; }
       var st = ST[p.id] || {}, kl = doc.kinds.filter(function (k) { return k.k === p.kind; })[0];
-      var L = P3.liveBasis(st, kindBy[p.kind]);
+      var L = P3.liveBasis(st, p.kind === "storage" ? null : kindBy[p.kind]);
+      if (p.kind === "storage") L = { basis: "none", mw: null, frac: null, run: null };
       var unitsLive = {}; (st.units || []).forEach(function (x) { unitsLive[x.unit.name] = x; });
       var bl = P3.blocks(p, unitsLive);
       var base = SC[id], spec = {}; for (var k in base) spec[k] = base[k];
       spec.title = p.name + " – " + base.title.replace(/^[^–]*– /, "");
+      var vw = P3.sceneVariant(p);
+      if (vw && base.variants) { spec.variants = base.variants.filter(function (v) { return v.id === vw; }); spec.variant = vw; if (base.single && base.single[vw]) { spec.lead = base.single[vw].lead; spec.intro = base.single[vw].intro; } }
       if (id === "nuclear" && L.basis === "unit" && L.frac != null) {
         spec.controls = base.controls.map(function (c) { var o = {}; for (var q in c) o[q] = c[q]; if (c.id === "pct") o.value = Math.max(c.min, Math.min(c.max, Math.round(100 * L.frac / (c.step || 1)) * (c.step || 1))); return o; });
       }
       spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
       sceneBox.hidden = false; sceneBox.innerHTML = "";
       var inst = root.GFPlant.mount(sceneBox, spec);
-      inst.motion(L.run === true, L.run === true ? null : (L.run === false ? "Áll: a mért termelés 0 MW" : "Nincs élő mérés: a séma áll"));
+      inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus mért termelése most 0 MW" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
       inst.speed(P3.speedFactor(L.frac));
     }
     side.addEventListener("click", function (e) { if (e.target.closest(".pv-toscene")) sceneBox.scrollIntoView({ block: "start", behavior: "smooth" }); });
