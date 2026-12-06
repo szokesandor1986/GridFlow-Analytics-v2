@@ -2,7 +2,7 @@
 // Futtatás: node tests/test_gfplant.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = { console, module: undefined }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["gfplant.js", "gfplant-scenes.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
+for (const f of ["gfplant.js", "gfplant-scenes.js", "gfplant-scenes2.js", "gfplant-scenes3.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
 const P = ctx.GFPlant, SC = ctx.GFPlantScenes; let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  HIBA ") + m); if (!c) fail++; };
 const near = (a, b, t) => Math.abs(a - b) <= (t == null ? 1e-6 : t);
@@ -28,11 +28,12 @@ ok(near(n.el, 448, 1e-9) && near(n.th - n.el, n.waste, 1e-9) && near(n.tOut, 14 
 ok(near(n2.waste * 2, n.waste, 1e-9) && SC.physics.nuclear(100, 40, 14, 1500).dTc < n.dTc, "atom: a hulladékhő a teljesítménnyel arányos; több hűtővíz kisebb felmelegedést ad");
 
 // ---- jelenetek
-ok(SC.order.join() === "ccgt,hydro,nuclear", "három séma, rögzített sorrendben");
+ok(SC.order.join() === "ccgt,hydro,nuclear", "három részletes séma (gázerőmű, vízerőmű, atomerőmű), rögzített sorrendben");
+ok(SC.order2.join() === "coal,gt,geo,solar,wind,storage,bio", "hét további típus-séma (szén, gázturbina, geotermikus, nap, szél, tároló, biomassza és biogáz), rögzített sorrendben");
 const BAD = /(?<![\p{L}])áram(?![\p{L}])|(?<![\p{L}])áramot|áramtermel|áramrendszer/iu, BADJS = /NaN|undefined/;   // az „egyenáram”, „áramlás” szó rendben van, a villamos energia helyén álló „áram” nem
 const DOSSIER_BAD = /áramtermel|áramrendszer|(?<![\p{L}])áramot (?:termel|ad|szolgáltat)|villamos áram(?![\p{L}])/iu;   // a dossziékban a „zárlati áram”, „névleges áram” (A) rendben van; az energia helyén álló „áram” nem
 const defaults = d => { const o = {}; (d.controls || []).forEach(c => o[c.id] = c.value); return o; };
-for (const k of SC.order) {
+for (const k of SC.order.concat(SC.order2 || [])) {
   const d = SC[k], vs = d.variants ? d.variants.map(v => v.id) : [""], ids = P.partIds(d), usedAll = new Set();
   ok(d.title && d.lead && d.viewBox && d.alt && d.note && d.intro, k + ": cím, bevezető, nézetablak, alternatív szöveg, magyarázat és megjegyzés van");
   ok(/szemléltet/.test(d.note) && /nem egy konkrét/.test(d.note), k + ": a megjegyzés kimondja, hogy elvi séma, és a számított értékek szemléltetők");

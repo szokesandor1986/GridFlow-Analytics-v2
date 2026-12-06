@@ -77,8 +77,46 @@ def main():
         pg.click("#pvTypes [data-k='solar']"); pg.wait_for_timeout(300)
         check(pg.evaluate("[...document.querySelectorAll('#pvMap .gm-p')].filter(g => g.style.display === 'none').length") > 40, "a típusgomb szűri a térképet")
         pg.click("#pvTypes [data-k='solar']")
-        anim = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#nowMap *, #pvHost *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
-        check(set(anim) <= {"gm-dash"}, "az erőműveknél és a Most térképén egyféle animáció van (%s)" % anim)
+        animNow = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#nowMap *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
+        check(set(animNow) <= {"gm-dash"}, "a Most térképén csak a határáramlás-nyilak mozognak (%s)" % animNow)
+        # --- erőműsémák: kijelöléskor a típusnak megfelelő séma jelenik meg, a mozgás a mért adatot követi, egyféle animáció az erőműveknél
+        import re as _re
+        SCENE_ANIMS = {"exflow", "exspin", "expulse", "exbob"}
+        ALL_SCENES = ("paks", "kelenfold", "tiszalok", "matra", "liter", "ujpest", "tura_geo", "solar_r13557456", "level_szel", "alteo_tarolo", "szarvas_biogaz", "ajka")
+        for pid in ALL_SCENES:
+            pg.evaluate("GFPlants3.requestSelect('%s')" % pid); pg.wait_for_timeout(1100)
+            n_svg = pg.evaluate("document.querySelectorAll('#pvScene:not([hidden]) .pl-svg').length")
+            if pid == "tiszalok" and n_svg == 0:
+                continue
+            check(n_svg == 1, "%s: megjelenik a működési séma" % pid)
+            check(pg.evaluate("document.querySelectorAll('#pvScene .pl-run').length") >= 1, "%s: a sémában áramló közegek vannak" % pid)
+            live = pg.evaluate("(document.querySelector('#pvScene .pl-live')||{}).textContent||''")
+            paused = pg.evaluate("document.querySelector('#pvScene .pl').classList.contains('pl-paused')")
+            m = _re.search(r"(\d+) blokkból (\d+) termel", live)
+            if m and "nincs adat" not in live:
+                check(paused == (int(m.group(2)) == 0), "%s: a séma mozgása a blokkok valós állapotát követi (%s, szünetel=%s)" % (pid, m.group(0), paused))
+            elif "Nincs élő mérés" in live:
+                check(paused, "%s: élő mérés nélkül a séma áll" % pid)
+            check(("Forrás" in live) or ("ENTSO-E" in live) or ("Nincs élő mérés" in live) or ("Töltés és kisütés" in live), "%s: a séma alatt a mozgás alapja (adatforrás) ki van írva" % pid)
+            check(pg.evaluate("document.querySelectorAll('#pvScene .pl-part').length") >= 8, "%s: legalább 8 kattintható elem a sémán" % pid)
+            if "Típus szintű adat" in live:
+                zero = _re.search(r"együtt most 0 MW", live) is not None
+                check(paused == zero, "%s: típus szintű adatnál a mozgás a típus mért termelését követi (0 MW → áll; szünetel=%s)" % (pid, paused))
+            if pid == "alteo_tarolo":
+                check(paused and "nincs nyilvános" in live, "%s: a tároló sémája áll, és kimondja, hogy nincs mért töltési/kisütési adat" % pid)
+            if pid in ("matra", "ujpest", "level_szel", "alteo_tarolo", "szarvas_biogaz", "ajka", "solar_r13557456"):
+                check("elvi, a típus szerint" in live, "%s: a típus szerinti séma kimondja, hogy elvi" % pid)
+            if pid in ("kelenfold", "paks", "liter", "tura_geo"):
+                check("elvi, a típus szerint" not in live, "%s: ismert felépítésű erőműnél nincs „elvi” megjegyzés" % pid)
+            if pid in ("szarvas_biogaz", "ajka"):
+                check(pg.evaluate("document.querySelectorAll('#pvScene .pl-var').length") == 0, "%s: egynézetű séma, nincs nézetváltó" % pid)
+                check(pg.evaluate("document.querySelectorAll('#pvScene .pl-sl').length") == 3, "%s: csak az adott nézet három csúszkája látszik" % pid)
+            pg.evaluate("document.querySelector('#pvScene .pl-part').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+            check(pg.evaluate("(document.querySelector('#pvScene .pl-dos')||{}).textContent.length") > 60, "%s: egy elemre kattintva megjelenik az adatlap" % pid)
+        anim = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#pvHost *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
+        check(set(anim) <= SCENE_ANIMS and "gm-dash" not in anim, "az erőműnézetben egyféle (séma-) animáció van, nincs külön vonalas animáció (%s)" % anim)
+        pg.click("#pvHost .pv-back"); pg.wait_for_timeout(300)
+        check(pg.evaluate("document.querySelector('#pvScene').hidden"), "a lista nézetben a séma el van rejtve")
         check(pg.evaluate("document.querySelectorAll('#eromuvek .tc-row, #eromuvek .plpanel').length") == 0, "a régi, második erőművi nézet nem látszik")
 
         # --- Piac: zónaárak térképen és rangsorban

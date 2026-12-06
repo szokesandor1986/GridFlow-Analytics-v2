@@ -107,6 +107,44 @@ ok(y0 > 28 && y0 <= 32, "a nulla az ábra alján van");
 const o = { start: "2026-11-22T00:00:00Z", end: "2026-11-23T00:00:00Z" };
 ok(P3.outageNow(o, Date.parse("2026-11-22T12:00:00Z")) && !P3.outageNow(o, Date.parse("2026-11-23T00:00:00Z")) && !P3.outageNow(o, Date.parse("2026-11-21T23:59:00Z")), "a kiesés a kezdettől a végéig (a végpont nélkül) érvényes");
 
+// ---------------------------------------------------------------- erőműsémák: melyik séma, mi a mozgás valós alapja
+console.log("[séma és mozgás]");
+const SCN = { nuclear: {}, hydro: {}, ccgt: {}, coal: {}, gt: {}, geo: {}, solar: {}, wind: {}, storage: {}, bio: {} };
+const pk = doc.plants.find(p => p.id === "paks");
+ok(P3.sceneFor(pk, SCN) === "nuclear", "Paks → atomerőmű-séma");
+ok(P3.sceneFor(doc.plants.find(p => p.id === "tiszalok"), SCN) === "hydro", "a vízerőmű → vízerőmű-séma");
+ok(P3.sceneFor(doc.plants.find(p => p.id === "gonyu"), SCN) === "ccgt", "Gönyű (kombinált ciklus) → kombinált ciklusú séma");
+const byid = id => doc.plants.find(p => p.id === id);
+ok(P3.sceneFor(byid("liter"), SCN) === "gt" && P3.sceneFor(byid("sajoszoged"), SCN) === "gt" && P3.sceneFor(byid("lorinci"), SCN) === "gt", "az egyszerű gázturbinás erőművekhez gázturbinás séma tartozik, nem kombinált ciklusú");
+ok(P3.sceneFor(byid("matra"), SCN) === "coal" && P3.sceneFor(byid("tura_geo"), SCN) === "geo", "szénerőmű → szénsémája, geotermikus erőmű → geotermikus séma");
+ok(["solar", "wind", "storage"].every(k => doc.plants.filter(p => p.kind === k).every(p => P3.sceneFor(p, SCN) === k)), "minden napelemes, szél- és tárolóerőműhöz a saját típusa szerinti séma tartozik");
+ok(doc.plants.every(p => P3.sceneFor(p, SCN) !== null), "az adatbázis minden erőművéhez tartozik séma (" + doc.plants.length + " erőmű)");
+ok(P3.sceneFor(byid("dunamenti"), { nuclear: {} }) === null, "ha a séma nincs betöltve, nincs séma (nem hibázik)");
+ok(P3.sceneVariant(byid("szarvas_biogaz")) === "gas" && P3.sceneVariant(byid("zoldforras")) === "gas" && P3.sceneVariant(byid("ajka")) === "steam" && P3.sceneVariant(byid("fkf")) === "steam" && P3.sceneVariant(byid("matra")) === null, "biomassza: biogázüzem → fermentoros nézet, a többi → kazános; más típusnál nincs nézet");
+ok(P3.sceneExact(pk) && P3.sceneExact(byid("gonyu")) && P3.sceneExact(byid("liter")) && !P3.sceneExact(byid("matra")) && !P3.sceneExact(byid("ujpest")) && !P3.sceneExact(byid("tiszalok")), "pontos felépítés csak ott, ahol ismert; a többinél a séma elvi (típus szerinti)");
+ok(P3.sceneFor(pk, {}) === null && P3.sceneFor(null, SCN) === null, "séma nélkül, vagy erőmű nélkül nincs séma");
+let L = P3.liveBasis({ mw: 1500, state: "producing", frac: 0.75 }, null);
+ok(L.basis === "unit" && L.run === true && L.frac === 0.75, "egységszintű mérésnél a mozgás a mért értéket követi");
+L = P3.liveBasis({ mw: 0, state: "idle", frac: 0 }, { gen: 900, frac: 0.5 });
+ok(L.basis === "unit" && L.run === false, "mért 0 MW: a séma áll (a típus összesítése nem írja felül)");
+L = P3.liveBasis({ state: "nodata" }, { gen: 120, frac: 0.2 });
+ok(L.basis === "kind" && L.run === true && L.mw === 120, "egységmérés nélkül a típus összesítése az alap, és ez külön jelölve van");
+L = P3.liveBasis({ state: "nodata" }, { gen: 0, frac: 0 });
+ok(L.basis === "kind" && L.run === false, "a típus 0 MW-ja: áll");
+L = P3.liveBasis({ state: "nodata" }, { gen: null, frac: null });
+ok(L.basis === "none" && L.run === null && L.mw === null, "nincs adat: nem nulla, hanem ismeretlen (a séma áll)");
+L = P3.liveBasis({ mw: 10, state: "producing", frac: 4 }, null);
+ok(L.frac === 1, "a terhelési arány 1-nél nem lehet nagyobb");
+const live = n => ({ latest: { mw: n } });
+let B = P3.blocks(pk, { PA_gép1: live(240), PA_gép2: live(241), PA_gép3: live(0), PA_gép4: live(0), PA_gép5: live(250), PA_gép6: live(249), PA_gép7: live(250), PA_gép8: live(250) });
+ok(B && B.n === 4 && B.running === 3 && B.unknown === 0 && B.items[0].mw === 481 && B.items[1].on === false, "Paks: négy blokk, három termel, a második áll");
+B = P3.blocks(pk, {});
+ok(B && B.n === 4 && B.running === 0 && B.unknown === 4 && B.items.every(i => i.mw === null && i.on === null), "mérés nélkül a blokkok állapota ismeretlen, nem „áll”");
+B = P3.blocks(pk, { PA_gép1: live(240) });
+ok(B.items[0].on === true && B.items[0].complete === false && B.items[1].on === null, "félig mért blokk: termel, de nem teljes, a többi ismeretlen");
+ok(P3.blocks(doc.plants.find(p => p.id === "csepel"), {}) === null, "blokkbesorolás nélküli erőműnél nincs blokkösszegzés");
+ok(P3.speedFactor(0) === 0.5 && P3.speedFactor(1) === 2 && P3.speedFactor(null) === 1 && P3.speedFactor(7) === 2, "a mozgássebesség 0,5 és 2 közötti, ismeretlen terhelésnél 1");
+
 // ---------------------------------------------------------------- szöveg: nem „áram” az energia
 const src = fs.readFileSync(path.join(ROOT, "assets/gfplants3.js"), "utf8");
 ok(!/villamos áram|áramtermel|áramfogyaszt|áramrendszer|áramot term/i.test(src), "a szövegekben nincs „áram” az energia helyén");
