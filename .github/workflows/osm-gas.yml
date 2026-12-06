@@ -1,0 +1,30 @@
+name: OSM gázhálózat (kézi indítás)
+
+# A magyarországi földgáz-szállítóvezetékek letöltése az OpenStreetMapból (Overpass) a Földgáz térképhez.
+# Ritkán kell futtatni (a vezetékek ritkán változnak); az eredmény a data-src/osm-gas.json fájl.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-gas
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Letöltés az Overpass API-ból
+        run: python3 scripts/fetch_osm_gas.py --out data-src/osm-gas.json
+      - name: Mentés a main ágra
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data-src/osm-gas.json
+          if git diff --cached --quiet; then echo "Nincs változás."; exit 0; fi
+          git commit -m "OSM gázhálózat frissítése"
+          git push origin HEAD:main
