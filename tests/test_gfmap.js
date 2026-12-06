@@ -104,5 +104,29 @@ ok(dmin < 12, "a 400 kV-os hálózat Paks közelében halad (" + dmin.toFixed(1)
 const subPaks = GH.subs.filter(q => /Paks/.test(q[3]))[0]; ok(subPaks && Math.hypot(subPaks[0] - paks[0], subPaks[1] - paks[1]) < 15, "a paksi alállomás az erőmű mellett van");
 const allHU = GH.levels.reduce((a, l) => a.concat(pts(l.d)), []);
 ok(allHU.every(q => q[0] > -5 && q[0] < D.w + 5 && q[1] > -5 && q[1] < D.h + 5), "a magyar rétegek a nézetablakon belül maradnak");
+
+// --- a vetítés inverze (egérmutató -> földrajzi hely): körbejárás pontos
+REF.forEach(r => { const p = M.project(r[1], r[2], D), q = M.unproject(p[0], p[1], D); ok(near(q[0], r[1], 1e-6) && near(q[1], r[2], 1e-6), `${r[0]}: vetítés és inverze egyezik (${q.map(v => v.toFixed(6))})`); });
+{ const q = M.unproject(D.w / 2, D.h / 2, D); ok(q[0] > 46 && q[0] < 48.5 && q[1] > 18 && q[1] < 21, "a térkép közepe az országra esik"); }
+{ const a = M.project(47.0, 19.0, D), b = M.project(47.0, 20.0, D); ok(near(Math.hypot(a[0] - b[0], a[1] - b[1]) / D.s, 76, 3), "1° hosszúság 47° szélességen ≈ 76 km"); }
+
+// --- szakaszindex: a legközelebbi vezetékszakasz megtalálása
+{
+  const lines = [{ pts: [[0, 0], [100, 0]] }, { pts: [[50, 50], [50, 120], [200, 120]] }, { pts: [[300, 300], [310, 300]] }];
+  const idx = M.buildSegIndex(lines, 24);
+  let h = M.nearestSeg(idx, 40, 3, 6); ok(h && h.li === 0 && near(h.d, 3, 1e-9), "a vízszintes szakasz 3 egységre találat");
+  h = M.nearestSeg(idx, 40, 30, 6); ok(h === null, "6 egységen belül nincs szakasz: nincs találat");
+  h = M.nearestSeg(idx, 48, 80, 5); ok(h && h.li === 1 && near(h.d, 2, 1e-9), "a töréspontos vonal függőleges szakasza");
+  h = M.nearestSeg(idx, 120, 118, 5); ok(h && h.li === 1 && near(h.d, 2, 1e-9), "a töréspontos vonal vízszintes szakasza (másik rácscellában)");
+  h = M.nearestSeg(idx, 102, 0, 5); ok(h && h.li === 0 && near(h.d, 2, 1e-9), "a vég után a végponthoz mért távolság (nem a végtelen egyeneshez)");
+  h = M.nearestSeg(idx, 25, 2, 10); ok(h && h.li === 0, "a rácscellák határán is megtalálja");
+  ok(near(M.polyKm([[0, 0], [30, 40]], 10), 5, 1e-9), "polyKm: 50 nézetpont / 10 nézetpont/km = 5 km");
+  // a valódi hálózati adaton: Paks alállomás közelében van 400 kV-os vezeték
+  const ln = GH.lines.map(l => { const m = l.d.replace(/[ML]/g, " ").trim().split(/\s+/).map(Number), pp = []; for (let i = 0; i + 1 < m.length; i += 2) pp.push([m[i], m[i + 1]]); return { k: l.k, pts: pp }; });
+  const ix = M.buildSegIndex(ln, 24), pk = GH.subs.filter(q => /Paks/.test(q[3]))[0], hit = M.nearestSeg(ix, pk[0], pk[1], 12);
+  ok(hit && ln[hit.li].k === "400", "a paksi alállomás mellett 400 kV-os vezeték van a mutatóadatban");
+  ok(GH.lines.length > 300 && GH.lines.every(l => l.k && l.v && l.d && typeof l.l === "number"), "a vezetékenkénti adat teljes (osztály, feszültség, útvonal, hossz)");
+  const ids = GH.lines.filter(l => l.o && l.o !== "HU"); ok(ids.length > 30 && ids.every(l => /^[A-Z]{2}$/.test(l.o)), "a határkeresztezőknél ország van megadva");
+}
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);

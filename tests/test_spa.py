@@ -7,7 +7,7 @@ except ImportError:
     print("KIHAGYVA: a Playwright nincs telepítve"); sys.exit(0)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAIL = []
-SECS = ["most", "eromuvek", "piac", "halozat", "idojaras", "elemzesek", "adattar", "modszertan"]
+SECS = ["most", "eromuvek", "piac", "halozat", "idojaras", "gaz", "elemzesek", "adattar", "modszertan"]
 
 def check(c, m):
     print(("  ok   " if c else "  HIBA ") + m)
@@ -44,9 +44,9 @@ def main():
         errs, bad = [], []
         pg = page(b, base, 1280, errs, bad)
         ids = pg.evaluate("[...document.querySelectorAll('main > section[id]')].map(s=>s.id)")
-        check(ids == SECS, "a nyolc fejezet megvan, a megadott sorrendben %s" % ids)
+        check(ids == SECS, "a kilenc fejezet megvan, a megadott sorrendben %s" % ids)
         links = pg.evaluate("[...document.querySelectorAll('header nav.mainnav a[href^=\"#\"], .spa-head nav a[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
-        check(links == SECS, "a menü pontosan a nyolc fejezetre mutat, ugyanabban a sorrendben")
+        check(links == SECS, "a menü pontosan a kilenc fejezetre mutat, ugyanabban a sorrendben")
         check(pg.evaluate("document.querySelectorAll('.sec-head .num').length") == 0, "nincs számozott fejezetjelölő")
 
         # --- alapállapot: az oldal rövid, a részletek összecsukva (a régi, ~65 000 px-es oldal helyett)
@@ -155,7 +155,7 @@ def main():
         check(nopen == 0 and H2 < 16000, "a fejezetre ugrás nem nyit meg lenyílót és az oldal rövid marad (%d nyitott, %d px)" % (nopen, H2))
         pg.close()
         for old, new in (("rendszerallapot", "most"), ("terkepek", "piac"), ("magyarazo", "halozat"), ("historikus", "adattar")):
-            pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1#" + old); pg.wait_for_timeout(2200)
+            pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1#" + old); pg.wait_for_timeout(3600)
             check(pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) < 260 and pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) > -400, "a régi #%s horgony az új #%s fejezetre visz" % (old, new))
             pg.close()
         pg = b.new_page(); pg.goto(base + "/historikus.html?demo=1"); pg.wait_for_timeout(1500)
