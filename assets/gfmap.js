@@ -81,6 +81,45 @@
     return Math.max(0.9, Math.min(5, 5.2 - 1.6 * Math.log10(Math.max(mw, 1))));
   };
 
+  // ------------------------------------------------------------------ Európa-nézet és átviteli hálózat (tiszta részek)
+  // Feszültségosztályok a hálózati rétegben: kulcs = a kirajzolt osztály, felirat a jelmagyarázathoz. A rétegek (assets/gfgrid-*.js) ugyanabban a vetületben készülnek.
+  M.GRID_CLASSES = [
+    { k: "750", label: "500–750 kV", note: "a legnagyobb feszültségszint (főleg kelet-európai)" },
+    { k: "400", label: "400 kV", note: "az ENTSO-E térképén 380–420 kV; a magyar gerinchálózat" },
+    { k: "330", label: "300–330 kV", note: "keleti és északi országokban" },
+    { k: "220", label: "220 kV", note: "régi gerinc- és regionális szint" },
+    { k: "110", label: "110–150 kV", note: "Magyarországon 120 kV, nagyfeszültségű elosztóhálózat" }
+  ];
+  // A világ téglalapja nézetpontban (a pásztázás határa Európa-nézetben): szél. 32–72°, hossz. –26–48°.
+  M.worldBounds = function (D) {
+    var xs = [], ys = [];
+    [[32, -26], [32, 48], [72, -26], [72, 48], [32, 10], [72, 10], [52, -26], [52, 48]].forEach(function (p) { var q = M.project(p[0], p[1], D); xs.push(q[0]); ys.push(q[1]); });
+    return { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
+  };
+  // Az Európa-nézet: középpont 14° K / 50° É, a magasság kb. 3100 km. Kimenet: {k, x, y} (a nagyítócsoport transzformációja).
+  M.euView = function (D) {
+    var c = M.project(50, 14, D), k = D.h / (3100 * D.s);
+    return { k: k, x: D.w / 2 - c[0] * k, y: D.h / 2 - c[1] * k };
+  };
+  // A nézet korlátozása: a látható téglalap nem hagyhatja el a határt (b); ha nagyobb nála, középre kerül. Z: {k, x, y}; kimenet új objektum.
+  M.clampZ = function (Z, D, b) {
+    var vw = D.w / Z.k, vh = D.h / Z.k, left = -Z.x / Z.k, top = -Z.y / Z.k, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    left = vw >= bw ? b.x0 - (vw - bw) / 2 : Math.min(b.x1 - vw, Math.max(b.x0, left));
+    top = vh >= bh ? b.y0 - (vh - bh) / 2 : Math.min(b.y1 - vh, Math.max(b.y0, top));
+    return { k: Z.k, x: -left * Z.k, y: -top * Z.k };
+  };
+
+  // Az átviteli hálózat jelmagyarázata (HTML) és forrásmegjelölése; a feszültségszint fölé állva a térkép kiemeli a szintet.
+  M.gridLegendHTML = function () {
+    return '<ul class="gm-grid-legend" aria-label="Átviteli hálózat: feszültségszintek">' + M.GRID_CLASSES.map(function (c) { return '<li class="l-' + c.k + '" data-k="' + c.k + '" title="' + esc(c.note) + '" tabindex="0"><i aria-hidden="true"></i>' + esc(c.label) + "</li>"; }).join("") + "</ul>" +
+      '<p class="gm-grid-src">Magyarország vezetékei: © OpenStreetMap-közreműködők (ODbL). Külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022. március), a feszültség a sáv alsó határa, a vonalvezetés vázlatos. Csak a 110 kV feletti átviteli és nagyfeszültségű hálózat; a vezetékek terhelését nem mutatjuk.</p>';
+  };
+  M.bindGridLegend = function (map, ul) {
+    function on(e) { var li = e.target.closest && e.target.closest("li[data-k]"); map.highlightGrid(li ? li.getAttribute("data-k") : null); }
+    ul.addEventListener("pointerover", on); ul.addEventListener("focusin", on);
+    ul.addEventListener("pointerleave", function () { map.highlightGrid(null); }); ul.addEventListener("focusout", function () { map.highlightGrid(null); });
+  };
+
   // ------------------------------------------------------------------ DOM-segéd
   function el(n, a, p) { var e = document.createElementNS(NS, n); if (a) for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -96,7 +135,7 @@
     var svg = el("svg", { viewBox: "0 0 " + D.w + " " + D.h, class: "gm-svg", role: "group", "aria-label": opts.label || "Magyarország térképe", preserveAspectRatio: "xMidYMid meet" });
     var vp = el("g", { class: "gm-vp" }, svg);                     // nagyítható/húzható csoport
     var L = {};
-    ["land", "water", "borders", "labels", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
+    ["europe", "land", "water", "borders", "grid", "labels", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
 
     // alap: szomszédos országok, Magyarország, megyék, vizek, városok
     var hu = M.parsePath(D.hu);
@@ -123,60 +162,96 @@
     host.appendChild(svg);
 
     // ---- nagyítás és húzás (viewBox helyett a csoport transzformációja; a jelek mérete állandó marad)
-    var Z = { k: 1, x: 0, y: 0 }, listeners = [];
-    function clamp() {
-      var minX = D.w - D.w * Z.k, minY = D.h - D.h * Z.k; Z.x = Math.min(0, Math.max(minX, Z.x)); Z.y = Math.min(0, Math.max(minY, Z.y));
-    }
+    // opts.world: Európa-nézet is elérhető (kicsinyítés a magyar keret alá, pásztázás az egész kontinensen).
+    var world = !!opts.world, WB = world ? M.worldBounds(D) : { x0: 0, y0: 0, x1: D.w, y1: D.h }, EU = M.euView(D);
+    var KMIN = world ? EU.k * 0.8 : 1, KMAX = world ? 24 : 14;
+    var Z = { k: 1, x: 0, y: 0 }, listeners = [], anim = null;
+    var reduce = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function applyZ() {
-      clamp(); vp.setAttribute("transform", "translate(" + Z.x.toFixed(2) + "," + Z.y.toFixed(2) + ") scale(" + Z.k.toFixed(4) + ")");
+      var c = M.clampZ(Z, D, WB); Z.x = c.x; Z.y = c.y;
+      vp.setAttribute("transform", "translate(" + Z.x.toFixed(2) + "," + Z.y.toFixed(2) + ") scale(" + Z.k.toFixed(5) + ")");
       host.classList.toggle("gm-zoomed", Z.k > 1.05);
+      host.classList.toggle("gm-eu-view", world && Z.k < 0.7);
+      host.classList.toggle("gm-z3", Z.k >= 2.5);
       listeners.forEach(function (f) { f(Z); });
       svg.style.setProperty("--gm-k", (1 / Z.k).toFixed(4));
+      svg.style.setProperty("--gm-gk", Z.k < 0.35 ? "0.55" : Z.k < 0.8 ? "0.8" : "1");
     }
     function pxScale() { var r = svg.getBoundingClientRect(); return r.width ? D.w / r.width : 1; }   // nézetpont / képpont
     function zoomAt(k2, cx, cy) {            // cx, cy: nézetpont a szülő koordinátarendszerben
-      k2 = Math.max(1, Math.min(14, k2)); var wx = (cx - Z.x) / Z.k, wy = (cy - Z.y) / Z.k;
+      k2 = Math.max(KMIN, Math.min(KMAX, k2)); var wx = (cx - Z.x) / Z.k, wy = (cy - Z.y) / Z.k;
       Z.k = k2; Z.x = cx - wx * k2; Z.y = cy - wy * k2; applyZ();
     }
+    // Sima átmenet egy új nézetre: a k nagyítás és a (cx, cy) világpont a képernyő közepén. Csökkentett mozgásnál azonnal.
+    function goTo(k2, cx, cy, instant) {
+      k2 = Math.max(KMIN, Math.min(KMAX, k2));
+      if (anim) cancelAnimationFrame(anim);
+      if (instant || reduce || !root.requestAnimationFrame) { Z.k = k2; Z.x = D.w / 2 - cx * k2; Z.y = D.h / 2 - cy * k2; applyZ(); return; }
+      var k0 = Z.k, c0x = (D.w / 2 - Z.x) / Z.k, c0y = (D.h / 2 - Z.y) / Z.k, t0 = null, dur = 520;
+      (function step(t) {
+        if (t0 == null) t0 = t;
+        var u = Math.min(1, (t - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        Z.k = Math.exp(Math.log(k0) + (Math.log(k2) - Math.log(k0)) * e);
+        var qx = c0x + (cx - c0x) * e, qy = c0y + (cy - c0y) * e; Z.x = D.w / 2 - qx * Z.k; Z.y = D.h / 2 - qy * Z.k; applyZ();
+        if (u < 1) anim = root.requestAnimationFrame(step);
+      })(performance.now());
+    }
     function zoomBy(f) { zoomAt(Z.k * f, D.w / 2, D.h / 2); }
-    function reset() { Z.k = 1; Z.x = 0; Z.y = 0; applyZ(); }
+    function reset() { goTo(1, D.w / 2, D.h / 2); }
+    function europe() { goTo(EU.k, (D.w / 2 - EU.x) / EU.k, (D.h / 2 - EU.y) / EU.k); }
     // nézet egy téglalapra (nézetpontokban): x0,y0,x1,y1
     function fit(x0, y0, x1, y1) {
-      var k = Math.min(D.w / (x1 - x0), D.h / (y1 - y0)) * 0.9; k = Math.max(1, Math.min(14, k));
-      Z.k = k; Z.x = D.w / 2 - ((x0 + x1) / 2) * k; Z.y = D.h / 2 - ((y0 + y1) / 2) * k; applyZ();
+      var k = Math.min(D.w / (x1 - x0), D.h / (y1 - y0)) * 0.9; k = Math.max(1, Math.min(KMAX, k));
+      goTo(k, (x0 + x1) / 2, (y0 + y1) / 2);
     }
-    var drag = null;
+    var drag = null, ptrs = {}, pinch = null;
+    function ptrList() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }); }
+    function vbOf(clientX, clientY) { var r = svg.getBoundingClientRect(), s = D.w / r.width; return [(clientX - r.left) * s, (clientY - r.top) * s]; }
     svg.addEventListener("pointerdown", function (e) {
       if (e.target.closest && e.target.closest(".gm-p")) return;
-      drag = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, id: e.pointerId, moved: false };
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var l = ptrList();
+      if (l.length === 2) {            // két ujj: csípéses nagyítás
+        var d = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) || 1; pinch = { d: d, k: Z.k }; drag = null;
+      } else drag = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, id: e.pointerId, moved: false };
     });
     svg.addEventListener("pointermove", function (e) {
-      if (!drag || Z.k <= 1.001) return;
+      if (ptrs[e.pointerId]) { ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY; }
+      var l = ptrList();
+      if (pinch && l.length >= 2) {
+        var d = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) || 1, m = vbOf((l[0].x + l[1].x) / 2, (l[0].y + l[1].y) / 2);
+        zoomAt(pinch.k * d / pinch.d, m[0], m[1]); return;
+      }
+      if (!drag || (Z.k <= 1.001 && !world)) return;
       var s = pxScale(), dx = (e.clientX - drag.x) * s, dy = (e.clientY - drag.y) * s;
       if (Math.abs(dx) + Math.abs(dy) > 2) { drag.moved = true; svg.setPointerCapture && svg.setPointerCapture(drag.id); }
       Z.x = drag.zx + dx; Z.y = drag.zy + dy; applyZ();
     });
-    function endDrag() { drag = null; }
+    function endDrag(e) { if (e && e.pointerId != null) delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch = null; if (!Object.keys(ptrs).length) drag = null; }
     svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
-    svg.addEventListener("dblclick", function (e) { var r = svg.getBoundingClientRect(), s = D.w / r.width; zoomAt(Z.k * 1.8, (e.clientX - r.left) * s, (e.clientY - r.top) * s); });
+    svg.addEventListener("dblclick", function (e) { var q = vbOf(e.clientX, e.clientY); zoomAt(Z.k * 1.8, q[0], q[1]); });
+    var hintT = null, hint = document.createElement("div"); hint.className = "gm-hint"; hint.hidden = true; hint.textContent = "Nagyítás: Ctrl + görgő, dupla kattintás vagy a +/− gombok"; host.appendChild(hint);
     svg.addEventListener("wheel", function (e) {
-      if (!(e.ctrlKey || e.metaKey)) return;            // sima görgetés az oldalt görgeti; Ctrl+görgő nagyít
-      e.preventDefault(); var r = svg.getBoundingClientRect(), s = D.w / r.width;
-      zoomAt(Z.k * (e.deltaY < 0 ? 1.25 : 0.8), (e.clientX - r.left) * s, (e.clientY - r.top) * s);
+      if (!(e.ctrlKey || e.metaKey)) {            // sima görgetés az oldalt görgeti; Ctrl+görgő nagyít
+        hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(function () { hint.hidden = true; }, 1400); return;
+      }
+      e.preventDefault(); var q = vbOf(e.clientX, e.clientY);
+      zoomAt(Z.k * (e.deltaY < 0 ? 1.25 : 0.8), q[0], q[1]);
     }, { passive: false });
     host.setAttribute("tabindex", "0");
     host.addEventListener("keydown", function (e) {
       if (e.target !== host) return;
       var step = 40, h = true;
-      if (e.key === "+" || e.key === "=") zoomBy(1.4); else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.4); else if (e.key === "0") reset();
+      if (e.key === "+" || e.key === "=") zoomBy(1.4); else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.4); else if (e.key === "0") reset(); else if (e.key === "e" && world) europe();
       else if (e.key === "ArrowLeft") { Z.x += step; applyZ(); } else if (e.key === "ArrowRight") { Z.x -= step; applyZ(); }
       else if (e.key === "ArrowUp") { Z.y += step; applyZ(); } else if (e.key === "ArrowDown") { Z.y -= step; applyZ(); } else h = false;
       if (h) e.preventDefault();
     });
     if (opts.zoomControls !== false) {
       var ctl = document.createElement("div"); ctl.className = "gm-zoom";
-      ctl.innerHTML = '<button type="button" data-z="in" aria-label="Nagyítás">+</button><button type="button" data-z="out" aria-label="Kicsinyítés">−</button><button type="button" data-z="reset" aria-label="Teljes ország">⌂</button>';
-      ctl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var z = b.getAttribute("data-z"); if (z === "in") zoomBy(1.5); else if (z === "out") zoomBy(1 / 1.5); else reset(); });
+      ctl.innerHTML = '<button type="button" data-z="in" aria-label="Nagyítás">+</button><button type="button" data-z="out" aria-label="Kicsinyítés">−</button>' +
+        (world ? '<button type="button" data-z="reset" class="gm-txt" aria-label="Magyarország nézet">HU</button><button type="button" data-z="eu" class="gm-txt" aria-label="Európa nézet">EU</button>' : '<button type="button" data-z="reset" aria-label="Teljes ország">⌂</button>');
+      ctl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var z = b.getAttribute("data-z"); if (z === "in") zoomBy(1.5); else if (z === "out") zoomBy(1 / 1.5); else if (z === "eu") europe(); else reset(); });
       host.appendChild(ctl);
     }
 
@@ -247,6 +322,56 @@
     api.addFixed = function (g) { fixedEls.push(g); rescale(); return g; };
     api.clearFixed = function () { fixedEls = []; };
     api.pxScale = function () { return pxScale() / Z.k; };
+
+    // ---- átviteli hálózat és Európa (késve töltődő adat: assets/gfgrid-hu.js, assets/gfgrid-eu.js)
+    var loaded = {}, gridOn = false, euDrawn = false, huDrawn = false, subEls = [], gHU = null, gEU = null;
+    function loadScript(src) {
+      if (loaded[src]) return loaded[src];
+      loaded[src] = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = res; sc.onerror = function () { rej(new Error(src)); }; document.head.appendChild(sc); });
+      return loaded[src];
+    }
+    function drawLevels(levels, g) { levels.slice().reverse().forEach(function (l) { el("path", { d: l.d, class: "gm-gl gm-g-" + l.k, "vector-effect": "non-scaling-stroke" }, g); }); }   // a nagyobb feszültség fölül
+    function drawEurope() {
+      if (euDrawn || !window.GFGridDataEU) return; euDrawn = true; host.classList.add("gm-has-eu");
+      var E = window.GFGridDataEU;
+      Object.keys(E.countries).forEach(function (k) {
+        var c = E.countries[k];
+        el("path", { d: c.d, class: "gm-eu" + (k === "HU" ? " gm-eu-hu" : ""), "data-c": k }, L.europe);
+        if (c.lx == null) return;
+        var t = el("text", { x: c.lx, y: c.ly, class: "gm-eun" + (k === "HU" ? " gm-eun-hu" : ""), "text-anchor": "middle" }, L.labels); t.textContent = c.n;
+      });
+      gEU = el("g", { class: "gm-grid-eu" }, L.grid); L.grid.insertBefore(gEU, L.grid.firstChild);
+      drawLevels(E.levels, gEU);
+    }
+    function drawHU() {
+      if (huDrawn || !window.GFGridDataHU) return; huDrawn = true;
+      var H = window.GFGridDataHU;
+      gHU = el("g", { class: "gm-grid-hu" }, L.grid); drawLevels(H.levels, gHU);
+      (H.subs || []).forEach(function (s) {
+        var g = el("g", { class: "gm-sub gm-sg-" + s[2], transform: "translate(" + s[0] + "," + s[1] + ")" }, L.grid), inner = el("g", {}, g);
+        el("circle", { r: 2.6, class: "gm-sub-c" }, inner); subEls.push(inner);
+        g.addEventListener("pointerenter", function (e) { var cl = M.GRID_CLASSES.filter(function (c) { return c.k === s[2]; })[0]; showTip("<b>" + esc(s[3] || "Alállomás") + '</b><span class="t2">alállomás, ' + esc(cl ? cl.label : "") + "</span>", e.clientX, e.clientY); });
+        g.addEventListener("pointerleave", hideTip);
+      });
+      rescale();
+    }
+    api.setEurope = function () { return loadScript("assets/gfgrid-eu.js").then(drawEurope).catch(function () {}); };
+    api.setGrid = function (on) {
+      gridOn = !!on; L.grid.style.display = gridOn ? "" : "none"; host.classList.toggle("gm-grid-on", gridOn);
+      if (!gridOn) return Promise.resolve();
+      var jobs = [loadScript("assets/gfgrid-hu.js").then(drawHU).catch(function () {})];
+      if (world) jobs.push(api.setEurope().then(function () { return loadScript("assets/gfgrid-eu.js"); }));
+      return Promise.all(jobs);
+    };
+    api.highlightGrid = function (k) {
+      GRID_K.forEach(function (c) { svg.classList.remove("gm-hl-" + c); }); svg.classList.toggle("gm-hl", !!k);
+      if (k) svg.classList.add("gm-hl-" + k);
+    };
+    var GRID_K = M.GRID_CLASSES.map(function (c) { return c.k; });
+    api.europe = europe; api.goTo = goTo;
+    if (world) api.setEurope();          // az országhatárok az Európa-nézethez kellenek, a vezetékek a hálózat-réteggel jönnek
+    listeners.push(function () { if (world && Z.k < 0.95 && gridOn) loadScript("assets/gfgrid-eu.js").then(drawEurope); });
+    listeners.push(function () { var s = pxScale() / Z.k; subEls.forEach(function (g) { g.setAttribute("transform", "scale(" + s.toFixed(4) + ")"); }); });
     rescale();
     return api;
   };

@@ -175,6 +175,62 @@
       '<circle class="nd" cx="6" cy="9" r="3.4" vector-effect="non-scaling-stroke"/><circle class="nd" cx="194" cy="9" r="3.4" vector-effect="non-scaling-stroke"/></svg>';
   }
 
+  function sceneLive(p, st, L, bl, ks, kl) {
+    var h = "";
+    if (L.basis === "unit") {
+      h += '<span><b>Mért terhelés:</b> <b>' + mwTxt(L.mw) + ' MW</b>' + (L.frac != null ? " (a közölt beépített teljesítmény " + Math.round(100 * L.frac) + "%-a)" : "") + ", ENTSO-E, " + esc(when(st.t)) + " (budapesti idő). A séma mozgása ezt követi.</span>";
+      if (bl && bl.unknown === bl.n) h += "<span><b>Blokkok:</b> " + bl.n + " blokk van; blokkonkénti mérés most nincs, csak az erőmű összege.</span>";
+      else if (bl) h += '<span><b>Blokkok:</b> ' + bl.n + " blokkból " + bl.running + " termel" + (bl.unknown ? ", " + bl.unknown + " blokkhoz nincs adat" : "") + ": " + bl.items.map(function (i) { return i.b + ". " + (i.mw == null ? "nincs adat" : mwTxt(i.mw) + " MW"); }).join(", ") + ".</span>";
+    } else if (L.basis === "kind") {
+      h += '<span><b>Típus szintű adat:</b> a hazai ' + esc(kl.l.toLowerCase()) + "-típus együtt most " + mwTxt(L.mw) + " MW (ENTSO-E). Ehhez az erőműhöz önálló mérés nincs, ezért a séma mozgása a típus terheléséhez igazodik, nem ennek az erőműnek a mért értékéhez.</span>";
+    } else if (p.kind === "storage") {
+      h += "<span><b>Töltés és kisütés:</b> az egyes tárolókról nincs nyilvános, erőművenkénti mérés, ezért a séma áll. A csúszkák a teljesítményt és az irányt (töltés vagy betáplálás) szemléltetik, nem mért értéket.</span>";
+    } else {
+      h += "<span><b>Nincs élő mérés</b> ehhez az erőműhöz és típusához sem, ezért a séma áll. Egységszintű adatot az ENTSO-E csak a 100 MW feletti egységekről közöl.</span>";
+    }
+    if (!P3.sceneExact(p)) h += "<span><b>Séma:</b> elvi, a típus szerint; ennek az erőműnek a konkrét felépítését nem ismerjük.</span>";
+    if (p.kind === "gas" && /olaj/i.test(p.note || "")) h += "<span>Az OSM szerint a tüzelőanyaga olaj; a séma a gázturbinás erőmű elvi felépítését mutatja.</span>";
+    return h;
+  }
+  // A séma kirajzolása a box-ba. ctx: {doc, ST, kindBy}. Kimenet: a GFPlant példány, vagy null, ha ehhez az erőműhöz nincs séma.
+  P3.renderScene = function (box, p, ctx) {
+    var doc = ctx.doc, ST = ctx.ST, kindBy = ctx.kindBy, sceneBox = box;
+    var SC = root.GFPlantScenes, id = P3.sceneFor(p, SC);
+    if (!id || !root.GFPlant) return null;
+    var st = ST[p.id] || {}, kl = doc.kinds.filter(function (k) { return k.k === p.kind; })[0];
+    var L = P3.liveBasis(st, p.kind === "storage" ? null : kindBy[p.kind]);
+    if (p.kind === "storage") L = { basis: "none", mw: null, frac: null, run: null };
+    var unitsLive = {}; (st.units || []).forEach(function (x) { unitsLive[x.unit.name] = x; });
+    var bl = P3.blocks(p, unitsLive);
+    var base = SC[id], spec = {}; for (var k in base) spec[k] = base[k];
+    spec.title = p.name + " – " + base.title.replace(/^[^–]*– /, "");
+    var vw = P3.sceneVariant(p);
+    if (vw && base.variants) { spec.variants = base.variants.filter(function (v) { return v.id === vw; }); spec.variant = vw; if (base.single && base.single[vw]) { spec.lead = base.single[vw].lead; spec.intro = base.single[vw].intro; } }
+    if (id === "nuclear" && L.basis === "unit" && L.frac != null) {
+      spec.controls = base.controls.map(function (c) { var o = {}; for (var q in c) o[q] = c[q]; if (c.id === "pct") o.value = Math.max(c.min, Math.min(c.max, Math.round(100 * L.frac / (c.step || 1)) * (c.step || 1))); return o; });
+    }
+    spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
+    sceneBox.hidden = false; sceneBox.innerHTML = "";
+    var inst = root.GFPlant.mount(sceneBox, spec);
+    inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus most nem termel (a mért érték 0 MW vagy kisebb)" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
+    inst.speed(P3.speedFactor(L.frac));
+    return inst;
+  };
+
+  // Egy erőmű működési sémája tetszőleges helyre (pl. a Most fejezetbe): az adatokat a közös betöltés adja. Kimenet: ígéret a GFPlant példánnyal (vagy null).
+  P3.mountScene = function (box, id) {
+    box.innerHTML = '<p class="hint">A működési séma betöltése…</p>';
+    return P3.shared().then(function (S) {
+      if (!S.P || !S.P.plants || !root.GFPlant) { box.innerHTML = ""; return null; }
+      var doc = S.P, E = S.E || {}, idx = root.GFSystem ? root.GFSystem.pickIdx(E, S.nowMs) : -1;
+      var R = P3.states(doc, E, S.nowMs), KS = P3.kindSummary(doc, E, idx), kindBy = {}; KS.forEach(function (k) { kindBy[k.k] = k; });
+      var p = doc.plants.filter(function (q) { return q.id === id; })[0];
+      if (!p) { box.innerHTML = ""; return null; }
+      box.innerHTML = "";
+      return P3.renderScene(box, p, { doc: doc, ST: R.states, kindBy: kindBy });
+    });
+  };
+
   // host: konténer; o: {state, onSelect}. A nézet saját életciklusát kezeli; újrahívás előtt a hívó üríti a host-ot.
   P3.mount = function (host) {
     host.innerHTML = '<p class="hint">Az erőművek betöltése…</p>';
@@ -198,9 +254,10 @@
       '<p class="pv-intro">Egy erőmű kijelölésekor megjelennek az egységei, a mért teljesítmény és a kiesések. ' +
       'Élő érték csak azoknál az egységeknél van, amelyekről az ENTSO-E egységszintű adatot közöl (100 MW felett); a többinél a névleges teljesítményt mutatjuk, és jelezzük, hogy nincs mérés.</p>' +
       '<div class="pv-types" id="pvTypes" role="group" aria-label="Erőműtípusok szűrése"></div>' +
-      '<div class="pv-wrap"><div class="pv-mapcol"><div id="pvMap" aria-label="Erőművek térképe"></div><div class="pv-jump" role="group" aria-label="Térképnézet"><button type="button" data-j="all">Egész ország</button><button type="button" data-j="bp">Budapest és környéke</button></div>' +
+      '<div class="pv-wrap"><div class="pv-mapcol"><div id="pvMap" aria-label="Erőművek térképe"></div><div class="pv-jump" role="group" aria-label="Térképnézet"><button type="button" data-j="all">Egész ország</button><button type="button" data-j="bp">Budapest és környéke</button><button type="button" data-j="eu">Európa</button><label class="pv-gridchk"><input type="checkbox" id="pvGrid"> Átviteli hálózat</label></div><div id="pvGridLg" hidden></div>' +
       '<p class="gm-key" id="pvKey"></p></div>' +
       '<div class="pv-side" id="pvSide" aria-live="polite"></div></div>' +
+      '<div class="pv-scenehead" id="pvSceneHead" hidden><h3>Működés közben</h3><p>A rajz a kijelölt erőművet mutatja (alapból a paksit); a mozgás a mért termelést követi. Másikat a térképen vagy a listán választhatsz.</p></div>' +
       '<div class="pv-scenebox" id="pvScene" hidden></div>' +
       '<div class="pv-cov" id="pvCov"></div><div id="pvOut"></div>';
 
@@ -221,7 +278,7 @@
 
     // ---- térkép
     var mp = host.querySelector("#pvMap");
-    map = root.GFMap.create(mp, { label: "Magyarország erőművei típus és teljesítmény szerint", cities: "major" });
+    map = root.GFMap.create(mp, { label: "Magyarország erőművei típus és teljesítmény szerint", cities: "major", world: true });
     function symLabel(p) {
       var st = ST[p.id] || {}, s = p.name + ", " + (HOW[p.kind] ? doc.kinds.filter(function (k) { return k.k === p.kind; })[0].l : "") + ", " + (p.mw != null ? mwTxt(p.mw) + " MW névleges" : "névleges teljesítmény nem ismert") + ", " + (st.mw != null ? mwTxt(st.mw) + " MW most" : P3.STATE[st.state || "nodata"]);
       return s;
@@ -237,8 +294,14 @@
     host.querySelector(".pv-jump").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.getAttribute("data-j") === "all") { map.reset(); return; }
+      if (b.getAttribute("data-j") === "eu") { map.europe(); return; }
       var c = map.project(47.46, 19.06), w = 70, h = w * 617 / 1000;
       map.fit(c[0] - w, c[1] - h, c[0] + w, c[1] + h);
+    });
+    var gchk = host.querySelector("#pvGrid"), glg = host.querySelector("#pvGridLg");
+    if (gchk) gchk.addEventListener("change", function () {
+      if (gchk.checked && !glg.innerHTML) { glg.innerHTML = root.GFMap.gridLegendHTML(); root.GFMap.bindGridLegend(map, glg.querySelector("ul")); }
+      glg.hidden = !gchk.checked; map.setGrid(gchk.checked);
     });
     function applyFilter() { map.setVisible(function (id) { return active[byId[id].kind]; }); renderList(); }
 
@@ -267,7 +330,7 @@
           '<span><span class="nm">' + esc(p.name) + '</span><span class="sb">' + esc(kl.l) + (st.state === "producing" ? ", termel" : st.state === "idle" ? ", áll (0 MW)" : "") + "</span></span>" +
           '<span class="mw">' + stateText(p) + "</span></button></li>";
       }).join("") + "</ul>" + '<p class="pv-more">' + rows.length + " erőmű a szűrés szerint. Az „élő” értékű erőművek elöl vannak; a többi névleges teljesítmény szerint rendezett.</p>";
-      map.select(null); hideScene();
+      map.select(null); showFeatured();
     }
     side.addEventListener("click", function (e) {
       var b = e.target.closest(".pv-li"); if (b) { select(b.getAttribute("data-id"), true); return; }
@@ -328,47 +391,14 @@
       side.innerHTML = h;
     }
 
-    // ---- működési séma a kijelölt erőműhöz: a mozgás a mért adatot követi (üzemel: mozog; 0 MW vagy nincs adat: áll)
-    var sceneBox = host.querySelector("#pvScene");
-    function hideScene() { sceneBox.hidden = true; sceneBox.innerHTML = ""; }
-    function sceneLive(p, st, L, bl, ks, kl) {
-      var h = "";
-      if (L.basis === "unit") {
-        h += '<span><b>Mért terhelés:</b> <b>' + mwTxt(L.mw) + ' MW</b>' + (L.frac != null ? " (a közölt beépített teljesítmény " + Math.round(100 * L.frac) + "%-a)" : "") + ", ENTSO-E, " + esc(when(st.t)) + " (budapesti idő). A séma mozgása ezt követi.</span>";
-        if (bl && bl.unknown === bl.n) h += "<span><b>Blokkok:</b> " + bl.n + " blokk van; blokkonkénti mérés most nincs, csak az erőmű összege.</span>";
-        else if (bl) h += '<span><b>Blokkok:</b> ' + bl.n + " blokkból " + bl.running + " termel" + (bl.unknown ? ", " + bl.unknown + " blokkhoz nincs adat" : "") + ": " + bl.items.map(function (i) { return i.b + ". " + (i.mw == null ? "nincs adat" : mwTxt(i.mw) + " MW"); }).join(", ") + ".</span>";
-      } else if (L.basis === "kind") {
-        h += '<span><b>Típus szintű adat:</b> a hazai ' + esc(kl.l.toLowerCase()) + "-típus együtt most " + mwTxt(L.mw) + " MW (ENTSO-E). Ehhez az erőműhöz önálló mérés nincs, ezért a séma mozgása a típus terheléséhez igazodik, nem ennek az erőműnek a mért értékéhez.</span>";
-      } else if (p.kind === "storage") {
-        h += "<span><b>Töltés és kisütés:</b> az egyes tárolókról nincs nyilvános, erőművenkénti mérés, ezért a séma áll. A csúszkák a teljesítményt és az irányt (töltés vagy betáplálás) szemléltetik, nem mért értéket.</span>";
-      } else {
-        h += "<span><b>Nincs élő mérés</b> ehhez az erőműhöz és típusához sem, ezért a séma áll. Egységszintű adatot az ENTSO-E csak a 100 MW feletti egységekről közöl.</span>";
-      }
-      if (!P3.sceneExact(p)) h += "<span><b>Séma:</b> elvi, a típus szerint; ennek az erőműnek a konkrét felépítését nem ismerjük.</span>";
-      if (p.kind === "gas" && /olaj/i.test(p.note || "")) h += "<span>Az OSM szerint a tüzelőanyaga olaj; a séma a gázturbinás erőmű elvi felépítését mutatja.</span>";
-      return h;
-    }
-    function showScene(p) {
-      var SC = root.GFPlantScenes, id = P3.sceneFor(p, SC);
-      if (!id || !root.GFPlant) { hideScene(); return; }
-      var st = ST[p.id] || {}, kl = doc.kinds.filter(function (k) { return k.k === p.kind; })[0];
-      var L = P3.liveBasis(st, p.kind === "storage" ? null : kindBy[p.kind]);
-      if (p.kind === "storage") L = { basis: "none", mw: null, frac: null, run: null };
-      var unitsLive = {}; (st.units || []).forEach(function (x) { unitsLive[x.unit.name] = x; });
-      var bl = P3.blocks(p, unitsLive);
-      var base = SC[id], spec = {}; for (var k in base) spec[k] = base[k];
-      spec.title = p.name + " – " + base.title.replace(/^[^–]*– /, "");
-      var vw = P3.sceneVariant(p);
-      if (vw && base.variants) { spec.variants = base.variants.filter(function (v) { return v.id === vw; }); spec.variant = vw; if (base.single && base.single[vw]) { spec.lead = base.single[vw].lead; spec.intro = base.single[vw].intro; } }
-      if (id === "nuclear" && L.basis === "unit" && L.frac != null) {
-        spec.controls = base.controls.map(function (c) { var o = {}; for (var q in c) o[q] = c[q]; if (c.id === "pct") o.value = Math.max(c.min, Math.min(c.max, Math.round(100 * L.frac / (c.step || 1)) * (c.step || 1))); return o; });
-      }
-      spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
-      sceneBox.hidden = false; sceneBox.innerHTML = "";
-      var inst = root.GFPlant.mount(sceneBox, spec);
-      inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus most nem termel (a mért érték 0 MW vagy kisebb)" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
-      inst.speed(P3.speedFactor(L.frac));
-    }
+    // ---- működési séma a kijelölt erőműhöz (a kirajzolás a modul szintjén: P3.renderScene)
+    var sceneBox = host.querySelector("#pvScene"), FEATURED = "paks";
+    var ctx = { doc: doc, ST: ST, kindBy: kindBy };
+    var sceneHead = host.querySelector("#pvSceneHead");
+    function hideScene() { sceneBox.hidden = true; sceneBox.innerHTML = ""; sceneHead.hidden = true; }
+    function showScene(p) { sceneBox.hidden = false; sceneHead.hidden = false; sceneBox.innerHTML = ""; var inst = P3.renderScene(sceneBox, p, ctx); if (!inst) hideScene(); return inst; }
+    // Alapnézet: kijelölés nélkül is mindig látszik egy működő séma (a paksi atomerőmű), hogy az animáció ne rejtőzzön el.
+    function showFeatured() { var p = byId[selected] || byId[FEATURED] || plants.filter(function (q) { return P3.sceneFor(q, root.GFPlantScenes); })[0]; if (p) showScene(p); else hideScene(); }
     side.addEventListener("click", function (e) { if (e.target.closest(".pv-toscene")) sceneBox.scrollIntoView({ block: "start", behavior: "smooth" }); });
 
     function select(id, zoom) {
