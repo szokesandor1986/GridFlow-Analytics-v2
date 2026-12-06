@@ -16,7 +16,7 @@
     "eromuvek.html": "eromuvek",
     "europa.html": "piac", "nemzetkozi.html": "piac", "hatarok.html": "piac",
     "rendszerkep.html": "halozat", "magyarazo.html": "halozat", "forgotomeg.html": "halozat", "stresszradar.html": "halozat",
-    "idojaras.html": "idojaras", "aszaly.html": "aszaly", "foldgaz.html": "idojaras",
+    "idojaras.html": "idojaras", "aszaly.html": "aszaly", "foldgaz.html": "gaz",
     "elemzesek.html": "elemzesek", "historikus.html": "adattar",
     "modszertan.html": "modszertan", "rolunk.html": "modszertan", "stilus.html": "modszertan"
   };

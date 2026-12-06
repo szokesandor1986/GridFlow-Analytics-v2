@@ -81,6 +81,46 @@
     return Math.max(0.9, Math.min(5, 5.2 - 1.6 * Math.log10(Math.max(mw, 1))));
   };
 
+  // A vetítés inverze: nézetpont (vx, vy) -> [szélesség, hosszúság] fokban (ugyanazzal a Lambert-féle kúpvetülettel).
+  M.unproject = function (vx, vy, D) {
+    D = D || root.GFMapData; var c = D.lcc, rad = Math.PI / 180;
+    var p1 = c.phi1 * rad, p2 = c.phi2 * rad, p0 = c.phi0 * rad, l0 = c.lam0 * rad;
+    var n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(Math.tan(Math.PI / 4 + p2 / 2) / Math.tan(Math.PI / 4 + p1 / 2));
+    var F = Math.cos(p1) * Math.pow(Math.tan(Math.PI / 4 + p1 / 2), n) / n, rho0 = F / Math.pow(Math.tan(Math.PI / 4 + p0 / 2), n);
+    var X = (vx / D.s + D.ox) / c.R, Y = (D.oy - vy / D.s) / c.R, dy = rho0 - Y;
+    var rho = (n >= 0 ? 1 : -1) * Math.sqrt(X * X + dy * dy), th = Math.atan2(n >= 0 ? X : -X, n >= 0 ? dy : -dy);
+    var lat = 2 * Math.atan(Math.pow(F / rho, 1 / n)) - Math.PI / 2, lon = l0 + th / n;
+    return [lat / rad, lon / rad];
+  };
+
+  // Szakaszindex vonalas elemekre (a mutatóhoz): lines = [{pts: [[x,y],...], ...}], cell: a rács mérete nézetpontban.
+  M.buildSegIndex = function (lines, cell) {
+    cell = cell || 24; var map = {};
+    lines.forEach(function (ln, li) {
+      for (var i = 0; i + 1 < ln.pts.length; i++) {
+        var a = ln.pts[i], b = ln.pts[i + 1], x0 = Math.floor(Math.min(a[0], b[0]) / cell), x1 = Math.floor(Math.max(a[0], b[0]) / cell), y0 = Math.floor(Math.min(a[1], b[1]) / cell), y1 = Math.floor(Math.max(a[1], b[1]) / cell);
+        for (var cx = x0; cx <= x1; cx++) for (var cy = y0; cy <= y1; cy++) { var k = cx + "," + cy; (map[k] || (map[k] = [])).push(li, i); }
+      }
+    });
+    return { cell: cell, map: map, lines: lines };
+  };
+  // A (x,y) ponthoz legközelebbi szakasz r (nézetpont) sugáron belül: {li, d} vagy null.
+  M.nearestSeg = function (idx, x, y, r) {
+    var c = idx.cell, best = null, seen = {};
+    for (var cx = Math.floor((x - r) / c); cx <= Math.floor((x + r) / c); cx++) for (var cy = Math.floor((y - r) / c); cy <= Math.floor((y + r) / c); cy++) {
+      var arr = idx.map[cx + "," + cy]; if (!arr) continue;
+      for (var q = 0; q < arr.length; q += 2) {
+        var li = arr[q], i = arr[q + 1], key = li + ":" + i; if (seen[key]) continue; seen[key] = 1;
+        var a = idx.lines[li].pts[i], b = idx.lines[li].pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+        var t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0, d = Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+        if (d <= r && (!best || d < best.d)) best = { li: li, d: d };
+      }
+    }
+    return best;
+  };
+  // Egy vonal hossza km-ben a nézetpont-sorból (s: nézetpont/km).
+  M.polyKm = function (pts, s) { var L = 0; for (var i = 0; i + 1 < pts.length; i++) L += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); return L / (s || 1); };
+
   // ------------------------------------------------------------------ Európa-nézet és átviteli hálózat (tiszta részek)
   // Feszültségosztályok a hálózati rétegben: kulcs = a kirajzolt osztály, felirat a jelmagyarázathoz. A rétegek (assets/gfgrid-*.js) ugyanabban a vetületben készülnek.
   M.GRID_CLASSES = [
@@ -135,7 +175,7 @@
     var svg = el("svg", { viewBox: "0 0 " + D.w + " " + D.h, class: "gm-svg", role: "group", "aria-label": opts.label || "Magyarország térképe", preserveAspectRatio: "xMidYMid meet" });
     var vp = el("g", { class: "gm-vp" }, svg);                     // nagyítható/húzható csoport
     var L = {};
-    ["europe", "land", "water", "borders", "grid", "labels", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
+    ["europe", "land", "field", "water", "borders", "grid", "labels", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
 
     // alap: szomszédos országok, Magyarország, megyék, vizek, városok
     var hu = M.parsePath(D.hu);
@@ -353,8 +393,31 @@
         g.addEventListener("pointerenter", function (e) { var cl = M.GRID_CLASSES.filter(function (c) { return c.k === s[2]; })[0]; showTip("<b>" + esc(s[3] || "Alállomás") + '</b><span class="t2">alállomás, ' + esc(cl ? cl.label : "") + "</span>", e.clientX, e.clientY); });
         g.addEventListener("pointerleave", hideTip);
       });
+      gridHover(H);
       rescale();
     }
+    // vezetékenkénti mutató: a 110 kV-nál nagyobb szakaszok és a határkeresztezők metaadatával (GFGridDataHU.lines)
+    var gridSel = null, SEL_PATH = el("path", { class: "gm-sel", "vector-effect": "non-scaling-stroke", d: "" }, L.pins);
+    SEL_PATH.style.display = "none";
+    function parsePts(d) { var m = String(d).replace(/[ML]/g, " ").trim().split(/\s+/), out = []; for (var i = 0; i + 1 < m.length; i += 2) out.push([+m[i], +m[i + 1]]); return out; }
+    function gridHover(H) {
+      var lines = (H.lines || []).map(function (ln) { var o = {}; for (var k in ln) o[k] = ln[k]; o.pts = parsePts(ln.d); return o; });
+      var idx = M.buildSegIndex(lines, 24);
+      api.addHover({ tag: "grid", pri: 5, r: 7,
+        on: function () { return gridOn; },
+        test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 9 * k); return h ? { d: h.d / k, data: lines[h.li] } : null; },
+        same: function (a, b) { return a === b; },
+        html: function (ln) {
+          var cl = M.GRID_CLASSES.filter(function (c) { return c.k === ln.k; })[0], km = ln.l;
+          var kind = ln.o && ln.o !== "HU" ? "határkeresztező távvezeték (" + esc(ln.o) + ")" : "távvezeték";
+          return "<b>" + esc(ln.v) + " kV " + kind + "</b>" +
+            '<span class="t2">' + esc(cl ? cl.label : "") + (ln.c ? " · " + ln.c + " áramkör" : "") + (km ? " · a kivágaton " + String(km).replace(".", ",") + " km" : "") + "</span>" +
+            '<span class="t3">' + (ln.s === "osm" ? "forrás: OpenStreetMap" : "forrás: ENTSO-E térkép-kivonat (nem hivatalos)") + "</span>";
+        },
+        hl: function (ln) { return ln.d; }, hlClass: "gm-hov-l",
+        click: function (ln, ev) { gridSel = gridSel === ln ? null : ln; SEL_PATH.setAttribute("d", gridSel ? gridSel.d : ""); SEL_PATH.style.display = gridSel ? "" : "none"; host.dispatchEvent(new CustomEvent("gm:select", { detail: gridSel ? { type: "line", line: gridSel } : null })); } });
+    }
+    api.clearSelection = function () { gridSel = null; SEL_PATH.style.display = "none"; };
     api.setEurope = function () { return loadScript("assets/gfgrid-eu.js").then(drawEurope).catch(function () {}); };
     api.setGrid = function (on) {
       gridOn = !!on; L.grid.style.display = gridOn ? "" : "none"; host.classList.toggle("gm-grid-on", gridOn);
@@ -368,6 +431,75 @@
       if (k) svg.classList.add("gm-hl-" + k);
     };
     var GRID_K = M.GRID_CLASSES.map(function (c) { return c.k; });
+    // ---- általános mutató (hover) és kattintás: bármely réteg regisztrálhat találati tesztet (nincs külön DOM-elem minden vezetékhez)
+    // item: {pri, r (px), on(): aktív-e, test(x, y, k) -> {d (px), data} | null, html(data), hl(data) -> path d | null, click(data, ev)}
+    var hov = [], hovCur = null, hlEl = el("path", { class: "gm-hov", "vector-effect": "non-scaling-stroke", d: "" }, L.pins), downAt = null;
+    hlEl.style.display = "none";
+    function toVb(cx, cy) { var m = vp.getScreenCTM(); if (!m) return null; var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; var q = pt.matrixTransform(m.inverse()); return [q.x, q.y]; }
+    api.vp = vp; api.toVb = toVb; api.unproject = function (x, y) { return M.unproject(x, y, D); };
+    api.addHover = function (item) { hov.push(item); hov.sort(function (a, b) { return (b.pri || 0) - (a.pri || 0); }); return item; };
+    api.removeHover = function (tag) { hov = hov.filter(function (h) { return h.tag !== tag; }); hoverOff(); };
+    function pick(cx, cy) {
+      var q = toVb(cx, cy); if (!q) return null; var k = pxScale() / Z.k, best = null;
+      for (var i = 0; i < hov.length; i++) {
+        var h = hov[i]; if (h.on && !h.on()) continue;
+        var r = h.test(q[0], q[1], k); if (!r || r.d > (h.r == null ? 8 : h.r)) continue;
+        var sc = (h.pri || 0) * 1000 - r.d; if (!best || sc > best.sc) best = { h: h, r: r, sc: sc, q: q };
+      }
+      return best;
+    }
+    function hoverOff() { if (hovCur && hovCur.h.leave) hovCur.h.leave(hovCur.r.data); hovCur = null; hlEl.style.display = "none"; hideTip(); host.classList.remove("gm-hov-on"); }
+    function hoverShow(b, e) {
+      hovCur = b; var html = b.h.html ? b.h.html(b.r.data, b.q) : "";
+      if (html) showTip(html, e.clientX, e.clientY);
+      var d = b.h.hl ? b.h.hl(b.r.data) : null;
+      if (d) { hlEl.setAttribute("d", d); hlEl.style.display = ""; hlEl.setAttribute("class", "gm-hov" + (b.h.hlClass ? " " + b.h.hlClass : "")); } else hlEl.style.display = "none";
+      host.classList.toggle("gm-hov-on", !!b.h.click);
+    }
+    svg.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch" || !hov.length) return;
+      if (e.buttons && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) { hoverOff(); return; }
+      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) { hoverOff(); return; }
+      var b = pick(e.clientX, e.clientY); if (!b) { hoverOff(); return; }
+      if (hovCur && hovCur.h === b.h && b.h.same && b.h.same(hovCur.r.data, b.r.data)) { if (b.h.html) showTip(b.h.html(b.r.data, b.q), e.clientX, e.clientY); hovCur.q = b.q; return; }
+      hoverOff(); hoverShow(b, e);
+    });
+    svg.addEventListener("pointerleave", hoverOff);
+    svg.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY]; });
+    svg.addEventListener("click", function (e) {
+      if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) return;
+      var b = pick(e.clientX, e.clientY); if (!b) return;
+      if (b.h.click) b.h.click(b.r.data, e, b.q);
+      else if (b.h.html) { showTip(b.h.html(b.r.data, b.q), e.clientX, e.clientY); clearTimeout(api._tt); api._tt = setTimeout(hideTip, 3500); }   // érintésnél nincs hover: koppintásra rövid időre megjelenik
+    });
+    // országok: a mutató alatti ország (Magyarország, szomszédok, Európa-nézetben a többi is)
+    var ctryRings = {};
+    function ringsOf(key, d) { return ctryRings[key] || (ctryRings[key] = M.parsePath(d)); }
+    function boundsOf(rings) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rings.forEach(function (r) { r.forEach(function (p) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }); }); return [x0, y0, x1, y1]; }
+    var ctryB = {};
+    function countryAt(x, y) {
+      var cands = [["HU", D.hu, "Magyarország"]];
+      Object.keys(D.countries).forEach(function (k) { cands.push([k, D.countries[k].d, D.countries[k].name || k]); });
+      var E = window.GFGridDataEU; if (E && host.classList.contains("gm-has-eu")) Object.keys(E.countries).forEach(function (k) { if (k !== "HU" && !D.countries[k]) cands.push([k, E.countries[k].d, E.countries[k].n || k]); });
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i], rg = ringsOf("c:" + c[0], c[1]); var b = ctryB[c[0]] || (ctryB[c[0]] = boundsOf(rg));
+        if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+        if (M.inside(rg, x, y)) return { iso: c[0], name: c[2], d: c[1] };
+      }
+      return null;
+    }
+    api.countryAt = countryAt;
+    // opts: {html(iso, name, q) -> HTML, click(iso, name), pri}
+    api.setCountryHover = function (o) {
+      api.removeHover("country");
+      if (!o) return;
+      api.addHover({ tag: "country", pri: o.pri || 0, r: 1e9, on: o.on,
+        test: function (x, y) { var c = countryAt(x, y); return c ? { d: 0, data: c } : null; },
+        same: function (a, b) { return a.iso === b.iso; },
+        html: function (c, q) { return o.html ? o.html(c.iso, c.name, q) : "<b>" + esc(c.name) + "</b>"; },
+        hl: function (c) { return c.d; }, hlClass: "gm-hov-c", click: o.click ? function (c) { o.click(c.iso, c.name); } : null });
+    };
     api.europe = europe; api.goTo = goTo;
     if (world) api.setEurope();          // az országhatárok az Európa-nézethez kellenek, a vezetékek a hálózat-réteggel jönnek
     listeners.push(function () { if (world && Z.k < 0.95 && gridOn) loadScript("assets/gfgrid-eu.js").then(drawEurope); });
