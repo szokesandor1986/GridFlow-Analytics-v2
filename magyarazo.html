@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<script data-spa-skip>if(!/[?&]modul=1/.test(location.search)&&!window.__GF_SPA){location.replace("index.html"+location.search+"#magyarazo");}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hogyan működik? – animált magyarázó ábrák az erőművekről és a rendszerről | GridFlow Analytics</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Lépésenként magyarázó, animált ábrák: szélerőmű, napelem, gázturbina, atomerőmű, vízerőmű, valamint a rendszeregyensúly és a frekvencia. Az ábrák az elvet mutatják, mellettük a mért értékek jelölt forrással.">
+<link rel="stylesheet" href="assets/gf.css">
+<script src="assets/gf.js"></script>
+<script src="assets/gfquality.js"></script>
+<script src="assets/gfexplain.js"></script>
+<script src="assets/gfexplain-scenes.js"></script>
+<style>
+#magyarazo-mod .card{margin-top:16px}
+#magyarazo-mod .ex-live .gq{margin-right:2px}
+</style>
+</head>
+<body data-section="adatok" data-page="magyarazo.html">
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<main id="magyarazo-mod">
+  <div id="banners"></div>
+  <header>
+    <h1>Hogyan működik?</h1>
+    <p class="sub">Lépésenként magyarázó, animált ábrák az erőművek típusairól és a villamosenergia-rendszer egyensúlyáról. Az ábrák az általános fizikai elvet mutatják; a rajzolt arányok és a mozgás sebessége szemléltetők. Az ábra alatti sáv a legutóbbi közölt mért értéket mutatja, forrással és minőségjelzéssel.</p>
+    <div class="status" id="meta"></div>
+  </header>
+  <section class="card" id="x_wind" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés, beépített teljesítmény)"><div class="exh"></div></section>
+  <section class="card" id="x_solar" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés, beépített teljesítmény)"><div class="exh"></div></section>
+  <section class="card" id="x_gas" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="exh"></div></section>
+  <section class="card" id="x_nuclear" data-src="Elv: általános fizika (nyomottvizes reaktor). Élő érték: ENTSO-E Transparency Platform (blokkszintű termelés, 100 MW feletti egységek)"><div class="exh"></div></section>
+  <section class="card" id="x_hydro" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="exh"></div></section>
+  <section class="card" id="x_balance" data-src="Elv: általános rendszerműködés. Élő érték: Energy-Charts (Fraunhofer ISE, CC BY 4.0), hálózati frekvencia"><div class="exh"></div></section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var GFX = window.GFExplain, SC = window.GFExplainScenes;
+  var demo = new URLSearchParams(location.search).has("demo");
+  var nf = GF.nf, esc = GF.esc;
+  var E = null, F = null, hosts = {}, ctl = {};
+
+  // Az utolsó nem hiányzó érték és indexe.
+  function last(arr) { if (!arr) return null; for (var i = arr.length - 1; i >= 0; i--) if (arr[i] != null && isFinite(arr[i])) return { v: arr[i], i: i }; return null; }
+  function chip(kind, src, t) { return window.GFQ ? GFQ.chipHTML(kind, src, t) : ""; }
+  function when(iso) { return iso ? GF.stamp(iso) : ""; }
+  var SRC = "ENTSO-E";
+
+  function genLive(group, label, instKey) {
+    return function () {
+      if (!E) return '<span>Az ENTSO-E termelési adat nem érhető el, ezért élő érték nincs.</span>';
+      var l = last(E.generation && E.generation[group]);
+      if (!l) return "<span>" + esc(label) + ": nincs közölt érték (hiányzó adat, nem nulla).</span>";
+      var t = E.hourly_ts && E.hourly_ts[l.i], h = chip("measured", SRC, when(t)) + " <span>" + esc(label) + " termelése: <b>" + nf(l.v, 0) + " MW</b> (óránkénti átlag)</span>";
+      var inst = instKey && E.installed_mw && E.installed_mw[instKey];
+      if (inst != null && isFinite(inst) && inst > 0) h += " " + chip("calculated", "saját számítás", "") + " <span>kihasználtság: <b>" + nf(l.v / inst * 100, 0) + " %</b> a " + nf(inst, 0) + " MW beépített teljesítményhez</span>";
+      return h;
+    };
+  }
+  function nuclearLive() {
+    return function () {
+      if (!E) return "<span>Az ENTSO-E termelési adat nem érhető el, ezért élő érték nincs.</span>";
+      var g = genLive("nuclear", "Atomerőművi", null)(), us = (E.units || []).filter(function (u) { return u.group === "nuclear" && /paks/i.test(u.name); });
+      if (!us.length) return g;
+      var parts = us.map(function (u) { var l = last(u.mw); return l ? esc(u.name) + ": <b>" + nf(l.v, 0) + " MW</b>" : esc(u.name) + ": nincs adat"; });
+      return g + "<span>Blokkszintű adat (ENTSO-E, 100 MW feletti egységek): " + parts.join(" · ") + "</span>";
+    };
+  }
+  function freqLive() {
+    return function () {
+      var m = F && F.minute; if (!m || !m.mean) return "<span>A frekvenciaadat nem érhető el, ezért élő érték nincs.</span>";
+      var l = last(m.mean); if (!l) return "<span>A frekvenciaadat hiányos, élő érték nincs.</span>";
+      var t = new Date(+new Date(m.t0) + l.i * (m.step || 60) * 1000).toISOString();
+      return chip("measured", (F.source || "Energy-Charts") + " (Fraunhofer ISE)", when(t)) + " <span>hálózati frekvencia: <b>" + nf(l.v, 3) + " Hz</b> (perces átlag)</span>";
+    };
+  }
+
+  var LIVE = { wind: genLive("wind", "Szélerőművek", "wind"), solar: genLive("solar", "Napelemek", "solar"), gas: genLive("gas", "Gázerőművek", null), nuclear: nuclearLive(), hydro: genLive("hydro", "Vízerőművek", null), balance: freqLive() };
+
+  function mountAll() {
+    SC.order.forEach(function (k) {
+      var spec = {}, def = SC[k]; Object.keys(def).forEach(function (n) { spec[n] = def[n]; });
+      spec.live = LIVE[k];
+      var host = document.querySelector("#x_" + k + " .exh");
+      ctl[k] = GFX.mount(host, spec);
+    });
+  }
+  function refresh() { SC.order.forEach(function (k) { if (ctl[k]) ctl[k].refreshLive(); }); }
+
+  mountAll();
+  var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
+  Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
+    E = r[0]; F = r[1];
+    var miss = []; if (!E) miss.push("termelési adatok (engineer.json)"); if (!F) miss.push("frekvencia (frequency.json)");
+    var st = GF.banners(document.getElementById("banners"), { demo: demo || !!(E && E.demo), generatedUtc: E && E.generated_utc, staleHours: 3, collectHours: 1.5, dataUtc: GF.lastDataTs(E), missing: miss, what: "az élő értékek", demoText: "A kitalált minta csak az oldal működését mutatja; az értékek nem valósak." });
+    document.getElementById("meta").innerHTML = GF.stateTag(st);
+    refresh();
+  });
+})();
+</script>
+</body>
+</html>

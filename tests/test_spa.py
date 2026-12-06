@@ -7,7 +7,7 @@ except ImportError:
     print("KIHAGYVA: a Playwright nincs telepítve"); sys.exit(0)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAIL = []
-SECS = ["rendszerallapot", "terkepek", "elemzesek", "piac", "eromuvek", "idojaras", "historikus", "modszertan"]
+SECS = ["rendszerallapot", "terkepek", "elemzesek", "piac", "eromuvek", "magyarazo", "idojaras", "historikus", "modszertan"]
 
 def check(c, m):
     print(("  ok   " if c else "  HIBA ") + m)

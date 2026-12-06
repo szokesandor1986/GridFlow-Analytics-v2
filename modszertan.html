@@ -34,13 +34,13 @@ nav.hubjump{margin:14px 0 18px}
 </style>
 </head>
 <body data-section="adatok" data-page="modszertan.html" data-static>
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main class="doc">
   <header>
     <h1>Módszertan</h1>
     <p class="sub">Honnan származnak az adatok, mit jelentenek az adatminőségi címkék, hogyan készülnek az összesítések és a számított mutatók, és hol vannak a korlátok. Az oldal célja, hogy minden számot vissza lehessen vezetni a forrására és a képletére.</p>
     <nav class="hubjump" aria-label="Ugrás a fejezetekhez">
-      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#aszaly-talaj">Aszály és talaj</a><a href="#forgo-tomeg">Forgó tömeg</a><a href="#stresszradar">Stresszradar</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
+      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#aszaly-talaj">Aszály és talaj</a><a href="#forgo-tomeg">Forgó tömeg</a><a href="#stresszradar">Stresszradar</a><a href="#magyarazo-ismerteto">Hogyan működik?</a><a href="#semak">Műszaki sémák</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
     </nav>
   </header>
 
@@ -308,6 +308,35 @@ nav.hubjump{margin:14px 0 18px}
       <li><b>Nem tervezett kiesés: két forrás.</b> Az ENTSO-E kiesési dokumentumai mellett a HUPX Inside Information Platform (REMIT) közléseit is figyeljük, mert a piaci szereplők ide teszik közzé a nem tervezett kiesést is, gyakran előbb és részletesebben, ugyanakkor az ENTSO-E-ből gyűjtött adatunk 2026. december 1-jei ellenőrzött állapotában a 108 kiesési tétel közül egy sem volt nem tervezett. A két forrás egységei nem párosíthatók (az ENTSO-E-tételnek nincs azonosítókódja), ezért az összegeket nem adjuk össze, hanem a nagyobbat mutatjuk, és két forrásnál „legalább” szerepel. Ha a HUPX-fájl hat óránál régebbi vagy hiányzik, ezt kimondjuk, és csak az ENTSO-E-re támaszkodunk. A közzététel ideje nem az esemény ideje, és a közlés megléte nem bizonyítja az árra gyakorolt hatást.</li>
       <li><b>Késő forrásadat.</b> A Rendszerállapot és a hozzá kapcsolódó oldalak külön jelzik, ha az adatfájl friss, de az utolsó közölt adat vége több mint 3 órával ezelőtti. A jelzés a gyűjtéskori forráskésésre vonatkozik: az ENTSO-E vagy a rendszerirányító jelentése 4 óránál többet késik (a szokásos késés kb. 2–2,5 óra). Külön jelez az oldal, ha a gyűjtés csúszik, vagyis az adatfájl 1,5 óránál régebbi (az ütemezett futások késnek vagy kimaradtak). Az értékek ilyenkor nem a mostani állapotot mutatják. A késés adatkörönként a <code>status.json</code> fájlban olvasható (<code>lag_at_collection_h</code>: a forrás késése, <code>file_age_h</code>: a gyűjtés csúszása).</li>
       <li><b>Nincs napló.</b> A jelző a jelenlegi állapotot mutatja, a korábbi jelzéseket nem őrzi meg.</li>
+    </ul>
+  </section>
+
+  <section class="card sec" id="magyarazo-ismerteto" aria-labelledby="h-mm">
+    <h2 id="h-mm">Hogyan működik? Az animált magyarázó ábrák</h2>
+    <p>A <a href="magyarazo.html">Hogyan működik?</a> oldal hat ábrát tartalmaz: szélerőmű, napelem, gázturbina, atomerőmű, vízerőmű, rendszeregyensúly és frekvencia. Az ábrák az általános fizikai elvet mutatják lépésenként; nem egy konkrét erőmű vagy gép rajzai.</p>
+    <ul>
+      <li><b>Szemléltető értékek.</b> A rajzolt arányok, a fordulatszám és a mozgás sebessége szemléltetők. Konkrét nyomás-, hőmérséklet- vagy típusadat nincs bennük; ezeket a gép műszaki dokumentációja tartalmazza.</li>
+      <li><b>Élő érték külön.</b> Az ábra alatti sáv a legutóbbi közölt értéket mutatja a meglévő forrásokból (ENTSO-E termelési és blokkszintű adat, Energy-Charts frekvencia), minőségjelölővel (mért, számított) és a közlés idejével. Az ábra mozgását az érték nem vezérli. Hiányzó adatnál ez ki van mondva, nulla nincs helyette.</li>
+      <li><b>Mozgás és hozzáférhetőség.</b> Szünet gomb mindig van; csökkentett mozgás beállításnál az ábra áll, és nem lép magától tovább, a lépések gombbal, pöttyökkel és nyílbillentyűvel így is végigjárhatók. Minden lépés szövege mozgás nélkül is teljes.</li>
+      <li><b>Mit nem mutat.</b> A Duna vízállását, vízhőmérsékletét és vízhozamát a Paks-hűtés ábra még nem tartalmazza: az OVF a használatot engedélyezte, a gyűjtés külön lépésben készül.</li>
+    </ul>
+  </section>
+
+  <section class="card sec" id="semak" aria-labelledby="h-sem">
+    <h2 id="h-sem">Műszaki sémák: gáz gépészeti rajz, villamos egyvonalas rajz</h2>
+    <p>Két oldalon a számok mellett kapcsolási rajz is van: a Földgáz oldalon a magyar gázrendszer gépészeti sémája, a Határkeresztező oldalon a határkeresztező kapcsolatok villamos egyvonalas rajza. Mindkettő a már meglévő adatfájlokból rajzol (<code>gas.json</code>, illetve <code>data.json</code>), új adatforrás és új gyűjtés nélkül. A közös rajzelemek az <code>assets/gfscheme.js</code>-ben vannak.</p>
+    <h3>Mit mutat, és mit nem</h3>
+    <ul>
+      <li><b>Gáz.</b> A határpontok országonként összesített napi nettó fizikai áramlása (ENTSOG) és a magyar tározók napi besajtolása, kivétele és töltöttsége (GIE AGSI+) egy jelképes szállítórendszerhez kapcsolva. A „Felhasználás” doboz számított közelítés: nettó import és tározói nettó kivétel összege, a hazai kitermelés nélkül, ezért nem mért fogyasztás.</li>
+      <li><b>Villamos.</b> A szomszédok óránkénti fizikai nettó áramlása (ENTSO-E 12.1.G) egy jelképes átviteli gyűjtősínre kapcsolva. A „Belső hálózat” doboz a nettó import számított összege: az adattal rendelkező határok összege. Ha egy határ adata hiányzik, az az óra részleges, ezt a rajz kiírja.</li>
+      <li><b>Jelképek.</b> A szelepek, a kompresszor, a megszakítók és a szakaszolók jelképes elemek: <b>nem mutatnak üzemállapotot</b>, kapcsolási állapotot vagy nyomást. A rajz nem tartalmaz vezetéknyomvonalat, feszültségszintet vagy hálózati topológiát, és nem állítja, hogy ilyen berendezés a megjelölt helyen van.</li>
+    </ul>
+    <h3>Hogyan olvasható</h3>
+    <ul>
+      <li>A cső vagy vezeték teste állandó vastagságú. A benne futó vonal vastagsága a mennyiséggel nő (négyzetgyökös skála), az elmúlt 365 nap (gáz), illetve 7 nap (villamos) legnagyobb értékéhez viszonyítva, ezért napok és órák között összehasonlítható. Az irányt a vonal közepén álló nyílhegy mutatja akkor is, ha a mozgás ki van kapcsolva (csökkentett mozgás beállításnál nincs animáció).</li>
+      <li>A mozgás sebessége csak szemléltet, a mérték a vastagság és a kiírt szám. Kék: a magyar rendszerbe érkező, narancs (gáz) vagy piros (villamos): onnan kilépő energia. A zöld pontozott vonal számított érték.</li>
+      <li>A hiányzó adat szaggatott, mozdulatlan vezeték „nincs adat” felirattal, nem nulla. A tároló szintje hiányzó adatnál nem jelenik meg. Minden ábra mellett szöveges (táblázatos) változat van.</li>
+      <li>A gázábra alapnapja a legutóbbi nap, amelyre a tározók adata is megvan (az AGSI általában késik a határpontokhoz képest); a csúszkával a határpontok utolsó napjáig és vissza lehet lépni, a lejátszás napokat, illetve órákat léptet.</li>
     </ul>
   </section>
 

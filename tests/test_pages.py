@@ -37,14 +37,14 @@ except ImportError:
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["fooldal", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "eromuvek"]
+PAGES = ["fooldal", "elemzesek", "adatok", "rendszerkep", "historikus", "nemzetkozi", "modszertan", "rolunk", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "eromuvek", "magyarazo"]
 SECTION_OF = {"fooldal": "kezdolap", "index": "kezdolap", "elemzesek": "elemzesek", "rolunk": "rolunk"}
-for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "nemzetkozi", "modszertan"):
+for _n in ("adatok", "rendszerkep", "stilus", "hatarok", "muszaki", "europa", "idojaras", "aszaly", "forgotomeg", "stresszradar", "foldgaz", "historikus", "eromuvek", "magyarazo", "nemzetkozi", "modszertan"):
     SECTION_OF[_n] = "adatok"
 MENU = ["index.html", "elemzesek.html", "adatok.html"]                       # három főmenüpont: Főoldal, Elemzések, Adatok
-DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "idojaras.html", "aszaly.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
+DATAMENU = ["rendszerkep.html", "historikus.html", "eromuvek.html", "magyarazo.html", "idojaras.html", "aszaly.html", "forgotomeg.html", "stresszradar.html", "foldgaz.html", "nemzetkozi.html", "modszertan.html"]
 SUBMENU = ["rendszerkep.html", "hatarok.html", "muszaki.html", "europa.html"]      # az aktuális rendszerkép nézetei
-NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Időjárási adatok", "Aszály és talaj", "Forgó tömeg", "Stresszradar",
+NSMENU = ["Főoldal", "Elemzések", "Adatok: aktuális rendszerkép", "Historikus adatok", "Erőművek és termelőegységek", "Hogyan működik?", "Időjárási adatok", "Aszály és talaj", "Forgó tömeg", "Stresszradar",
           "Földgáz és tárolók", "Nemzetközi összehasonlítás", "Módszertan és adatforrások", "Rólunk"]
 VIEW = [("asztali", {"width": 1280, "height": 900}), ("mobil", {"width": 390, "height": 800})]
 FAIL = []
@@ -661,6 +661,131 @@ def test_semak(browser, base):
     pg.close()
 
 
+def test_magyarazo(browser, base):
+    """Hogyan működik?: hat animált, lépésenként magyarázó ábra. Lépések, szünet, kivitelváltás, élő érték a demo fájlokból,
+    csökkentett mozgás, hiányzó adat (≠ nulla), billentyűzet, mobil, egyoldalas nézet."""
+    bad = r"\b(NaN|undefined|null|Infinity)\b"
+    E = _demo_json("demo-engineer.json"); F = _demo_json("demo-frequency.json")
+
+    def lastv(arr):
+        for i in range(len(arr) - 1, -1, -1):
+            if arr[i] is not None:
+                return arr[i], i
+        return None, None
+
+    def hu(v, d=0):
+        # hu-HU: négyjegyű számot nem csoportosít, ötjegyűtől nemtörő szóközzel tagol
+        ip, _, fp = ("{:.%df}" % d).format(v).partition(".")
+        if len(ip.lstrip("-")) >= 5:
+            ip = "{:,}".format(int(ip)).replace(",", " ")
+        return ip + ("," + fp if fp else "")
+
+    # ---- asztali: magas ablak, hogy minden ábra látszódjon (az automata léptetés csak a látható ábráknál fut)
+    errs = []
+    pg = open_page(browser, base, "magyarazo", {"width": 1280, "height": 5200}, "light", errs, wait=2500)
+    n = pg.evaluate("document.querySelectorAll('.ex').length")
+    check(n == 6, "Hogyan működik / asztali: hat ábra van (%s)" % n)
+    check(not errs and overflow(pg) <= 1, "Hogyan működik / asztali: nincs JS-hiba, nincs vízszintes túlcsordulás %s" % errs[:2])
+    check(not re.search(bad, pg.evaluate("document.body.innerText")), "Hogyan működik / asztali: nincs NaN/undefined/null a szövegben")
+    for k, steps in (("wind", 7), ("solar", 6), ("gas", 6), ("nuclear", 7), ("balance", 7), ("hydro", 6)):
+        d = pg.evaluate("""(k) => { const r = document.querySelector('#x_' + k + ' .ex'), s = r.querySelector('svg.ex-svg');
+            return {dots: r.querySelectorAll('.ex-dot').length, vb: s ? s.viewBox.baseVal.width : 0, alt: s ? s.getAttribute('aria-label') : '', role: s ? s.getAttribute('role') : '',
+                    src: document.getElementById('x_' + k).getAttribute('data-src') || '', note: !!r.querySelector('.ex-note'), live: r.querySelector('.ex-live') ? r.querySelector('.ex-live').innerText : ''}; }""", k)
+        check(d["dots"] == steps and d["vb"] == 720 and d["role"] == "img" and len(d["alt"]) > 20, "%s: %s lépéspötty, nézetablak, alternatív szöveg (%s)" % (k, steps, d["dots"]))
+        check("Elv:" in d["src"] and d["note"], "%s: a forrás és a szemléltető jelleg kimondva" % k)
+        titles = set(); okon = True
+        for i in range(1, steps + 1):
+            pg.click("#x_%s .ex-dot[data-i='%d']" % (k, i)); pg.wait_for_timeout(120)
+            t = pg.evaluate("document.querySelector('#x_%s .ex-st').textContent" % k); titles.add(t)
+            c = pg.evaluate("""(k) => { const r = document.querySelector('#x_' + k + ' .ex'); return [r.querySelectorAll('[data-s].ex-on').length, r.querySelectorAll('[data-s].ex-dim').length, r.getAttribute('data-step'), r.querySelector('.ex-dot.on') ? r.querySelector('.ex-dot.on').getAttribute('data-i') : '']; }""", k)
+            if not (c[0] > 0 and c[2] == str(i) and c[3] == str(i)):
+                okon = False
+        check(len(titles) == steps and okon, "%s: minden lépésnek más címe van, van kiemelt elem, a pötty és a lépés egyezik" % k)
+        check(pg.evaluate("document.querySelectorAll('#x_%s .ex-dim').length" % k) > 0, "%s: a nem érintett elemek halványodnak" % k)
+
+    # ---- élő értékek a demo fájlokból
+    for k, grp, inst in (("wind", "wind", "wind"), ("solar", "solar", "solar"), ("gas", "gas", None), ("hydro", "hydro", None), ("nuclear", "nuclear", None)):
+        v, i = lastv(E["generation"][grp]); txt = pg.evaluate("document.querySelector('#x_%s .ex-live').innerText" % k).replace(" ", " ")
+        check(v is not None and ("%s MW" % hu(v)) in txt, "%s: az élő termelés a fájl utolsó értéke (%s MW)" % (k, hu(v)))
+        check(pg.evaluate("document.querySelectorAll('#x_%s .ex-live .gq').length" % k) >= 1 and "MÉRT" in txt.upper(), "%s: mért minőségjelölő és forrás az élő sávban" % k)
+        if inst:
+            ic = E["installed_mw"][inst]
+            check(("%s %%" % hu(v / ic * 100)) in txt and "SZÁMÍTOTT" in txt.upper(), "%s: a kihasználtság számított jelölésű és helyes (%s %%)" % (k, hu(v / ic * 100)))
+    pk = [u for u in E["units"] if u["group"] == "nuclear" and "PAKS" in u["name"].upper()]
+    txt = pg.evaluate("document.querySelector('#x_nuclear .ex-live').innerText").replace(" ", " ")
+    check(len(pk) >= 1 and all(u["name"] in txt and ("%s MW" % hu(lastv(u["mw"])[0])) in txt for u in pk if lastv(u["mw"])[0] is not None), "atom: a Paks-blokkok blokkszintű értéke a fájlból jelenik meg (%d egység)" % len(pk))
+    fv, fi = lastv(F["minute"]["mean"]); ft = pg.evaluate("document.querySelector('#x_balance .ex-live').innerText")
+    check(("%s Hz" % ("%.3f" % fv).replace(".", ",")) in ft and "Energy-Charts" in ft or "szintetikus" in ft, "rendszeregyensúly: a frekvencia a fájl utolsó perces értéke (%.3f Hz)" % fv)
+
+    # ---- kivitelváltás
+    t1 = pg.evaluate("(() => { document.querySelector('#x_wind .ex-dot[data-i=\"3\"]').click(); return document.querySelector('#x_wind .ex-st').textContent; })()")
+    pg.click("#x_wind .ex-chip[data-v='direkt']"); pg.wait_for_timeout(150)
+    pg.click("#x_wind .ex-dot[data-i='3']"); pg.wait_for_timeout(120)
+    t2 = pg.evaluate("document.querySelector('#x_wind .ex-st').textContent")
+    check(t1 != t2 and pg.evaluate("document.querySelector('#x_wind .ex-chip[data-v=\"direkt\"]').getAttribute('aria-pressed')") == "true" and pg.evaluate("document.querySelector('#x_wind .ex-chip[data-v=\"hajtomuves\"]').getAttribute('aria-pressed')") == "false", "szél: a kivitelváltó a 3. lépést és a gombállapotot cseréli")
+    pg.click("#x_gas .ex-chip[data-v='kombinalt']"); pg.wait_for_timeout(150)
+    check(pg.evaluate("document.querySelectorAll('#x_gas svg [data-s]').length") > 0 and "kazán" in pg.evaluate("document.querySelector('#x_gas svg').textContent"), "gáz: a kombinált ciklus ábrája a hőhasznosító kazánt is mutatja")
+
+    # ---- szünet és automata léptetés (két ábra egyszerre: az egyik szünetel, a másik halad)
+    pg.click("#x_solar .ex-dot[data-i='1']"); pg.click("#x_hydro .ex-dot[data-i='1']")
+    for k in ("solar", "hydro"):             # biztosan lejátszó állapotból indulunk
+        if pg.evaluate("document.querySelector('#x_%s .ex-play').getAttribute('aria-pressed')" % k) == "true":
+            pg.click("#x_%s .ex-play" % k)
+    pg.click("#x_hydro .ex-play")           # a vízerőmű ábrája szünetel, a napelemé fut
+    check(pg.evaluate("document.querySelector('#x_hydro .ex-play').getAttribute('aria-pressed')") == "true" and pg.evaluate("document.querySelector('#x_hydro .ex').classList.contains('ex-paused')"), "szünet: a gomb állapota és az ábra szünetel-osztálya átvált")
+    check(pg.evaluate("getComputedStyle(document.querySelector('#x_hydro .ex-spin')).animationPlayState") == "paused", "szünet: a forgó elemek animációja is megáll")
+    pg.wait_for_timeout(7900)
+    sol = pg.evaluate("document.querySelector('#x_solar .ex').getAttribute('data-step')"); hyd = pg.evaluate("document.querySelector('#x_hydro .ex').getAttribute('data-step')")
+    check(sol != "1" and hyd == "1", "automata léptetés: a lejátszó ábra továbblép (%s), a szüneteltetett nem (%s)" % (sol, hyd))
+
+    # ---- billentyűzet
+    pg.focus("#x_balance .ex-next"); pg.click("#x_balance .ex-dot[data-i='2']"); pg.focus("#x_balance .ex-dot[data-i='2']")
+    pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100)
+    a = pg.evaluate("document.querySelector('#x_balance .ex').getAttribute('data-step')")
+    pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(100)
+    b = pg.evaluate("document.querySelector('#x_balance .ex').getAttribute('data-step')")
+    check(a == "3" and b == "2", "billentyűzet: a nyílbillentyűk léptetnek (%s, %s)" % (a, b))
+    pg.close()
+
+    # ---- csökkentett mozgás
+    errs = []
+    ctx = browser.new_context(viewport={"width": 1280, "height": 5200}, reduced_motion="reduce")
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.goto("%s/magyarazo.html?demo=1&modul=1" % base); pg.wait_for_timeout(2000)
+    check(pg.evaluate("getComputedStyle(document.querySelector('#x_wind .ex-spin')).animationName") == "none" and pg.evaluate("getComputedStyle(document.querySelector('#x_nuclear .ex-run')).animationName") == "none", "csökkentett mozgás: az animációk le vannak kapcsolva")
+    check(all(pg.evaluate("document.querySelector('#x_%s .ex-play').getAttribute('aria-pressed')" % k) == "true" for k in ("wind", "solar", "gas", "nuclear", "balance", "hydro")), "csökkentett mozgás: az ábrák szünetelve indulnak, nem lépnek maguktól")
+    pg.click("#x_nuclear .ex-next"); pg.wait_for_timeout(100)
+    check(pg.evaluate("document.querySelector('#x_nuclear .ex').getAttribute('data-step')") == "2" and not errs, "csökkentett mozgás: a lépések gombbal így is járhatók")
+    ctx.close()
+
+    # ---- hiányzó adat: a termelési és frekvenciafájl hiányzik
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 5200}); pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.route("**/demo-engineer.json", lambda r: r.fulfill(status=404, body="nincs")); pg.route("**/demo-frequency.json", lambda r: r.fulfill(status=404, body="nincs"))
+    pg.goto("%s/magyarazo.html?demo=1&modul=1" % base); pg.wait_for_timeout(2500)
+    lv = pg.evaluate("[...document.querySelectorAll('.ex-live')].map(e => e.innerText).join(' | ')")
+    check(lv.count("nem érhető el") >= 6 and not re.search(bad, lv) and not re.search(r"\b0 MW\b", lv) and pg.evaluate("document.querySelectorAll('.ex-live .gq').length") == 0, "hiányzó adat: az élő sáv ezt kimondja, nincs kitalált vagy nulla érték, nincs minőségjelölő")
+    check(pg.evaluate("document.querySelectorAll('.ex').length") == 6 and not errs, "hiányzó adat: az ábrák adat nélkül is működnek %s" % errs[:2])
+    pg.close()
+
+    # ---- mobil
+    errs = []
+    pg = open_page(browser, base, "magyarazo", {"width": 390, "height": 800}, "dark", errs, wait=2500)
+    check(not errs and overflow(pg) <= 1, "Hogyan működik / mobil: nincs JS-hiba és nincs vízszintes túlcsordulás (%s)" % overflow(pg))
+    w = pg.evaluate("(() => { const r = document.querySelector('#x_nuclear .ex-svg').getBoundingClientRect(); return [r.width, document.querySelector('#x_nuclear .ex-body').scrollWidth <= document.documentElement.clientWidth]; })()")
+    check(w[0] > 250 and w[1], "Hogyan működik / mobil: az ábra egy oszlopban, a szöveg alatt/felett látszik (%d px)" % w[0])
+    check(pg.evaluate("[...document.querySelectorAll('.ex-btn,.ex-chip,.ex-dot')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 22 && r.height >= 22; })"), "Hogyan működik / mobil: a gombok és a pöttyök érinthető méretűek (legalább 22 px)")
+    pg.close()
+
+    # ---- egyoldalas nézet
+    errs = []
+    pg = browser.new_page(viewport={"width": 1280, "height": 900}); pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+    pg.goto("%s/index.html?demo=1#magyarazo" % base); pg.wait_for_timeout(5000)
+    check(pg.evaluate("document.querySelectorAll('#magyarazo .ex').length") == 6 and not errs, "egyoldalas nézet: a Hogyan működik? szakasz hat ábrával betöltődik %s" % errs[:2])
+    check(pg.evaluate("[...document.querySelectorAll('header.site a, .spa-nav a, nav a')].some(a => (a.getAttribute('href') || '').includes('magyarazo'))"), "egyoldalas nézet: a menüben megtalálható a Hogyan működik?")
+    pg.close()
+
+
 def test_aszaly_spa_valasztok(browser, base):
     """Az egyoldalas nézetben a Historikus modul nem szivárogtatott `.ctl label` stílusa az Aszály választóit (180 px magas legördülő, 2026-12-05)."""
     for label, w in (("asztali", 1280), ("mobil", 390)):
@@ -1235,7 +1360,7 @@ def test_static_pages(browser, base):
             if name == "modszertan":
                 check(pg.evaluate("document.querySelectorAll('#minoseg .gq').length") == 7, "%s: az öt minőségi osztály és a két revíziós állapot megvan" % tag)
                 dest = pg.evaluate("[...document.querySelectorAll('nav.hubjump a')].map(a=>a.getAttribute('href').slice(1))")
-                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 15, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
+                check(all(pg.query_selector("#" + d) is not None for d in dest) and len(dest) == 16, "%s: az ugrólinkek mind létező fejezetre mutatnak" % tag)
             pg.close()
     # a minőségi címkék hivatkozása a Módszertan #minoseg horgonyára mutat
     errs = []
@@ -1763,7 +1888,7 @@ def test_aszaly(browser, base):
     pg.wait_for_timeout(1500)
     check(pg.evaluate("document.querySelectorAll('#aszaly section.card.ovf').length") == 5, "Aszály / egyoldalas felület: mind az öt kártya betöltődik az #aszaly horgonyra")
     check(pg.evaluate("document.getElementById('aszaly').closest('section#idojaras') !== null"), "Aszály / egyoldalas felület: a modul az Időjárás szakaszban van (nincs új főmenüpont)")
-    check(pg.evaluate("document.querySelectorAll('header.site nav.mainnav a').length") == 8, "Aszály / egyoldalas felület: a menü továbbra is nyolc szakasz")
+    check(pg.evaluate("document.querySelectorAll('header.site nav.mainnav a').length") == 9, "Aszály / egyoldalas felület: a menü kilenc szakasz (a Hogyan működik? az Erőművek után)")
     check(not errs, "Aszály / egyoldalas felület: nincs JS- vagy konzolhiba %s" % errs[:2])
     # a modul CSS-e nem ront el más modulokat: minden szabálya az .ovf osztályra van leszűkítve (az egyoldalas felületen a stílusok közösek)
     check(pg.evaluate("""(() => { const st = [...document.querySelectorAll('style[data-spa-mod]')].find(s => s.textContent.includes('.ovf .ctl'));
@@ -1783,7 +1908,7 @@ def test_adatok(browser, base):
         tag = "adatok / %s" % label
         check(not errs, "%s: nincs JS-hiba %s" % (tag, errs[:2]))
         check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % tag)
-        check(pg.evaluate("document.querySelectorAll('.tile').length") == 10, "%s: tíz csempe" % tag)
+        check(pg.evaluate("document.querySelectorAll('.tile').length") == 11, "%s: tizenegy csempe" % tag)
         check(pg.query_selector(".loading") is None, "%s: nincs betöltésjelző (statikus oldal)" % tag)
         hs = pg.evaluate("[...document.querySelectorAll('.tile h2 a')].map(a=>a.getAttribute('href'))")
         check(hs == DATAMENU, "%s: a csempék sorrendje a modulsorrend" % tag)
@@ -1809,7 +1934,7 @@ def test_adatok(browser, base):
     ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1100, "height": 800})
     pg = ctx.new_page()
     pg.goto("%s/adatok.html" % base)
-    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 10 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
+    check(pg.evaluate("document.querySelectorAll('.tile h2 a').length") == 11 and pg.evaluate("document.querySelectorAll('.tile .views2 a').length") == 4,
           "JavaScript nélkül: a tíz modul és a négy nézet linkje megvan")
     ctx.close()
 
@@ -1993,7 +2118,7 @@ def main():
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
             for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
-                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_semak, test_aszaly_spa_valasztok, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
+                       test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_semak, test_magyarazo, test_aszaly_spa_valasztok, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
                 fn(browser, base)
             if not only or "subpath" in only:

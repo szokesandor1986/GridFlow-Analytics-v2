@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfscheme.js"></script>
 <style>
 :root{--huwhite:#ffffff; --imp:#2a78d6; --exp:#e34948; --z-AT:#eb6834; --z-SK:#1baf7a; --z-RO:#eda100; --z-HR:#e87ba4; --z-SI:#008300; --z-RS:#6250d6; --z-UA:#e34948;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--huwhite:#5b5a55; --imp:#3987e5; --exp:#e66767; --z-AT:#d95926; --z-SK:#199e70; --z-RO:#c98500; --z-HR:#d55181; --z-SI:#0ca30c; --z-RS:#9085e9; --z-UA:#e66767;}}
@@ -70,7 +71,7 @@ td.nm small{color:var(--muted);font-weight:500;margin-left:4px}
 </style>
 </head>
 <body data-section="adatok" data-page="hatarok.html">
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main>
   <div id="banners"></div>
   <header>
@@ -88,6 +89,16 @@ td.nm small{color:var(--muted);font-weight:500;margin-left:4px}
     <p class="hint">A nyilak a legutóbbi olyan órára vonatkoznak, amelyre minden határ adata megvan. Kék nyíl: import Magyarországra, piros: export; a nyíl vastagsága a nettó teljesítménnyel arányos. A szomszéd színe a day-ahead ár különbsége a magyarhoz képest: kék, ha olcsóbb, piros, ha drágább (a villamos energia általában az olcsóbb zóna felől folyik). A nyilak a határátlépés irányát jelzik, nem az egyes távvezetékek nyomvonalát.</p>
     <div class="mapwrap" id="mapWrap" role="img" aria-label="Magyarország és szomszédai a határkeresztező áramlások nyilaival"></div>
     <div class="legend" id="mapLegend" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card" id="schCard" data-src="ENTSO-E Transparency Platform – fizikai határkeresztező áramlás (12.1.G), óránként; a nettó egyenleg saját számítás">
+    <h2>Egyvonalas séma: a határkeresztező kapcsolatok</h2>
+    <p class="hint">Villamos egyvonalas rajz az óránkénti fizikai áramlásból: a jelképes átviteli gyűjtősínre minden szomszéd egy kijáratként kapcsolódik. A vezeték mellett futó vonal vastagsága a nettó teljesítménnyel nő, a nyílhegy az energia irányát mutatja. A megszakítók és szakaszolók jelképek, kapcsolási állapotot nem jeleznek, a rajz nem mutatja az egyes vezetékeket, feszültségszinteket és a hálózati topológiát.</p>
+    <div class="chips" style="align-items:center"><label for="schSlider" style="font-size:13.5px;color:var(--ink2)">Óra:</label><input type="range" id="schSlider" min="0" max="0" step="1" style="flex:1;min-width:160px;max-width:520px"><b id="schLabel" class="num" style="font-size:13.5px"></b><button class="chip" type="button" id="schPlay" aria-pressed="false">▶ Lejátszás</button></div>
+    <div class="schemewrap" id="schHost" style="margin-top:8px"></div>
+    <div class="legend" id="schLegend" style="margin-top:10px"></div>
+    <div class="sc-foot" id="schFoot"></div>
+    <details class="how"><summary>Az ábra értékei szövegesen</summary><div id="schText"></div></details>
   </section>
 
   <section class="card" data-src="ENTSO-E Transparency Platform – fizikai határkeresztező áramlás (12.1.G), óránként">
@@ -205,7 +216,65 @@ function model(){
 function render(){
   banners(); meta(); intro(); hero(); borders(); chips(); winChips(); renderCharts(); foot();
 }
-function renderCharts(){ mapCard(); netChart(); priceChart(); }
+// ---------- egyvonalas séma (assets/gfscheme.js): a határkeresztező kapcsolatok a jelképes átviteli gyűjtősínen
+// Csak a meglévő data.json mezőit használja (borders[].import_mw / export_mw). Ha egy határnak az adott órában mindkét iránya hiányzik, a vezeték
+// „nincs adat” jelölésű (nem nulla); a nettó egyenleg az adattal rendelkező határok összege, a hiányzókat a séma jelzi.
+let SCH_H = null, SCH_TIMER = null;
+const SCH_LEFT = ["AT","SI","HR"], SCH_RIGHT = ["SK","UA","RO","RS"];
+function schStop(){ if (SCH_TIMER){ clearInterval(SCH_TIMER); SCH_TIMER = null; } const p = $("schPlay"); if (p){ p.setAttribute("aria-pressed", "false"); p.textContent = "▶ Lejátszás"; } }
+function schemeCard(){
+  const card = $("schCard"), host = $("schHost");
+  if (!window.GFScheme || !D || !D.borders || !D.borders.length || !M){ card.style.display = "none"; return; }
+  card.style.display = "";
+  const Sc = window.GFScheme, lastI = M.lastIdx >= 0 ? M.lastIdx : D.hourly_ts.length - 1, base = Math.max(0, lastI - 167);
+  if (SCH_H == null || SCH_H > lastI || SCH_H < base) SCH_H = lastI;
+  const sl = $("schSlider"); sl.min = base; sl.max = lastI; sl.value = SCH_H;
+  sl.oninput = () => { schStop(); SCH_H = +sl.value; schemeCard(); };
+  const play = $("schPlay");
+  play.onclick = () => { if (SCH_TIMER){ schStop(); return; } if (SCH_H >= lastI) SCH_H = Math.max(base, lastI - 23); SCH_TIMER = setInterval(() => { if (SCH_H >= lastI){ schStop(); return; } SCH_H++; schemeCard(); }, 450); play.setAttribute("aria-pressed", "true"); play.textContent = "❚❚ Állj"; };
+  const i = SCH_H, t0 = M.T[i], hl = fDate.format(t0) + " " + fTime.format(t0) + "–" + fTime.format(new Date(t0.getTime() + 3600e3));
+  $("schLabel").textContent = hl;
+  const netAt = (b, k) => { const a = b.import_mw[k], e = b.export_mw[k]; return a == null && e == null ? null : (a || 0) - (e || 0); };
+  const pool = []; D.borders.forEach(b => { for (let k = base; k <= lastI; k++){ const v = netAt(b, k); if (v != null) pool.push(v); } });
+  const maxV = Sc.maxOf(pool);
+  const codes = D.borders.map(b => b.code), by = {}; D.borders.forEach(b => by[b.code] = b);
+  const sp = Sc.split(codes, SCH_LEFT, SCH_RIGHT), nR = Math.max(sp.left.length, sp.right.length, 1);
+  const narrow = host.clientWidth && host.clientWidth < 560;
+  const W = narrow ? 420 : 1000, bw = narrow ? 128 : 210, bh = 62, cx = W / 2, pitch = narrow ? 84 : 76, top = 40, pad = 4;
+  const ys = Sc.rows(nR, top, pitch), yB = top + nR * pitch, yL = yB + 70, H = yL + bh / 2 + 14;
+  let g = Sc.text(cx, 20, "Átviteli gyűjtősín (jelképes)", "sc-mu"), sum = 0, nHave = 0; const miss = [], txt = [];
+  const nameOf = (b) => NAMES[b.code] || b.name || b.code;
+  const side = (list, left) => list.forEach((c, k) => {
+    const b = by[c], y = ys[k], bx = left ? pad : W - pad - bw, ex = left ? bx + bw : bx, v = netAt(b, i), nm = nameOf(b);
+    const pts = [[ex, y], [cx, y]], cls = v == null ? "" : v >= 0 ? "sc-imp" : "sc-exp";
+    g += Sc.flow(pts, v, {maxV, cls});
+    const d1 = narrow ? 22 : 34, d2 = narrow ? 54 : 86;
+    g += Sc.disconnector(cx + (left ? -d1 : d1), y) + Sc.breaker(cx + (left ? -d2 : d2), y);
+    const a = b.import_mw[i], e = b.export_mw[i];
+    const sub = v == null ? "nincs adat" : v > 0 ? "import" : v < 0 ? "export" : "nincs áramlás";
+    g += Sc.box(bx, y - bh / 2, bw, bh, [[nm, "sc-b"], [v == null ? "–" : signed(v) + " MW", "sc-v"], [sub, "sc-mu"]]);
+    if (v == null) miss.push(nm); else { sum += v; nHave++; }
+    txt.push([nm, v == null ? "nincs adat" : signed(v) + " MW (" + sub + (a != null || e != null ? "; be " + nf0.format(a || 0) + ", ki " + nf0.format(e || 0) : "") + ")"]);
+  });
+  side(sp.left, true); side(sp.right, false);
+  g += '<path class="sc-bus" d="M' + cx + " " + (top - 6) + " L" + cx + " " + yB + '"/>';
+  const netV = nHave ? sum : null;
+  g += Sc.flow([[cx, yB], [cx, yL - bh / 2]], netV, {maxV: Math.max(maxV, Math.abs(netV || 0)), cls: "sc-calc", calc: true});
+  const bwI = narrow ? bw + 40 : bw;
+  g += Sc.box(cx - bwI / 2, yL - bh / 2, bwI, bh, [["Belső hálózat", "sc-b"], [netV == null ? "–" : signed(netV) + " MW", "sc-v"], ["nettó import, számított", "sc-mu"]], "sc-dash");
+  host.innerHTML = '<svg class="sc-svg sc-el" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc("Egyvonalas séma a magyar határkeresztező kapcsolatokról, " + hl) + '">' + g + "</svg>";
+  const L = (x) => "<p>" + x + "</p>", Q = window.GFQ;
+  $("schLegend").innerHTML = '<span><i style="background:var(--imp)"></i>Import (a szomszédból ide)</span><span><i style="background:var(--exp)"></i>Export (innen a szomszédba)</span><span><i style="background:var(--c3)"></i>Számított egyenleg</span>';
+  let ft = Q ? L(Q.chipHTML("measured", "ENTSO-E", hl) + " fizikai határkeresztező áramlás") + L(Q.chipHTML("calculated", "GridFlow", "") + " nettó import = az adattal rendelkező határok nettó áramlásának összege") : "";
+  if (miss.length) ft += L("Ebben az órában nincs adat: " + esc(miss.join(", ")) + ". A nettó import ezek nélkül számított, ezért részleges; a hiányzó határ nem nulla áramlás.");
+  ft += L("A mozgó vonal vastagsága az elmúlt 7 nap legnagyobb óránkénti határértékéhez (" + nf0.format(maxV) + " MW) viszonyít, ezért órák között összehasonlítható.");
+  $("schFoot").innerHTML = ft;
+  txt.push(["Nettó import (számított)", netV == null ? "nincs adat" : signed(netV) + " MW" + (miss.length ? " (részleges)" : "")]);
+  $("schText").innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:13.5px"><tbody>' + txt.map(r => '<tr><th scope="row" style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--grid)">' + esc(r[0]) + '</th><td style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--grid)">' + esc(r[1]) + "</td></tr>").join("") + "</tbody></table>";
+  if (!SCH_TIMER){ play.setAttribute("aria-pressed", "false"); play.textContent = "▶ Lejátszás"; }
+}
+
+function renderCharts(){ mapCard(); schemeCard(); netChart(); priceChart(); }
 function winChips(){
   ["winNet", "winPrice"].forEach(id => {
     const box = $(id), isP = id === "winPrice"; box.innerHTML = "";

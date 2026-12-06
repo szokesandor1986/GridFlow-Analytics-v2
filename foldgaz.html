@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/gf.css">
 <script src="assets/gf.js"></script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfscheme.js"></script>
 <style>
 :root{--huwhite:#ffffff;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--huwhite:#5b5a55;}}
@@ -53,7 +54,7 @@ td small{color:var(--muted);display:block;font-size:11.5px;font-weight:400}
 </style>
 </head>
 <body data-section="adatok" data-page="foldgaz.html">
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav></noscript>
 <main>
   <div id="banners"></div>
   <header>
@@ -96,6 +97,16 @@ td small{color:var(--muted);display:block;font-size:11.5px;font-weight:400}
     <div class="chart" id="gz_flowChart"></div>
     <h3>Határpontok részletesen</h3>
     <div class="tbl" id="gz_flowTable"></div>
+  </section>
+
+  <section class="card" id="gz_cScheme" data-src="ENTSOG Transparency Platform (fizikai áramlás) és GIE AGSI+ (magyar tározók); a felhasználás közelítése saját számítás">
+    <h2>A magyar gázrendszer gépészeti sémája</h2>
+    <p class="hint">Kapcsolási rajz a napi adatokból: a határpontok és a földalatti tárolók egy jelképes szállítórendszerhez kapcsolódnak. A cső teste állandó vastagságú, a benne futó vonal vastagsága a napi mennyiséggel nő. A nyílhegy az irányt mutatja. A szelepek és a kompresszor jelképek, üzemállapotot nem jeleznek, a vezeték földrajzi nyomvonalát az ábra nem mutatja.</p>
+    <div class="chips" style="align-items:center"><label for="gz_schSlider" style="font-size:13.5px;color:var(--ink2)">Nap:</label><input type="range" id="gz_schSlider" min="0" max="0" step="1" style="flex:1;min-width:160px;max-width:520px"><b id="gz_schLabel" class="num" style="font-size:13.5px"></b><button class="chip" type="button" id="gz_schPlay" aria-pressed="false">▶ Lejátszás</button></div>
+    <div class="schemewrap" id="gz_schemeHost" style="margin-top:8px"></div>
+    <div class="legend" id="gz_schemeLegend" style="margin-top:10px"></div>
+    <div class="sc-foot" id="gz_schemeFoot"></div>
+    <details class="how"><summary>Az ábra értékei szövegesen</summary><div id="gz_schemeText"></div></details>
   </section>
 
   <section class="card" id="gz_cProxy" data-src="ENTSOG Transparency Platform (fizikai áramlás) és GIE AGSI+ (tározók); az összegzés saját számítás">
@@ -219,7 +230,7 @@ const dayLabel = (s) => fDayY.format(ud(s));
     host.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { gasN = +b.dataset.k; gasBack = 0; render(); }));
     host.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { const w = e - a, st = Math.max(1, Math.round(w / 2)) * +b.dataset.s; gasBack = Math.max(0, Math.min(tot - w, gasBack - st)); render(); }));
   }
-  const ALL = ["gz_cHu","gz_cWin","gz_cSeason","gz_cInj","gz_cNb","gz_cFlow","gz_cProxy","gz_cLng"];
+  const ALL = ["gz_cHu","gz_cWin","gz_cSeason","gz_cInj","gz_cNb","gz_cFlow","gz_cScheme","gz_cProxy","gz_cLng"];
 
   // ---------------------------------------------------------------- általános rajzoló elemek
 function legend(id, items){
@@ -662,6 +673,86 @@ function proxySection(){
   dchart($("gz_proxyChart"), {n, zoom:{off, tot:last + 1}, series:ser, unit:"GWh/nap", height:310, ticks:dateTicks(dd, narrow), title:i => "7 napos átlag, " + dayLabel(dd[i])});
 }
 
+// ---------------------------------------------------------------- gépészeti sémarajz (assets/gfscheme.js)
+// Határpontok és a magyar földalatti tárolók egy jelképes szállítórendszerhez kapcsolva. Csak a meglévő gas.json mezőit használja;
+// a felhasználás közelítése (nettó import + tározói nettó kivétel) számított érték, a hazai kitermelés nincs benne.
+let schIdx = null, schTimer = null;
+const SCH_LEFT = ["AT","HR","SI"], SCH_RIGHT = ["SK","UA","RO","RS"];
+function schemeSection(){
+  const card = $("gz_cScheme"), M = flowModel(), host = $("gz_schemeHost");
+  if (!M || !window.GFScheme){ card.style.display = "none"; return; }
+  card.style.display = "";
+  const Sc = window.GFScheme, {days, last, countries, net, tot} = M;
+  const span = Math.min(last + 1, 730), base = last + 1 - span;
+  // alapnap: a legutóbbi, amelyre a tározó adata is közölt (az AGSI általában késik a határpontokhoz képest); a csúszka a határpontok utolsó napjáig mehet
+  const hl = A && A.hu_last_day ? days.indexOf(A.hu_last_day) : -1, def = hl >= base && hl <= last ? hl : last;
+  if (schIdx == null || schIdx > last || schIdx < base) schIdx = def;
+  const sl = $("gz_schSlider"); sl.min = base; sl.max = last; sl.value = schIdx;
+  sl.oninput = () => { schStop(); schIdx = +sl.value; schemeSection(); };
+  const play = $("gz_schPlay");
+  play.onclick = () => { if (schTimer){ schStop(); return; } if (schIdx >= last) schIdx = Math.max(base, last - 30); schTimer = setInterval(() => { if (schIdx >= last){ schStop(); return; } schIdx++; schemeSection(); }, 450); play.setAttribute("aria-pressed", "true"); play.textContent = "❚❚ Állj"; };
+  const i = schIdx, day = days[i]; $("gz_schLabel").textContent = dayLabel(day);
+  // tározó a kiválasztott napon
+  const S = A && A.series ? A.series.HU : null, ai = S ? A.dates.indexOf(day) : -1, at = (f) => ai >= 0 && S[f] ? S[f][ai] : null;
+  const inj = has(at("inj")) ? at("inj") : null, wdr = has(at("wdr")) ? at("wdr") : null, full = has(at("full")) ? at("full") : null, gis = has(at("gis")) ? at("gis") : null, wgv = has(at("wgv")) ? at("wgv") : null;
+  const stIn = inj != null && wdr != null ? inj - wdr : null;      // + a tározóba megy (a rendszerből kilép), − a rendszerbe érkezik
+  const v0 = tot[i], avail = has(v0) && stIn != null ? v0 - stIn : null;
+  // állandó skála: az elmúlt 365 nap legnagyobb napi értéke, hogy a vonalvastagság napok között összehasonlítható maradjon
+  const w0 = Math.max(base, last - 364), pool = [];
+  countries.forEach(c => net[c].slice(w0, last + 1).forEach(v => pool.push(v)));
+  if (S) for (let k = 0; k < A.dates.length; k++){ if (A.dates[k] >= days[w0] && A.dates[k] <= days[last]){ if (has(S.inj[k]) && has(S.wdr[k])) pool.push(S.inj[k] - S.wdr[k]); } }
+  tot.slice(w0, last + 1).forEach(v => pool.push(v));
+  const maxV = Sc.maxOf(pool);
+  // elrendezés
+  const narrow = host.clientWidth && host.clientWidth < 560;
+  const W = narrow ? 420 : 1000, bw = narrow ? 128 : 210, bh = 62, cx = W / 2, pitch = narrow ? 84 : 76, top = 34, pad = 4;
+  const sp = Sc.split(countries.filter(c => c !== "HU"), SCH_LEFT, SCH_RIGHT), nR = Math.max(sp.left.length, sp.right.length, 1);
+  const ys = Sc.rows(nR, top, pitch), yEnd = top + nR * pitch, yL = yEnd + 58, H = yL + 66;
+  let g = "";
+  g += Sc.text(cx, 20, "Szállítórendszer (jelképes gyűjtő)", "sc-mu");
+  // gyűjtő: állandó cső, mozgás nélkül
+  g += Sc.flow([[cx, top], [cx, yL]], 0, {maxV});
+  const rowsTxt = [];
+  const side = (list, left) => list.forEach((c, k) => {
+    const y = ys[k], bx = left ? pad : W - pad - bw, v = net[c][i], nm = NB[c] ? NB[c].n : c, ex = left ? bx + bw : bx;
+    const pts = [[ex, y], [cx, y]], cls = has(v) ? (v >= 0 ? "sc-imp" : "sc-exp") : "";
+    g += Sc.flow(pts, has(v) ? v : null, {maxV, cls});
+    g += Sc.valve(left ? ex + 30 : ex - 30, y, 0);
+    const sub = !has(v) ? "nincs adat" : v > 0 ? "behozatal" : v < 0 ? "kivitel" : "nincs áramlás";
+    g += Sc.box(bx, y - bh / 2, bw, bh, [[nm, "sc-b"], [has(v) ? signed(v) + " GWh/nap" : "–", "sc-v"], [sub, "sc-mu"]]);
+    rowsTxt.push([nm, has(v) ? signed(v) + " GWh/nap (" + sub + ")" : "nincs adat"]);
+  });
+  side(sp.left, true); side(sp.right, false);
+  // tároló (bal alul)
+  const tw = bw, th = 74, tx = pad, ty = yL - th / 2;
+  const stCls = stIn == null ? "" : stIn > 0 ? "sc-exp" : "sc-imp";
+  g += Sc.flow([[cx, yL], [tx + tw, yL]], stIn, {maxV, cls: stCls});
+  g += Sc.compressor((cx + tx + tw) / 2, yL, 0);
+  g += Sc.valve(tx + tw + 30, yL, 0);
+  g += Sc.vessel("gz_sch_tank", tx, ty, tw, th, full);
+  g += Sc.text(tx + tw / 2, ty + 20, "Magyar tárolók", "sc-b");
+  g += Sc.text(tx + tw / 2, ty + 41, has(full) ? nf1.format(full) + " % töltött" : "ezen a napon nincs adat", "sc-v");
+  g += Sc.text(tx + tw / 2, ty + 60, has(gis) && has(wgv) ? nf1.format(gis) + " / " + nf1.format(wgv) + " TWh" : "", "sc-mu");
+  g += Sc.text(tx + tw / 2, ty + th + 18, stIn == null ? "besajtolás / kivétel: nincs adat" : stIn > 0 ? "besajtolás " + nf0.format(stIn) + " GWh/nap" : stIn < 0 ? "kivétel " + nf0.format(-stIn) + " GWh/nap" : "nincs mozgás", "sc-mu");
+  // felhasználás (jobb alul, számított közelítés)
+  const ux = W - pad - bw;
+  g += Sc.flow([[cx, yL], [ux, yL]], avail != null ? Math.max(avail, 0) : null, {maxV, cls: "sc-calc", calc: true});
+  g += Sc.box(ux, yL - bh / 2, bw, bh, [["Felhasználás", "sc-b"], [avail != null ? "≈ " + nf0.format(avail) + " GWh/nap" : "–", "sc-v"], ["számított, nem mért", "sc-mu"]], "sc-dash");
+  g += Sc.text(ux + bw / 2, yL + bh / 2 + 18, "hazai kitermelés nélkül", "sc-mu");
+  host.innerHTML = '<svg class="sc-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc("A magyar gázrendszer gépészeti sémája, " + dayLabel(day) + ": határpontok, szállítórendszer, tárolók és a felhasználás közelítése") + '">' + g + "</svg>";
+  legend("gz_schemeLegend", [{label:"Magyar rendszerbe érkező gáz (határ, tározói kivétel)", color:css("--c1")}, {label:"A rendszerből kilépő gáz (határ, tározói besajtolás)", color:css("--c2")}, {label:"Számított: a felhasználás közelítése", color:css("--c3")}]);
+  const L = (x) => "<p>" + x + "</p>", Q = window.GFQ;
+  let ft = Q ? L(Q.chipHTML("measured", "ENTSOG", dayLabel(day)) + " határpontok fizikai áramlása, " + Q.chipHTML("measured", "GIE AGSI+", dayLabel(day)) + " tározók") + L(Q.chipHTML("calculated", "GridFlow", "") + " felhasználás ≈ nettó import + tározói nettó kivétel") : "";
+  ft += L("A mozgó vonal vastagsága az elmúlt 365 nap legnagyobb napi értékéhez (" + nf0.format(maxV) + " GWh/nap) viszonyít, ezért napok között összehasonlítható. A hiányzó adat szaggatott, mozdulatlan cső, nem nulla. Az utolsó gáznap adata gyakran csak később teljes.");
+  $("gz_schemeFoot").innerHTML = ft;
+  rowsTxt.push(["Tározók: besajtolás − kivétel", stIn == null ? "nincs adat" : signed(stIn) + " GWh/nap (+ a tározóba megy)"]);
+  rowsTxt.push(["Tározók töltöttsége", has(full) ? nf1.format(full) + " %" : "nincs adat"]);
+  rowsTxt.push(["Felhasználás közelítése (számított)", avail != null ? nf0.format(avail) + " GWh/nap" : "nincs adat"]);
+  $("gz_schemeText").innerHTML = '<table class="rk-tbl" style="width:100%;border-collapse:collapse;font-size:13.5px"><tbody>' + rowsTxt.map(r => '<tr><th scope="row" style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--grid)">' + esc(r[0]) + '</th><td style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--grid)">' + esc(r[1]) + "</td></tr>").join("") + "</tbody></table>";
+  if (schTimer == null){ play.setAttribute("aria-pressed", "false"); play.textContent = "▶ Lejátszás"; }
+}
+function schStop(){ if (schTimer){ clearInterval(schTimer); schTimer = null; } const p = $("gz_schPlay"); if (p){ p.setAttribute("aria-pressed", "false"); p.textContent = "▶ Lejátszás"; } }
+
 
   // ---------------------------------------------------------------- LNG-terminálok (GIE ALSI)
   const LNG_NEAR = ["HR","PL","GR","IT"];     // a Magyarországot ellátó vagy ahhoz közeli útvonalak országai (adriai, lengyel, görög belépés)
@@ -763,7 +854,7 @@ function proxySection(){
   function render(){
     if (!G){ ALL.forEach(id => $(id).style.display = "none"); return; }
     ALL.forEach(id => $(id).style.display = "");
-    chips(); winSection(); huSection(); seasonSection(); injSection(); nbSection(); flowSection(); proxySection(); lngSection();
+    chips(); winSection(); huSection(); seasonSection(); injSection(); nbSection(); flowSection(); schemeSection(); proxySection(); lngSection();
   }
   ZOOM_CB = (n, back) => { gasN = n; gasBack = back; render(); };
   async function load(){

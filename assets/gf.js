@@ -36,6 +36,7 @@
     { href: "rendszerkep.html", t: "Aktuális rendszerkép", also: ["hatarok.html", "muszaki.html", "europa.html"] },
     { href: "historikus.html", t: "Historikus adatok" },
     { href: "eromuvek.html", t: "Erőművek és termelőegységek" },
+    { href: "magyarazo.html", t: "Hogyan működik?" },
     { href: "idojaras.html", t: "Időjárási adatok" },
     { href: "aszaly.html", t: "Aszály és talaj" },
     { href: "forgotomeg.html", t: "Forgó tömeg (becslés)" },

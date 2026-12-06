@@ -93,6 +93,8 @@ bash scripts/gyors_teszt.sh [oldalnév…]   # gyors helyi ellenőrzés commit e
 python -I tests/test_tokens.py      # a v3 vizuális nyelv tokenjei: sorozatszínek, színpad, kontraszt, minőség-osztályok, mozgás
 python -I tests/test_ovf.py          # az OVF-gyűjtő kitalált klienssel: paraméter-besorolás, EOV→WGS84, kifejezett időszak, szeletelés, napi lefedettség, cache, hibakezelés
 node tests/test_gfovf.js            # az Aszály oldal számítási rétege: frissesség, csoportosítás, ablakösszeg, országos összesítés, korreláció, hónapátlag-levonás
+node tests/test_gfexplain.js         # a „Hogyan működik?” ábrák: lépések, kiemelés, léptetés, szövegek, kitalált adat tilalma
+node tests/test_gfscheme.js          # a műszaki sémák rajzelemei: vonalvastagság, irány, hiányzó adat, felezőpont, tartályszint
 python -I tests/test_wxhist.py       # az időjárási múlt-adattár: kérés, szökőév, legalább 4 helyes átlag, hiányzó érték null, determinisztikus fájl, manifest
 node tests/test_gfwx.js             # az Időjárás–energia összefüggések számításai: párok, sávmedián és kvartilis, napi párok, hétvége, hiányzó adat
 node tests/test_gfday.js            # „A nap alakja” számításai: helyi nap (23/24/25 óra), nettó terhelés, esti rámpa, órás ár, megfigyelési szabályok
@@ -321,6 +323,31 @@ A `jao.py` az első futáskor egy órányi `finalComputation`, `netPos` és `max
 - **Összefüggések (D):** az OVF országos napi átlaghőmérséklete és az ENTSO-E napi fogyasztás (hétköznap/hétvége, 2 °C-os sávmedián, saját hőség- és fagyküszöb, nem hivatalos riasztási fokozat); az országos aszályindex- és vízhiány-medián és az ENTSO-E napi fogyasztás, vízerő-, nap- és szélerőművi termelés korrelációja (legalább 30 közös nap, nyers és hónapátlag-levonott r, az időszak és az n mellette). **Összefüggés, nem bizonyított ok.** Csak tényleges közös időszakon számol, különben kimondja, hogy nincs elég adat.
 - **Első üzembe helyezés:** Actions → „Aszály és talaj adatok (OVF)” → Run workflow, `feltoltes = igen` (60 nap óraadat a napi sorhoz) és `multbeli_osszesites = igen` (országos összesítés 2010-től, hosszabb futás). Utána az Adatfrissítés elindul. A sandbox az OVF-et nem éri el, ezért az élő működés az első futásig nem ellenőrzött; a gyűjtő és az oldal kitalált klienssel, illetve demo adattal tesztelt.
 - **Ismert korlátok:** tájékoztató adat (az adatsorok egy része nem feldolgozott); a skála és az előjel meghatározatlan; a saját napi sor a visszatöltésig rövid lehet; az országos érték az állomások egyszerű összesítése, nem területsúlyozott; az 1 órás őszi óraátállítási kétértelműség; az API-t az OVF előzetes értesítés nélkül módosíthatja (a gyűjtő ilyenkor hibát jelez, és az előző fájl marad).
+
+## Műszaki sémák (gáz gépészeti rajz, villamos egyvonalas rajz)
+
+Két oldalon kapcsolási rajz is van a számok mellett. Új adatforrás és új gyűjtés nélkül, a meglévő fájlokból rajzol.
+
+| Oldal | Kártya | Adat | Mit mutat |
+|---|---|---|---|
+| `foldgaz.html` | „A magyar gázrendszer gépészeti sémája” | `gas.json` (ENTSOG határpontok, GIE AGSI+ tározók) | országonkénti napi nettó áramlás, tározó töltöttsége, besajtolás/kivétel, a felhasználás számított közelítése (hazai kitermelés nélkül) |
+| `hatarok.html` | „Egyvonalas séma: a határkeresztező kapcsolatok” | `data.json` (ENTSO-E 12.1.G) | szomszédonkénti óránkénti nettó áramlás egy jelképes gyűjtősínen, számított nettó import (a hiányzó határ nélkül, részlegesként jelölve) |
+
+- Közös rajzelemek: `assets/gfscheme.js` (csövek, szelep, kompresszor, tartály, gyűjtősín, megszakító, szakaszoló), stílusok a `assets/gf.css` végén (`.sc-*`).
+- Szabályok: a cső teste állandó vastagságú, a benne futó vonal vastagsága a mennyiséggel nő (négyzetgyökös skála, az elmúlt 365 nap / 7 nap maximumához); az irányt a nyílhegy mutatja csökkentett mozgásnál is; a hiányzó adat szaggatott „nincs adat” vezeték, nem nulla; a szelepek, a kompresszor, a megszakítók és a szakaszolók jelképesek, üzemállapotot nem mutatnak; nincs vezetéknyomvonal, feszültségszint vagy topológia.
+- Tesztek: `node tests/test_gfscheme.js` (tiszta számítások), `python3 tests/test_pages.py semak` (böngészős: irányok, értékek a fájlból, hiányzó adat, csökkentett mozgás, csúszka, lejátszás).
+- Ismert korlát: a sémák PNG-ként nem menthetők (a többi grafikon mentőgombja csak a beágyazott stílusú ábrákat másolja).
+
+## Hogyan működik? (animált magyarázó ábrák, `magyarazo.html`)
+
+Hat lépésenként magyarázó, animált ábra, új adatforrás és új gyűjtés nélkül: szélerőmű (hajtóműves / direkt hajtású), napelem, gázturbina (egyszerű / kombinált ciklus), nyomottvizes atomerőmű (a folyóvizes hűtéssel), rendszeregyensúly és frekvencia, vízerőmű.
+
+- A bal oldalon a lépés szövege, a jobb oldalon az SVG-ábra; a lépés kiemeli az érintett elemeket, a többi halványodik, a feliratok eltűnnek. Szünet gomb, lépések gombbal, pöttyökkel és nyílbillentyűvel is; csökkentett mozgásnál az ábra áll, és nem lép magától tovább.
+- Az ábra az **elvet** mutatja: az arányok, a fordulatszám és a mozgás sebessége szemléltetők, ezt minden ábra alatt kimondjuk. Nincs kitalált gépadat (nyomás, hőmérséklet, típusadat).
+- Az ábra alatti sáv a legutóbbi mért értéket mutatja a meglévő fájlokból, minőségjelölővel és forrással: termelés (`engineer.json`, ENTSO-E), a kihasználtság számított jelöléssel, a Paks-blokkok blokkszintű értéke (ENTSO-E, 100 MW feletti egységek), a hálózati frekvencia (`frequency.json`, Energy-Charts). A mozgást az érték nem vezérli. Hiányzó fájlnál az érték nincs kitalálva, a sáv kimondja.
+- Kódok: `assets/gfexplain.js` (közös alap, tiszta részekkel), `assets/gfexplain-scenes.js` (jelenetek és lépésszövegek), stílusok az `assets/gf.css` végén (`.ex-*`).
+- Tesztek: `node tests/test_gfexplain.js`, `python3 tests/test_pages.py magyarazo`.
+- Nincs benne: Duna vízállás/vízhőmérséklet/vízhozam. Az OVF engedélyezte az adatok használatát, a gyűjtés és a Paks-hűtés ábrájának élő adata külön lépésben kerülhet be.
 
 ## Forgó tömeg (4a részfeladat, `forgotomeg.html`)
 

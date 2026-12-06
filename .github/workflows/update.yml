@@ -53,6 +53,8 @@ jobs:
           python -I tests/test_hupx.py
           python -I tests/test_ovf.py
           node tests/test_gfovf.js
+          node tests/test_gfscheme.js
+          node tests/test_gfexplain.js
           python -I tests/test_jao.py
           python -I tests/test_weather.py
           python -I tests/test_publish.py

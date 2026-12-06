@@ -27,6 +27,9 @@
 <script src="assets/gfwx.js"></script>
 <script src="assets/gfwxchart.js"></script>
 <script src="assets/gfovf.js"></script>
+<script src="assets/gfscheme.js"></script>
+<script src="assets/gfexplain.js"></script>
+<script src="assets/gfexplain-scenes.js"></script>
 <script src="assets/gfstress.js"></script>
 <script src="assets/gfinertia.js"></script>
 <script src="assets/gfspa.js"></script>
@@ -47,6 +50,7 @@
         <li><a href="#elemzesek">Elemzések</a></li>
         <li><a href="#piac">Villamosenergia-piac</a></li>
         <li><a href="#eromuvek">Erőművek</a></li>
+        <li><a href="#magyarazo">Hogyan működik?</a></li>
         <li><a href="#idojaras">Időjárás, aszály és földgáz</a></li>
         <li><a href="#historikus">Historikus adatok</a></li>
         <li><a href="#modszertan">Módszertan</a></li>
@@ -56,7 +60,7 @@
   </div>
 </header>
 
-<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav><p class="nsmsg">Az elemzőplatform JavaScripttel működik. Az egyedi elemzések: <a href="adatelemzesek/napenergia-es-arak.html">napenergia és árak</a>, <a href="adatelemzesek/nap-es-szel.html">nap és szél</a>, <a href="adatelemzesek/importfuggoseg-2020-2026.html">importfüggőség</a>, <a href="adatelemzesek/termelesi-mix-2020-2026.html">termelési mix</a>. Az adatforrások és a módszertan: <a href="modszertan.html?modul=1">Módszertan</a>.</p></noscript>
+<noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav><p class="nsmsg">Az elemzőplatform JavaScripttel működik. Az egyedi elemzések: <a href="adatelemzesek/napenergia-es-arak.html">napenergia és árak</a>, <a href="adatelemzesek/nap-es-szel.html">nap és szél</a>, <a href="adatelemzesek/importfuggoseg-2020-2026.html">importfüggőség</a>, <a href="adatelemzesek/termelesi-mix-2020-2026.html">termelési mix</a>. Az adatforrások és a módszertan: <a href="modszertan.html?modul=1">Módszertan</a>.</p></noscript>
 <noscript><ul><li><a href="elemzesek/importfuggoseg.html">Importfüggőség</a></li><li><a href="elemzesek/napenergia-reszarany.html">Napenergia részaránya</a></li><li><a href="elemzesek/napenergia-es-esti-rampa.html">Napenergia és esti rámpa</a></li><li><a href="elemzesek/negativ-arak.html">Negatív HUPX-árak</a></li><li><a href="elemzesek/szomszedos-zonak-arai.html">Szomszédos zónák árai</a></li><li><a href="elemzesek/termelesi-mix.html">Termelési mix átalakulása</a></li><li><a href="elemzesek/megujulok-es-szabalyozas.html">Megújulók és szabályozás</a></li><li><a href="elemzesek/kiesesek-es-importigeny.html">Kiesések és importigény</a></li><li><a href="elemzesek/co2-intenzitas.html">CO₂-intenzitás</a></li><li><a href="elemzesek/szezonalis-trendek.html">Szezonális trendek</a></li></ul></noscript>
 
 <main id="main" tabindex="-1" class="spa">
@@ -97,22 +101,27 @@
     <div class="mod" data-notitle data-src="eromuvek.html"><p class="hint">Az erőművi adatok betöltése…</p></div>
   </section>
 
+  <section id="magyarazo" class="spa-sec" aria-labelledby="h-magyarazo">
+    <header class="sec-head"><p class="num">06</p><h2 id="h-magyarazo">Hogyan működik?</h2><p class="sec-sub">Animált, lépésenként magyarázó ábrák a szélerőműről, a napelemről, a gáz-, atom- és vízerőműről, valamint a rendszeregyensúlyról és a frekvenciáról.</p></header>
+    <div class="mod" data-notitle data-src="magyarazo.html"><p class="hint">Az ábrák betöltése…</p></div>
+  </section>
+
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
-    <header class="sec-head"><p class="num">06</p><h2 id="h-idojaras">Időjárás, aszály és földgáz</h2><p class="sec-sub">Hőmérséklet, napsugárzás és szél a termeléssel és a fogyasztással; aszály és talajnedvesség az OVF állomásaiból; gáztározók és határpontok.</p></header>
+    <header class="sec-head"><p class="num">07</p><h2 id="h-idojaras">Időjárás, aszály és földgáz</h2><p class="sec-sub">Hőmérséklet, napsugárzás és szél a termeléssel és a fogyasztással; aszály és talajnedvesség az OVF állomásaiból; gáztározók és határpontok.</p></header>
     <div class="mod" data-src="idojaras.html"><p class="hint">Az időjárási adatok betöltése…</p></div>
     <div id="aszaly"><div class="mod" data-src="aszaly.html"><p class="hint">Az aszály és talaj adatok betöltése…</p></div></div>
     <div class="mod" data-src="foldgaz.html"></div>
   </section>
 
   <section id="historikus" class="spa-sec" aria-labelledby="h-historikus">
-    <header class="sec-head"><p class="num">07</p><h2 id="h-historikus">Historikus adatok</h2><p class="sec-sub">Időszak, felbontás, összehasonlítás és letöltés.</p></header>
+    <header class="sec-head"><p class="num">08</p><h2 id="h-historikus">Historikus adatok</h2><p class="sec-sub">Időszak, felbontás, összehasonlítás és letöltés.</p></header>
     <div class="mod" data-src="historikus.html"><p class="hint">A historikus adatok betöltése…</p></div>
     <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-src="forgotomeg.html"></div></details>
     <details class="mod-fold"><summary>Stresszradar</summary><div class="mod" data-src="stresszradar.html"></div></details>
   </section>
 
   <section id="modszertan" class="spa-sec" aria-labelledby="h-modszertan">
-    <header class="sec-head"><p class="num">08</p><h2 id="h-modszertan">Módszertan</h2><p class="sec-sub">Források, számítások és az adatok korlátai.</p></header>
+    <header class="sec-head"><p class="num">09</p><h2 id="h-modszertan">Módszertan</h2><p class="sec-sub">Források, számítások és az adatok korlátai.</p></header>
     <details class="mod-fold"><summary>Módszertan és adatforrások</summary><div class="mod" data-src="modszertan.html"></div></details>
     <details class="mod-fold"><summary>Rólunk</summary><div class="mod" data-src="rolunk.html"></div></details>
   </section>

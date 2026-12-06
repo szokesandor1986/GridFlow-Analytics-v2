@@ -837,7 +837,7 @@ QUALITY_TXT = {"végleges": ("final", "Végleges"), "előzetes": ("prelim", "El�
 
 
 MENU = [("index.html", "Főoldal"), ("elemzesek.html", "Elemzések"), ("rendszerkep.html", "Adatok: aktuális rendszerkép"), ("historikus.html", "Historikus adatok"),
-        ("eromuvek.html", "Erőművek és termelőegységek"), ("idojaras.html", "Időjárási adatok"), ("aszaly.html", "Aszály és talaj"), ("forgotomeg.html", "Forgó tömeg"), ("stresszradar.html", "Stresszradar"), ("foldgaz.html", "Földgáz és tárolók"),
+        ("eromuvek.html", "Erőművek és termelőegységek"), ("magyarazo.html", "Hogyan működik?"), ("idojaras.html", "Időjárási adatok"), ("aszaly.html", "Aszály és talaj"), ("forgotomeg.html", "Forgó tömeg"), ("stresszradar.html", "Stresszradar"), ("foldgaz.html", "Földgáz és tárolók"),
         ("nemzetkozi.html", "Nemzetközi összehasonlítás"), ("modszertan.html", "Módszertan és adatforrások"), ("rolunk.html", "Rólunk")]
 
 
