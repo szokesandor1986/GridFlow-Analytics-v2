@@ -109,13 +109,14 @@ ok(P3.outageNow(o, Date.parse("2026-11-22T12:00:00Z")) && !P3.outageNow(o, Date.
 
 // ---------------------------------------------------------------- erőműsémák: melyik séma, mi a mozgás valós alapja
 console.log("[séma és mozgás]");
-const SCN = { nuclear: {}, hydro: {}, ccgt: {}, coal: {}, gt: {}, geo: {}, solar: {}, wind: {}, storage: {}, bio: {} };
+const SCN = { nuclear: {}, hydro: {}, ccgt: {}, coal: {}, gt: {}, geo: {}, kelenfold: {}, solar: {}, wind: {}, storage: {}, bio: {} };
 const pk = doc.plants.find(p => p.id === "paks");
 ok(P3.sceneFor(pk, SCN) === "nuclear", "Paks → atomerőmű-séma");
 ok(P3.sceneFor(doc.plants.find(p => p.id === "tiszalok"), SCN) === "hydro", "a vízerőmű → vízerőmű-séma");
 ok(P3.sceneFor(doc.plants.find(p => p.id === "gonyu"), SCN) === "ccgt", "Gönyű (kombinált ciklus) → kombinált ciklusú séma");
 const byid = id => doc.plants.find(p => p.id === id);
 ok(P3.sceneFor(byid("liter"), SCN) === "gt" && P3.sceneFor(byid("sajoszoged"), SCN) === "gt" && P3.sceneFor(byid("lorinci"), SCN) === "gt", "az egyszerű gázturbinás erőművekhez gázturbinás séma tartozik, nem kombinált ciklusú");
+ok(P3.sceneFor(byid("kelenfold"), SCN) === "kelenfold" && P3.sceneFor(byid("gonyu"), SCN) === "ccgt", "Kelenföld a saját általános szerkezetű sémáját kapja, a többi kombinált ciklusú erőmű a kombinált ciklusú sémát");
 ok(P3.sceneFor(byid("matra"), SCN) === "coal" && P3.sceneFor(byid("tura_geo"), SCN) === "geo", "szénerőmű → szénsémája, geotermikus erőmű → geotermikus séma");
 ok(["solar", "wind", "storage"].every(k => doc.plants.filter(p => p.kind === k).every(p => P3.sceneFor(p, SCN) === k)), "minden napelemes, szél- és tárolóerőműhöz a saját típusa szerinti séma tartozik");
 ok(doc.plants.every(p => P3.sceneFor(p, SCN) !== null), "az adatbázis minden erőművéhez tartozik séma (" + doc.plants.length + " erőmű)");

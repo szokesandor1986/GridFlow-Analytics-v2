@@ -29,7 +29,7 @@ ok(near(n2.waste * 2, n.waste, 1e-9) && SC.physics.nuclear(100, 40, 14, 1500).dT
 
 // ---- jelenetek
 ok(SC.order.join() === "ccgt,hydro,nuclear", "három részletes séma (gázerőmű, vízerőmű, atomerőmű), rögzített sorrendben");
-ok(SC.order2.join() === "coal,gt,geo,solar,wind,storage,bio", "hét további típus-séma (szén, gázturbina, geotermikus, nap, szél, tároló, biomassza és biogáz), rögzített sorrendben");
+ok(SC.order2.join() === "coal,gt,geo,solar,wind,storage,bio,kelenfold", "nyolc további séma (szén, gázturbina, geotermikus, nap, szél, tároló, biomassza és biogáz, kelenföldi erőmű), rögzített sorrendben");
 const BAD = /(?<![\p{L}])áram(?![\p{L}])|(?<![\p{L}])áramot|áramtermel|áramrendszer/iu, BADJS = /NaN|undefined/;   // az „egyenáram”, „áramlás” szó rendben van, a villamos energia helyén álló „áram” nem
 const DOSSIER_BAD = /áramtermel|áramrendszer|(?<![\p{L}])áramot (?:termel|ad|szolgáltat)|villamos áram(?![\p{L}])/iu;   // a dossziékban a „zárlati áram”, „névleges áram” (A) rendben van; az energia helyén álló „áram” nem
 const defaults = d => { const o = {}; (d.controls || []).forEach(c => o[c.id] = c.value); return o; };
