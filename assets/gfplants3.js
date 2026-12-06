@@ -36,10 +36,10 @@
 
   // ------------------------------------------------------------------ erőműsémák (GFPlantScenes) és a mozgás valós alapja
   // Melyik séma tartozik az erőműhöz.
-  //  SCENE_PLANT: az erőmű azonosítója szerint (ha ismert a szerkezete: kombinált ciklusú gázerőmű, gázturbinás csúcserőmű, geotermikus erőmű).
+  //  SCENE_PLANT: az erőmű azonosítója szerint (ha ismert a szerkezete: a kelenföldi erőmű általános szerkezete, kombinált ciklusú gázerőmű, gázturbinás csúcserőmű, geotermikus erőmű).
   //  SCENE_KIND: különben a típusa szerint (elvi séma; ilyenkor a séma ezt ki is mondja).
   //  A kombinált ciklusú sémához azok a gázerőművek tartoznak, ahol gáz- és gőzturbina is van (OSM, ENTSO-E egységnevek, üzemeltetői közlés).
-  var SCENE_PLANT = { gonyu: "ccgt", csepel: "ccgt", dunamenti: "ccgt", kispest: "ccgt", kelenfold: "ccgt", sajoszoged: "gt", liter: "gt", lorinci: "gt", tura_geo: "geo" };
+  var SCENE_PLANT = { gonyu: "ccgt", csepel: "ccgt", dunamenti: "ccgt", kispest: "ccgt", kelenfold: "kelenfold", sajoszoged: "gt", liter: "gt", lorinci: "gt", tura_geo: "geo" };
   var SCENE_KIND = { nuclear: "nuclear", hydro: "hydro", coal: "coal", gas: "ccgt", solar: "solar", wind: "wind", storage: "storage", bio: "bio" };
   var BIOGAS = { szarvas_biogaz: 1, nagykoros_biogaz: 1, zoldforras: 1, csongrad_biogaz: 1 };
   P3.sceneFor = function (p, SC) {
