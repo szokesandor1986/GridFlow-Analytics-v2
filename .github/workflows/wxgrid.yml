@@ -1,0 +1,54 @@
+name: Rácsos időjárás
+
+# A szél-, csapadék-, napsugárzás- és hőmérséklet-térképek rácsos adata az Open-Meteo-ról (wxgrid.json), háromóránként.
+# Kézzel is indítható: Actions -> Rácsos időjárás -> Run workflow.
+# Az eredmény a repó "data" ágára kerül (nem a main-re), mentés után a workflow elindítja az Adatfrissítést, ami közzéteszi.
+# Az Open-Meteo ingyenes API-ja csak nem kereskedelmi célra használható; az adat CC BY 4.0 (forrásmegjelölés az oldalon).
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: wxgrid
+  cancel-in-progress: false
+
+jobs:
+  wxgrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Függőségek
+        run: pip install -r requirements.txt
+
+      - name: Teszt (kitalált klienssel, hálózat nélkül)
+        run: python -I tests/test_wxgrid.py
+
+      - name: Korábbi adat betöltése (data ág)
+        run: bash scripts/load_data.sh wxgrid.json
+
+      - name: Adatgyűjtés (Open-Meteo)
+        run: python wxgrid.py --out wxgrid.json
+
+      - name: Mentés a data ágra
+        env:
+          DATA_MSG: wxgrid.json frissítése
+        run: |
+          if [ -f wxgrid.json ]; then bash scripts/save_data.sh wxgrid.json; else echo "Nincs wxgrid.json, nincs mit menteni."; fi
+
+      - name: Közzététel indítása
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main
