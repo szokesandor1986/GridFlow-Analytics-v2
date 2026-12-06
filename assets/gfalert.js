@@ -20,7 +20,7 @@
     unplanned: { warn: 200, high: 500, staleHours: 6 },       // MW összes nem tervezett, azonosítható kiesés; a HUPX-fájl ennél régebbi állapotát nem használjuk
     net: { pct: 99, floorMw: 1500, minDays: 14 }               // nettó import/export a saját adatablak szélső 1 %-ában és legalább ekkora
   };
-  A.LEVELS = { info: "FIGYELEM", high: "MAGAS", extreme: "RENDKÍVÜLI" };
+  A.LEVELS = { info: "Figyelem", high: "Magas", extreme: "Rendkívüli" };
   var RANK = { extreme: 3, high: 2, info: 1 };
   var TZ = "Europe/Budapest";
 

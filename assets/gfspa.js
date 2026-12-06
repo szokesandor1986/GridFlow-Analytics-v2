@@ -12,11 +12,13 @@
 
   // fájl -> szakasz azonosító (a modulok közti hivatkozások átírásához)
   var SECTION_OF = {
-    "index.html": "rendszerallapot", "figyelo.html": "figyelo", "fooldal.html": "rendszerallapot", "rendszerkep.html": "rendszerallapot", "muszaki.html": "rendszerallapot",
-    "hatarok.html": "terkepek", "elemzesek.html": "elemzesek", "europa.html": "piac", "nemzetkozi.html": "piac",
-    "eromuvek.html": "eromuvek", "magyarazo.html": "magyarazo", "idojaras.html": "idojaras", "aszaly.html": "aszaly", "foldgaz.html": "idojaras",
-    "historikus.html": "historikus", "forgotomeg.html": "historikus", "stresszradar.html": "historikus",
-    "modszertan.html": "modszertan", "rolunk.html": "modszertan", "adatok.html": "rendszerallapot", "stilus.html": "modszertan"
+    "index.html": "most", "figyelo.html": "most", "fooldal.html": "most", "muszaki.html": "most", "adatok.html": "most",
+    "eromuvek.html": "eromuvek",
+    "europa.html": "piac", "nemzetkozi.html": "piac", "hatarok.html": "piac",
+    "rendszerkep.html": "halozat", "magyarazo.html": "halozat", "forgotomeg.html": "halozat", "stresszradar.html": "halozat",
+    "idojaras.html": "idojaras", "aszaly.html": "aszaly", "foldgaz.html": "idojaras",
+    "elemzesek.html": "elemzesek", "historikus.html": "adattar",
+    "modszertan.html": "modszertan", "rolunk.html": "modszertan", "stilus.html": "modszertan"
   };
   S.SECTION_OF = SECTION_OF;
 

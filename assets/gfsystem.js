@@ -178,7 +178,7 @@
     var cx = busX + busW / 2;
 
     // --- termelés
-    text(g, gx, 22, "TERMELÉS", "rk-h");
+    text(g, gx, 22, "Termelés", "rk-h");
     m.gen.forEach(function (t, i) {
       var y = y0 + i * step, yc = y + rowH / 2;
       box(g, gx, y, gw, rowH, { rx: 8 });
@@ -196,7 +196,7 @@
 
     // --- átviteli hálózat (gerinc)
     el("rect", { x: busX, y: busY, width: busW, height: busH, rx: 9, "class": "rk-bus" }, g);
-    text(g, cx, compact ? 18 : 18, "ÁTVITELI HÁLÓZAT", "rk-h", { "text-anchor": "middle" });
+    text(g, cx, compact ? 18 : 18, "Átviteli hálózat", "rk-h", { "text-anchor": "middle" });
     var supply = m.load;       // az átvitt teljesítmény nagyságrendje: a fogyasztás
 
     // --- elosztóhálózat és fogyasztás
@@ -211,7 +211,7 @@
       el("circle", { cx: 422, cy: dist.y + dist.h / 2, r: 11, "class": "rk-tr" }, g); el("circle", { cx: 434, cy: dist.y + dist.h / 2, r: 11, "class": "rk-tr" }, g);
       text(g, 428, dist.y + dist.h / 2 - 20, "alállomás", "rk-sm rk-mu", { "text-anchor": "middle" });
       box(g, dist.x, dist.y, dist.w, dist.h, { dashed: true });
-      text(g, dist.x + dist.w / 2, dist.y + 28, "ELOSZTÓHÁLÓZAT", "rk-h", { "text-anchor": "middle" });
+      text(g, dist.x + dist.w / 2, dist.y + 28, "Elosztóhálózat", "rk-h", { "text-anchor": "middle" });
       text(g, dist.x + dist.w / 2, dist.y + 50, "120 kV és alatta", "rk-sm rk-mu", { "text-anchor": "middle" });
       text(g, dist.x + dist.w / 2, dist.y + 76, "mérés nem közölt", "rk-sm rk-mu", { "text-anchor": "middle" });
       flow(g, "M" + (dist.x + dist.w) + "," + (dist.y + dist.h / 2) + " H" + (cons.x - 4), supply, { color: "var(--ink2)", head: { x: cons.x, y: dist.y + dist.h / 2, dir: "r" } });
@@ -223,7 +223,7 @@
 
     // --- fogyasztás
     box(g, cons.x, cons.y, cons.w, cons.h);
-    text(g, cons.x + 16, cons.y + 26, "FOGYASZTÁS", "rk-h");
+    text(g, cons.x + 16, cons.y + 26, "Fogyasztás", "rk-h");
     text2(g, cons.x + 16, cons.y + 72, [[nf(m.load, 0), "rk-big"], [" MW", "rk-n rk-mu"]]);
     var sub = m.loadForecast != null ? "day-ahead előrejelzés " + nf(m.loadForecast, 0) + " MW, eltérés " + sg(m.load - m.loadForecast, 0) + " MW" : "day-ahead előrejelzés: nincs adat";
     text(g, cons.x + 16, cons.y + 96, sub, "rk-sm rk-mu");
@@ -237,7 +237,7 @@
 
     // --- rendszeregyensúly
     box(g, bal.x, bal.y, bal.w, bal.h);
-    text(g, bal.x + 16, bal.y + 26, "RENDSZEREGYENSÚLY", "rk-h");
+    text(g, bal.x + 16, bal.y + 26, "Rendszeregyensúly", "rk-h");
     if (m.freq) text2(g, bal.x + 16, bal.y + 66, [[nf(m.freq.hz, 3), "rk-bigm"], [" Hz", "rk-n rk-mu"]]); else text(g, bal.x + 16, bal.y + 66, "nincs adat", "rk-n rk-mu");
     text(g, bal.x + 16, bal.y + 84, "hálózati frekvencia" + (m.freq && window.GF && GF.stamp ? ", " + (/(\d{1,2}:\d{2})/.exec(GF.stamp(m.freq.ts)) || [0, ""])[1] : ""), "rk-sm rk-mu");
     freqGauge(g, bal.x + 16, bal.y + 100, bal.w - 32, m.freq ? m.freq.hz : null);
@@ -252,20 +252,20 @@
     // --- tárolás
     box(g, sto.x, sto.y, sto.w, sto.h, { dashed: true });
     if (!compact) {
-      text(g, sto.x + sto.w / 2, sto.y + 28, "TÁROLÁS", "rk-h", { "text-anchor": "middle" });
+      text(g, sto.x + sto.w / 2, sto.y + 28, "Tárolás", "rk-h", { "text-anchor": "middle" });
       text(g, sto.x + sto.w / 2, sto.y + 54, "nincs közölt adat", "rk-n rk-mu", { "text-anchor": "middle" });
       text(g, sto.x + sto.w / 2, sto.y + 74, "az ENTSO-E nem közöl", "rk-sm rk-mu", { "text-anchor": "middle" });
       text(g, sto.x + sto.w / 2, sto.y + 90, "magyar tárolói termelést", "rk-sm rk-mu", { "text-anchor": "middle" });
       el("path", { d: "M" + (busX + busW) + "," + (sto.y + sto.h / 2) + " H" + sto.x, "class": "rk-wire rk-thin" }, g);
     } else {
-      text(g, sto.x + 16, sto.y + 26, "TÁROLÁS", "rk-h");
+      text(g, sto.x + 16, sto.y + 26, "Tárolás", "rk-h");
       text(g, sto.x + 16, sto.y + 50, "nincs közölt adat", "rk-n rk-mu");
       text(g, sto.x + 16, sto.y + 70, "az ENTSO-E nem közöl magyar tárolói termelést", "rk-sm rk-mu");
     }
 
     // --- határkeresztező kapcsolatok
     var laneY = compact ? 1046 : 526;
-    text(g, compact ? 12 : 16, laneY - (compact ? 24 : 40), "HATÁRKERESZTEZŐ KAPCSOLATOK", "rk-h");
+    text(g, compact ? 12 : 16, laneY - (compact ? 24 : 40), "Határkeresztező kapcsolatok", "rk-h");
     text(g, compact ? 12 : (W - 16), laneY - (compact ? 6 : 40), "fizikai áramlás: + import, − export", "rk-sm rk-mu", compact ? null : { "text-anchor": "end" });
     if (!compact) {
       var nodeY = 600, nw = 124, nh = 64, nx0 = 14, nst = 158;
