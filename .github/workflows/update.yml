@@ -55,6 +55,7 @@ jobs:
           node tests/test_gfovf.js
           node tests/test_gfscheme.js
           node tests/test_gfexplain.js
+          node tests/test_gfplant.js
           python -I tests/test_jao.py
           python -I tests/test_weather.py
           python -I tests/test_publish.py
