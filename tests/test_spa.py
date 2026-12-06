@@ -108,6 +108,14 @@ def main():
         pg.click("nav a[href='#adattar']"); pg.wait_for_timeout(900)
         check(pg.evaluate("location.hash") == "#adattar" and pg.evaluate("document.getElementById('adattar').getBoundingClientRect().top") < 220, "a menü az Adattárhoz görget")
         pg.close()
+        pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(2200)
+        for sec in ("piac", "eromuvek", "halozat"):
+            pg.click("nav a[href='#%s']" % sec); pg.wait_for_timeout(1200)
+            cur = pg.evaluate("(document.querySelector('nav a[aria-current]')||{getAttribute:()=>null}).getAttribute('href')")
+            check(cur == "#" + sec, "a menü a látott fejezetet jelöli: #%s (jelölt: %s)" % (sec, cur))
+        nopen = pg.evaluate("document.querySelectorAll('details.mod-fold[open]').length"); H2 = pg.evaluate("document.body.scrollHeight")
+        check(nopen == 0 and H2 < 16000, "a fejezetre ugrás nem nyit meg lenyílót és az oldal rövid marad (%d nyitott, %d px)" % (nopen, H2))
+        pg.close()
         for old, new in (("rendszerallapot", "most"), ("terkepek", "piac"), ("magyarazo", "halozat"), ("historikus", "adattar")):
             pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1#" + old); pg.wait_for_timeout(2200)
             check(pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) < 260 and pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) > -400, "a régi #%s horgony az új #%s fejezetre visz" % (old, new))
@@ -127,6 +135,22 @@ def main():
         scroll_all(pg)
         check(pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, "nincs vízszintes túlcsordulás (mobil)")
         pg.close()
+        # --- a határáramlás-feliratok nem csúszhatnak a nagyítógombok alá és nem lóghatnak ki (valós adatban Ukrajna importja ilyen helyzet)
+        import json as _json
+        dd = _json.load(open(os.path.join(ROOT, "demo-data.json"), encoding="utf-8"))
+        ua = [x for x in dd["borders"] if x["code"] == "UA"][0]
+        ua["import_mw"] = [267.0] * len(ua["import_mw"]); ua["export_mw"] = [0.0] * len(ua["export_mw"])
+        body = _json.dumps(dd)
+        for w in (1554, 1000, 390):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.route("**/demo-data.json", lambda r: r.fulfill(body=body, content_type="application/json"))
+            pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(2200)
+            r = pg.evaluate("""()=>{const z=document.querySelector('#nowMap .gm-zoom').getBoundingClientRect(),m=document.querySelector('#nowMap svg').getBoundingClientRect(),bad=[];
+              document.querySelectorAll('#nowMap .gm-fl-t, #nowMap .gm-fl-s').forEach(t=>{const q=t.getBoundingClientRect();
+                const hit=!(q.right<z.left||q.left>z.right||q.bottom<z.top||q.top>z.bottom), out=q.right>m.right+1||q.left<m.left-1||q.top<m.top-1||q.bottom>m.bottom+1;
+                if(hit||out)bad.push(t.textContent)});return {n:document.querySelectorAll('#nowMap .gm-fl-t').length,bad}}""")
+            check(r["n"] == 7 and not r["bad"], "határáram-feliratok rendben %d px szélességnél (hét felirat, nincs ütközés: %s)" % (w, r["bad"]))
+            pg.close()
         # --- világos téma: a fejléc szövege olvasható (nem fehér a fehéren)
         pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.add_init_script("try{localStorage.setItem('gf-theme','light')}catch(e){}")
         pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(1200); pg.evaluate("document.documentElement.setAttribute('data-theme','light')"); pg.wait_for_timeout(200)
