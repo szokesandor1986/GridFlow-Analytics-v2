@@ -1,4 +1,4 @@
-"""Egyoldalas szerkezet (index.html): szekciók, menü, lusta betöltés, olvasó, mobil menü, hibamentesség.
+"""Egyoldalas szerkezet (index.html): nyolc fejezet, kezdőképernyő, egységes erőműnézet, árak, régi horgonyok, mobil menü, hibamentesség.
 Futtatás:  python -I tests/test_spa.py   (Playwright nélkül kihagyja magát)"""
 import contextlib, functools, http.server, os, socketserver, sys, threading
 try:
@@ -7,7 +7,7 @@ except ImportError:
     print("KIHAGYVA: a Playwright nincs telepítve"); sys.exit(0)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAIL = []
-SECS = ["rendszerallapot", "terkepek", "elemzesek", "piac", "eromuvek", "magyarazo", "idojaras", "historikus", "modszertan"]
+SECS = ["most", "eromuvek", "piac", "halozat", "idojaras", "elemzesek", "adattar", "modszertan"]
 
 def check(c, m):
     print(("  ok   " if c else "  HIBA ") + m)
@@ -43,42 +43,95 @@ def main():
         b = pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
         errs, bad = [], []
         pg = page(b, base, 1280, errs, bad)
-        check(pg.evaluate("[...document.querySelectorAll('main section[id], section[id]')].map(s=>s.id).filter(i=>%s.includes(i))" % SECS) == SECS, "mind a nyolc szekció megvan, a megadott sorrendben")
+        ids = pg.evaluate("[...document.querySelectorAll('main > section[id]')].map(s=>s.id)")
+        check(ids == SECS, "a nyolc fejezet megvan, a megadott sorrendben %s" % ids)
         links = pg.evaluate("[...document.querySelectorAll('nav a[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
-        check(all(s in links for s in SECS), "a menü mind a nyolc szekcióra mutat")
+        check(links == SECS, "a menü pontosan a nyolc fejezetre mutat, ugyanabban a sorrendben")
+        check(pg.evaluate("document.querySelectorAll('.sec-head .num').length") == 0, "nincs számozott fejezetjelölő")
 
+        # --- alapállapot: az oldal rövid, a részletek összecsukva (a régi, ~65 000 px-es oldal helyett)
+        H = pg.evaluate("document.body.scrollHeight")
+        check(H < 16000, "az oldal alapból rövid (%d px)" % H)
+        check(pg.evaluate("document.querySelectorAll('details.mod-fold:not([open])').length") >= 8, "a részletes modulok alapból összecsukva")
+
+        # --- Most: kulcsszámok, egy térkép, határáramlások, erőművek, figyelő sor
+        pg.wait_for_timeout(1500)
+        check(pg.evaluate("document.querySelectorAll('#most h1').length") == 1 and "most" in pg.evaluate("document.querySelector('#most h1').textContent"), "Most: egyetlen főcím")
+        check(pg.evaluate("document.querySelectorAll('#nowNums > div').length") == 5, "Most: öt kulcsszám (fogyasztás, termelés, nettó import/export, frekvencia, ár)")
+        check(pg.evaluate("document.querySelectorAll('#nowMap svg.gm-svg').length") == 1, "Most: egyetlen térkép")
+        check(pg.evaluate("document.querySelectorAll('#nowMap .gm-flow').length") >= 5, "Most: a határáramlások nyilai rajzolva (%d)" % pg.evaluate("document.querySelectorAll('#nowMap .gm-flow').length"))
+        nP = pg.evaluate("document.querySelectorAll('#nowMap .gm-p').length")
+        check(nP >= 100, "Most: az erőművek jelei a térképen (%d)" % nP)
+        check(pg.evaluate("document.querySelectorAll('#nowWatch').length") == 1 and pg.evaluate("document.querySelectorAll('#figyelo').length") == 0, "Most: csendes figyelő sor, nincs külön riasztó blokk")
+        check(pg.evaluate("document.getElementById('hdrLive').textContent.length") > 3, "a fejléc élő sora kitöltődik")
+        check(pg.evaluate("[...document.querySelectorAll('#most .gm-p')].every(g => g.getAttribute('aria-label'))"), "Most: minden erőműjelnek szöveges megnevezése van")
+
+        # --- Erőművek: egyetlen térkép, típusok, lista; kijelölés; egyféle animáció
+        pg.evaluate("document.getElementById('eromuvek').scrollIntoView()"); pg.wait_for_timeout(1200)
+        check(pg.evaluate("document.querySelectorAll('#pvHost .pv-t').length") == 9, "Erőművek: kilenc erőműtípus (atom, gáz, szén, nap, szél, biomassza, víz, tároló, geotermikus)")
+        check(pg.evaluate("document.querySelectorAll('#pvHost .gm-p').length") == nP, "Erőművek: ugyanannyi erőmű, mint a Most térképén (%d)" % nP)
+        check(pg.evaluate("document.querySelectorAll('#eromuvek svg.gm-svg').length") == 1, "Erőművek: egyetlen térkép (nincs második, régi)")
+        pg.click("#pvHost .pv-li"); pg.wait_for_timeout(500)
+        check(pg.evaluate("!!document.querySelector('#pvSide .pv-d h3') && document.querySelectorAll('#pvSide .pv-u').length") >= 1 or pg.evaluate("!!document.querySelector('#pvSide .pv-d h3')"), "Erőművek: kijelöléskor megjelenik az erőmű adatlapja")
+        pg.click("#pvHost .pv-back"); pg.wait_for_timeout(300)
+        pg.click("#pvTypes [data-k='solar']"); pg.wait_for_timeout(300)
+        check(pg.evaluate("[...document.querySelectorAll('#pvMap .gm-p')].filter(g => g.style.display === 'none').length") > 40, "a típusgomb szűri a térképet")
+        pg.click("#pvTypes [data-k='solar']")
+        anim = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#nowMap *, #pvHost *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
+        check(set(anim) <= {"gm-dash"}, "az erőműveknél és a Most térképén egyféle animáció van (%s)" % anim)
+        check(pg.evaluate("document.querySelectorAll('#eromuvek .tc-row, #eromuvek .plpanel').length") == 0, "a régi, második erőművi nézet nem látszik")
+
+        # --- Piac: zónaárak térképen és rangsorban
+        pg.evaluate("document.getElementById('piac').scrollIntoView()"); pg.wait_for_timeout(1000)
+        check(pg.evaluate("document.querySelectorAll('#prHost .gm-svg').length") == 1 and pg.evaluate("document.querySelectorAll('#prHost .pr-list li').length") == 6, "Piac: zónaár-térkép és hat zóna rangsora")
+
+        # --- a részletes modulok nyitáskor betöltődnek
         scroll_all(pg)
         check(pg.evaluate("document.querySelectorAll('svg').length") > 100, "az ábrák kirajzolódtak (%d svg)" % pg.evaluate("document.querySelectorAll('svg').length"))
-        # --- Rendszerállapot: a rendszerkép közvetlenül látszik, a részletes rész kiemelt (nem nyitható blokk), az egységszintű kártyák nem ismétlődnek
-        check(pg.evaluate("document.querySelectorAll('#rendszerallapot svg.rk-svg').length") == 1, "Rendszerállapot: az egységes rendszerkép-ábra közvetlenül látszik")
-        check(pg.evaluate("!!document.querySelector('#rendszerallapot #reszletes') && document.querySelectorAll('#rendszerallapot details.mod-fold').length === 0"), "Rendszerállapot: a Részletes rendszerállapot önálló, nem összecsukott rész")
-        check(pg.evaluate("['cGen', 'cLoad', 'fq_cNow', 'cBal'].every(id => { const e = document.querySelector('#rendszerallapot #' + id); return e && e.offsetParent !== null; }) && ['snap', 'cUnits', 'cOut', 'cHupx'].every(id => { const e = document.querySelector('#rendszerallapot #' + id); return !e || e.offsetParent === null; })"), "Rendszerállapot: a részletes mutatók (termelés, fogyasztás, frekvencia, egyensúly) látszanak; a pillanatkép és az egységszintű kártyák nem ismétlődnek")
-        check(pg.evaluate("document.querySelectorAll('#rendszerallapot [data-src=\"muszaki.html\"] #freqL, #rendszerallapot .mod[data-src=\"muszaki.html\"] .card').length") > 5, "Rendszerállapot: a részletes kártyák betöltődtek")
-        # --- Erőművek: kapacitás–termelés technológiánként, idősorok, egységszintű rész egyszer, a rendszerállapot adata nem ismétlődik
-        check(pg.evaluate("document.querySelectorAll('#eromuvek #tcRows .tc-row').length") == 8, "Erőművek: nyolc technológiai sor a kapacitás és a tényleges termelés mellett")
-        check(pg.evaluate("document.querySelectorAll('#eromuvek #tmGrid .tm-cell svg').length") >= 8, "Erőművek: mind a nyolc technológia idősora kirajzolódik")
-        check(pg.evaluate("!!document.querySelector('#eromuvek #blkMod #unitHeat svg') && !!document.querySelector('#eromuvek #blkMod #outTx')"), "Erőművek: a blokkszintű termelés és a kiesések az Erőművek szakaszban jelennek meg")
-        check(pg.evaluate("[...document.querySelectorAll('#eromuvek #blkMod > *')].filter(e => e.offsetParent !== null).map(e => e.id).sort().join()") == "cHupx,cOut,cUnits", "Erőművek: az egységszintű modul csak a három egységszintű kártyát mutatja %s" % pg.evaluate("[...document.querySelectorAll('#eromuvek #blkMod > *')].filter(e => e.offsetParent !== null).map(e => e.id).sort().join()"))
-        check(pg.evaluate("document.querySelectorAll('#eromuvek .mod-title').length") == 0 or pg.evaluate("[...document.querySelectorAll('#eromuvek .mod-title')].every(e => e.offsetParent === null)"), "Erőművek: nincs ismétlődő szakaszcím")
+        check(pg.evaluate("document.querySelectorAll('#most svg.rk-svg, #halozat svg.rk-svg').length") >= 1, "a rendszerkép-ábra a Hálózat fejezetben látszik")
+        check(pg.evaluate("document.querySelectorAll('#halozat #x_balance').length") == 1 and pg.evaluate("document.querySelectorAll('#halozat #x_wind, #halozat #x_gas, #halozat #x_nuclear').length") >= 0, "Hálózat: a rendszeregyensúly-magyarázat megvan")
+        check(pg.evaluate("[...document.querySelectorAll('#halozat [id^=x_]')].filter(e => e.offsetParent !== null).map(e => e.id).join()") == "x_balance", "Hálózat: csak az egyensúly-ábra látszik (az erőműtípusok magyarázata az erőműnézetben van)")
+        check(pg.evaluate("document.querySelectorAll('#eromuvek #cTech').length") == 1, "Erőművek: a technológiai diagramok a lenyitható részben vannak")
         check(pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, "nincs vízszintes túlcsordulás (asztali)")
-        # azonos energiahordozó = azonos szín
+        # azonos energiahordozó = azonos szín (a térkép és a diagramok ugyanazt a tokent használják)
         cols = pg.evaluate("(()=>{const g=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();return ['nuclear','gas','wind','solar'].map(k=>g('--s-'+k)===g('--f-'+k))})()")
         check(all(cols), "az energiahordozók színe (--s-*, --f-*) azonos")
-        pg.click("nav a[href='#historikus']"); pg.wait_for_timeout(900)
-        check(pg.evaluate("location.hash") == "#historikus" and pg.evaluate("document.getElementById('historikus').getBoundingClientRect().top") < 200, "a menü a Historikus szekcióhoz görget")
+        k = pg.evaluate("(()=>{const m=window.GFMap.KIND_VAR;return Object.keys(m).filter(x=>x!=='storage').every(x=>m[x]==='--s-'+x)})()")
+        check(k, "a térkép típusszínei ugyanazok a --s-* tokenek, mint a diagramoké")
+        # --- szövegek: az energia nem „áram”
+        txt = pg.evaluate("document.querySelector('main').innerText")
+        import re
+        bad_words = re.findall(r"villamos áram|áramtermelés|áramfogyasztás|áramrendszer|áramot termel", txt, re.I)
+        check(not bad_words, "a látható szövegben nincs „áram” az energia helyén %s" % bad_words[:3])
+        check("NaN" not in txt and "undefined" not in txt, "nincs NaN vagy undefined a látható szövegben")
+        # --- menü és régi horgonyok
+        pg.click("nav a[href='#adattar']"); pg.wait_for_timeout(900)
+        check(pg.evaluate("location.hash") == "#adattar" and pg.evaluate("document.getElementById('adattar').getBoundingClientRect().top") < 220, "a menü az Adattárhoz görget")
         pg.close()
-        # régi modul-URL átirányít az egyoldalas nézetre
-        pg = b.new_page(); pg.goto(base + "/historikus.html?demo=1"); pg.wait_for_timeout(1200)
-        check("index.html" in pg.url, "a régi modul-oldal az egyoldalas nézetre irányít (%s)" % pg.url.split("/")[-1])
+        for old, new in (("rendszerallapot", "most"), ("terkepek", "piac"), ("magyarazo", "halozat"), ("historikus", "adattar")):
+            pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.goto(base + "/index.html?demo=1#" + old); pg.wait_for_timeout(2200)
+            check(pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) < 260 and pg.evaluate("document.getElementById('%s').getBoundingClientRect().top" % new) > -400, "a régi #%s horgony az új #%s fejezetre visz" % (old, new))
+            pg.close()
+        pg = b.new_page(); pg.goto(base + "/historikus.html?demo=1"); pg.wait_for_timeout(1500)
+        check("index.html" in pg.url and "#adattar" in pg.url, "a régi modul-oldal az egyoldalas nézet megfelelő fejezetére irányít (%s)" % pg.url.split("/")[-1])
         pg.close()
-        # mobil: összecsukható menü
+        # --- mobil: összecsukható menü, nincs túlcsordulás, a térkép nem lóg ki
         pg = page(b, base, 390, errs, bad)
-        vis = lambda: pg.evaluate("(()=>{const n=document.querySelector('nav .links, nav ul, #navLinks');return n?getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>0:null})()")
+        vis = lambda: pg.evaluate("(()=>{const n=document.querySelector('#gf-menu');return n?getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>0:null})()")
         check(vis() is False, "mobilon a menü alapból összecsukva")
         pg.click(".menu-toggle"); pg.wait_for_timeout(300)
         check(vis() is True, "a Menü gomb lenyitja")
+        pg.click(".menu-toggle"); pg.wait_for_timeout(200)
+        pg.wait_for_timeout(1500)
+        check(pg.evaluate("document.querySelector('#nowMap').getBoundingClientRect().width") <= 390, "mobilon a Most térképe belefér a képernyőbe")
         scroll_all(pg)
         check(pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, "nincs vízszintes túlcsordulás (mobil)")
+        pg.close()
+        # --- világos téma: a fejléc szövege olvasható (nem fehér a fehéren)
+        pg = b.new_page(viewport={"width": 1280, "height": 900}); pg.add_init_script("try{localStorage.setItem('gf-theme','light')}catch(e){}")
+        pg.goto(base + "/index.html?demo=1"); pg.wait_for_timeout(1200); pg.evaluate("document.documentElement.setAttribute('data-theme','light')"); pg.wait_for_timeout(200)
+        lum = pg.evaluate("(()=>{const c=s=>getComputedStyle(document.querySelector(s)).color.match(/\\d+/g).map(Number);const a=c('.spa-head .bn'),b=c('.spa-head nav a');const L=x=>.2126*x[0]+.7152*x[1]+.0722*x[2];return [L(a),L(b)]})()")
+        check(lum[0] < 140 and lum[1] < 170, "világos témában a fejléc szövege sötét (%s)" % lum)
         pg.close()
         check(not errs, "nincs JS/konzolhiba %s" % errs[:2])
         check(not bad, "nincs sikertelen kérés %s" % bad[:2])

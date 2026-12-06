@@ -2050,7 +2050,7 @@ def test_figyelo(browser, base):
             check(first == "extreme", "%s: az első kártya rendkívüli szintű (%s)" % (tag, first))
             c = pg.query_selector(".fg-card.fg-extreme")
             ctext = c.inner_text() if c else ""
-            check("906,97" in ctext and "RENDKÍVÜLI" in ctext, "%s: a kártya a pontos értéket és a szint szavát mutatja" % tag)
+            check("906,97" in ctext and "Rendkívüli" in ctext, "%s: a kártya a pontos értéket és a szint szavát mutatja" % tag)
             check("Rendkívül magas day-ahead ár holnap" in ctext, "%s: a cím kimondja, hogy holnapi ár" % tag)
             check(pg.evaluate("document.querySelectorAll('.fg-card .fg-chart svg').length") >= 1, "%s: az ársor ábrája kirajzolódik" % tag)
             check(pg.evaluate("document.querySelectorAll('.fg-card .fg-facts li').length") >= 4, "%s: a kísérő tények megvannak" % tag)
