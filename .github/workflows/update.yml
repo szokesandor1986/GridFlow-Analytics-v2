@@ -76,6 +76,11 @@ jobs:
           node tests/test_gfhist.js
           node tests/test_gfhomefb.js
           node tests/test_gfan.js
+          node tests/test_gfmap.js
+          node tests/test_gfplants3.js
+          node tests/test_gfnow.js
+          node tests/test_gfsystem.js
+          node tests/test_gfalert.js
 
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.
@@ -89,7 +94,7 @@ jobs:
           mkdir -p dist
           # oldalak: a hét főmenüpont és a Rendszerkép részletes nézetei (hatarok, muszaki, europa, idojaras, foldgaz)
           cp index.html fooldal.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html adatok.html dist/
-          cp figyelo.html hatarok.html muszaki.html europa.html foldgaz.html idojaras.html aszaly.html forgotomeg.html stresszradar.html magyarazo.html europe-geo.json hu-geo.json plants.json dist/
+          cp figyelo.html hatarok.html muszaki.html europa.html foldgaz.html idojaras.html aszaly.html forgotomeg.html stresszradar.html magyarazo.html europe-geo.json hu-geo.json plants.json plants3.json dist/
           cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json demo-installed.json demo-aszaly.json demo-aszaly-oras.json demo-aszaly-hist.json dist/
           cp -r assets dist/assets
           cp -r adatelemzesek dist/                   # adatvezérelt elemzések (statikus HTML, az ábrák böngészőben rajzolódnak)
