@@ -238,3 +238,8 @@
 .sc-list p{margin:7px 0 0;font:400 14px/1.5 var(--sans);color:var(--ink2)}
 .sc-q{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--muted)}
 .sc-note{line-height:1.35}
+
+/* „Mozgás” kapcsoló a fejlécben (GFMotion) */
+.gftools .motionbtn{margin-right:8px}
+.gftools .motionbtn[aria-pressed="true"]{border-color:var(--turq,#4fb6b0)}
+.gftools .motionbtn:disabled{opacity:.75;cursor:default}
