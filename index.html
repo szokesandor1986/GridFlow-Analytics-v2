@@ -55,6 +55,7 @@
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfpano.js"></script>
 <script src="assets/gfscale.js"></script>
+<script src="assets/gfmyth.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -208,6 +209,7 @@
   // modulok betöltése; fejezetre ugrásnál a cél moduljai azonnal betöltődnek
   GFSpa.lazy(document);
   GFSpa.tagSections(document);
+  if (window.GFMyth) GFMyth.tag(document);
   // a fejezetek tartalma betöltés közben nő: amíg az olvasó nem görget, a célfejezet a helyén marad
   var holdT = 0, holdRO = null;
   function hold(el) {
