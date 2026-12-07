@@ -42,6 +42,7 @@ python -I tests/test_gasbuild.py
 node tests/test_gfplants3.js
 node tests/test_gftour.js
 node tests/test_gfsecdata.js
+node tests/test_gfpano.js
 node tests/test_gfnow.js
 node tests/test_gfsystem.js
 node tests/test_gfalert.js
