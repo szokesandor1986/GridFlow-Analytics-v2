@@ -389,3 +389,24 @@ Hat lépésenként magyarázó, animált ábra, új adatforrás és új gyűjté
 ## Egyoldalas felület (index.html)
 
 Az `index.html` az egyetlen belépési pont: rögzített menü, nyolc szekció (Rendszerállapot, Térképek, Elemzések, Villamosenergia-piac, Erőművek, Időjárás, aszály és földgáz, Historikus adatok, Módszertan; az Aszály és talaj modul az Időjárás szakaszban, az `#aszaly` horgonyon nyílik, nincs új menüpont). A korábbi oldalak (`europa.html`, `historikus.html` stb.) modulforrásként megmaradnak: az `assets/gfspa.js` a görgetéskor lustán betölti őket a megfelelő szekcióba (a modul `<main>` tartalmát és szkriptjeit egy saját hatókörű `document`-tel futtatja, így az azonosítók nem ütköznek). A régi címek átirányítanak az egyoldalas nézetre; önállóan `?modul=1` paraméterrel nyithatók meg (a tesztek így használják őket). Az energiahordozók színe állandó: `--s-nuclear`, `--s-gas`, `--s-wind`, `--s-solar`, `--s-hydro`, `--s-coal`, `--s-bio`, `--s-other`, `--s-import`, `--s-export`, `--s-load` (a `--f-*` ugyanezekre mutat), a `GFChart` az azonos azonosítójú sorozatot automatikusan ezzel színezi.
+
+## Bemutató- és magyarázó modulok (v3, 2026. december)
+
+Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerülnek; mindegyik tiszta számítási részből (Node-ban tesztelhető) és vékony rajzoló rétegből áll, hiányzó adatnál nem nullát, hanem „nincs adat” állapotot mutat, és tiszteletben tartja a csökkentett mozgást.
+
+| Modul | Hol jelenik meg | Mit csinál | Teszt |
+|---|---|---|---|
+| `assets/gftour.js`, `assets/gftour.css` | Erőművek: szélerőmű | vezetett, lépéses jelenet; a szélfizika tiszta függvény (`GFTour.windPhysics`) | `tests/test_gftour.js` |
+| `assets/gfwake.js` | Erőművek: szélerőmű | szélpark-árnyékhatás (Jensen/Park-modell, Katic-féle négyzetes összegzés), szemléltető 4 × 3 gépes elrendezés | `tests/test_gftour.js` |
+| `assets/gfpano.js` | fejléc | élő panoráma: az elemek mozgása a pillanatkép órájának valós termeléséhez igazodik | `tests/test_gfpano.js` |
+| `assets/gfspa.js` (adatminőség-sor) | minden fejezet eleje | a fejezet adatainak minősége (MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT / NINCS ADAT) | `tests/test_gfsecdata.js` |
+| `assets/gfscale.js` | Most | „Mennyi ez valójában?”: a kulcsszámok hétköznapi léptékben (Paks-blokkok, háztartások, import-részarány); a háztartási fogyasztás állandó BECSÜLT | `tests/test_gfscale.js` |
+| `assets/gfmotion.js` | fejléc (Mozgás: be/ki) | az animációk kézi ki-/bekapcsolása (`localStorage gf-motion`), a rendszerbeállítást nem írja felül | `tests/test_gfmotion.js` |
+| `assets/gfmyth.js` | fejezetek vége | „Tévhit vagy tény?” kártyák; a tartalom állandó szakmai ismeret, nem élő adat | `tests/test_gfmyth.js` |
+| `assets/gfmerit.js` | Piac és határok: „Hogyan alakul ki az ár?” | költségsorrend-szimulátor: az erőművek határköltség szerint sorakoznak, az utolsó még szükséges termelő adja az árat | `tests/test_gfmerit.js` |
+
+**A költségsorrend-szimulátor korlátai.** Szemléltető modell, nem előrejelzés: zárt rendszer egyetlen import-tömbbel; hálózati korlátok, kapcsolt hőtermelés, tárolás és támogatott átvétel nélkül; a víz-, biomassza- és egyéb termelők nincsenek benne. A tényleges ár a piacösszekapcsolás miatt a szomszédos zónákkal együtt alakul ki, ezért nem azonos a HUPX-árral. Határköltség = üzemanyag/η + (kibocsátási tényező/η) · CO₂-ár + üzemeltetés; a hatásfokok és az üzemeltetési költségek feltevések (BECSÜLT), a megadásuk a `GFMerit.ASSUME` objektumban van. A kiinduló fogyasztás és a nap-/szélerőmű-kihasználtság az ENTSO-E pillanatképből jön, ha van; a beépített teljesítmény az Energy-Charts adata.
+
+**Közös elvek.** Mértékegységek pontosan (MW, MWh, €/MWh); a villamos energia „villamos energia” (a szóhasználatot a `tests/test_site.py` és a modulok tesztjei ellenőrzik); minden ábrának van szöveges alternatívája vagy táblázatnézete; a színnel kódolt jelentés mellett mindig szó is áll.
+
+A teljes tesztcsomag: `bash scripts/run_tests.sh`.
