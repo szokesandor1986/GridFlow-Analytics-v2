@@ -45,6 +45,7 @@ node tests/test_gfsecdata.js
 node tests/test_gfpano.js
 node tests/test_gfscale.js
 node tests/test_gfmotion.js
+node tests/test_gfmyth.js
 node tests/test_gfnow.js
 node tests/test_gfsystem.js
 node tests/test_gfalert.js
