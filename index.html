@@ -56,6 +56,7 @@
 <script src="assets/gfpano.js"></script>
 <script src="assets/gfscale.js"></script>
 <script src="assets/gfmyth.js"></script>
+<script src="assets/gfmerit.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -113,6 +114,8 @@
     <header class="sec-head"><h2 id="h-piac">Piac és határok</h2><p class="sec-sub">Mennyibe kerül a villamos energia Magyarországon és a szomszédos zónákban, és mennyi lép át a határokon.</p></header>
     <header class="sub-head"><h3>Day-ahead ár Európában és a magyar határokon</h3></header>
     <div id="prHost"><p class="hint">Az árak betöltése…</p></div>
+    <header class="sub-head"><h3>Hogyan alakul ki az ár?</h3><p class="sec-sub">Állítsd a fogyasztást, az időjárást és a költségeket: a költségsorrend megmutatja, melyik erőmű állítja be az árat.</p></header>
+    <div id="meritHost" class="mr"><p class="hint">A szimuláció betöltése…</p></div>
     <details class="mod-fold"><summary>Európai árak és termelés, hosszabb távon<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
       <div class="mod" data-notitle data-src="europa.html"></div></details>
     <details class="mod-fold"><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
@@ -251,6 +254,7 @@
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
   run("wxHost", function () { GFWx3.mount($("#wxHost")); });
   run("gzHost", function () { GFGas3.mount($("#gzHost")); });
+  run("meritHost", function () { var host = $("#meritHost"); GFPlants3.shared().then(function (S) { var m = null; try { m = GFSystem.model({ E: S.E, D: S.D, F: S.F, nowMs: S.nowMs }); } catch (e) { m = null; } GFMerit.mount(host, { m: m, inst: S.E && S.E.installed_mw }); }, function () { GFMerit.mount(host, {}); }); });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
 </script>
