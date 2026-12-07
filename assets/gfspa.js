@@ -179,6 +179,37 @@
       if (reader.scrollIntoView) reader.scrollIntoView({ behavior: "smooth", block: "start" }); });
   };
 
+
+  // ---------------------------------------------------------------- adatminőség a fejezetek élén
+  // Minden fejezet fejléce alatt kis sor mondja meg, milyen minőségű adat van a fejezetben (a meglévő MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT
+  // címkékkel, lásd a Módszertan „Adatminőségi címkék” részét) és honnan jön. Egy sor = [címke-fajta, rövid szöveg].
+  S.SEC_DATA = {
+    eromuvek: [["measured", "ENTSO-E blokkszintű termelés, a 100 MW feletti egységekről"], ["estimated", "a többi erőmű mozgása a típus átlagos kihasználtságából jön, nem saját mérés"]],
+    piac: [["measured", "ENTSO-E: day-ahead zónaár és fizikai határáramlás"], ["calculated", "nettó import, rangsorok és havi trendek az ENTSO-E adatokból"]],
+    halozat: [["measured", "termelés és fogyasztás (ENTSO-E), frekvencia (Energy-Charts, Fraunhofer ISE)"], ["estimated", "a forgó tömeg becslés, a feltevések közölve"], ["calculated", "az egyensúly és a stresszmutatók a mért adatokból"]],
+    idojaras: [["forecast", "Open-Meteo modell: a jövőbeli órák előrejelzés, a múltbeliek modellértékek, nem műszeres mérés"], ["measured", "aszály és talajnedvesség: OVF mérőállomások"]],
+    gaz: [["measured", "tárolók töltöttsége (GIE AGSI+, ALSI) és határponti áramlás (ENTSOG), napi adat; a hazai vezetékrendszer rajza OpenStreetMap-adat, nem hatósági térkép"]],
+    elemzesek: [["calculated", "valódi adatokból számolt válaszok; az előzetes vagy végleges állapot az alapadatból öröklődik"]],
+    adattar: [["measured", "ENTSO-E és Energy-Charts idősorok UTC rácson"], ["calculated", "az összesítés csak akkor érvényes, ha az elemi értékek legalább 70 %-a megvan"]]
+  };
+  // A sor HTML-je. chip(kind): a címke HTML-je (a böngészőben GF.q(kind, "", true)).
+  S.secDataHTML = function (id, chip) {
+    var rows = S.SEC_DATA[id]; if (!rows) return "";
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    return rows.map(function (r) { return '<span class="sd-item">' + chip(r[0]) + '<span class="gqsrc">' + esc(r[1]) + "</span></span>"; }).join("") +
+      '<a class="sd-more" href="#modszertan">Mit jelentenek a címkék?</a>';
+  };
+  S.tagSections = function (doc) {
+    if (!root.GF || !root.GF.q) return;
+    Object.keys(S.SEC_DATA).forEach(function (id) {
+      var sec = doc.getElementById(id), head = sec && sec.querySelector(".sec-head");
+      if (!head || head.querySelector(".sec-data")) return;
+      var p = doc.createElement("p"); p.className = "sec-data"; p.setAttribute("aria-label", "Az adatok minősége ebben a fejezetben");
+      p.innerHTML = S.secDataHTML(id, function (k) { return root.GF.q(k, "", true); });
+      head.appendChild(p);
+    });
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = S;
   root.GFSpa = S;
 })(typeof window !== "undefined" ? window : globalThis);
