@@ -204,6 +204,7 @@
 
   // modulok betöltése; fejezetre ugrásnál a cél moduljai azonnal betöltődnek
   GFSpa.lazy(document);
+  GFSpa.tagSections(document);
   // a fejezetek tartalma betöltés közben nő: amíg az olvasó nem görget, a célfejezet a helyén marad
   var holdT = 0, holdRO = null;
   function hold(el) {
