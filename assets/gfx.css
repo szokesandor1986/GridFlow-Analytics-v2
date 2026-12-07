@@ -264,3 +264,49 @@ header.site .gftools .motionbtn{margin-right:8px}
 .my-b p{margin:0;font:400 14.5px/1.6 var(--sans);color:var(--ink2)}
 .my-see{display:inline-block;margin-top:9px;font-size:13.5px}
 @media (max-width:560px){.my-card summary{grid-template-columns:minmax(0,1fr) auto}.my-v{grid-column:1/-1}.my-c{grid-column:1}.my-card summary::after{grid-column:2;grid-row:2}}
+
+/* „Hogyan alakul ki az ár?” – költségsorrend-szimulátor (GFMerit) */
+.mr{background:var(--panel);border:1px solid var(--panel-line);border-radius:8px;padding:14px 16px 12px;margin:0 0 18px}
+.mr-top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.mr-pre{display:flex;flex-wrap:wrap;gap:6px}
+.mr-pre button{font:500 13px/1 var(--sans);padding:7px 12px;border-radius:999px;border:1px solid var(--grid);background:transparent;color:var(--ink2);cursor:pointer}
+.mr-pre button:hover{border-color:var(--ink2);color:var(--ink)}
+.mr-pre button[aria-pressed="true"]{border-color:var(--turq,#4fb6b0);color:var(--ink)}
+.mr-src{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted);max-width:60ch}
+.mr-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 22px;margin-top:12px}
+.mr-ctl fieldset{margin:0;padding:0;border:0;min-width:0}
+.mr-ctl legend{padding:0 0 4px;font:600 13px/1.3 var(--sans);color:var(--ink2)}
+.mr-sl{display:grid;grid-template-columns:150px minmax(90px,1fr) 46px 58px;gap:4px 10px;align-items:center;margin:5px 0;font-size:13px;color:var(--ink2)}
+.mr-sl input{width:100%;margin:0;accent-color:var(--turq,#4fb6b0)}
+.mr-sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.mr-u{color:var(--muted);font-size:12px;white-space:nowrap}
+.mr-out{margin-top:10px;position:relative}
+.mr-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 4px}
+.mr-pv{font:600 34px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.mr-pu{font:400 13px/1 var(--sans);color:var(--muted)}
+.mr-pm{font:500 13.5px/1.3 var(--sans);color:var(--ink2);margin-left:8px}
+.mr-svg{display:block;width:100%;height:auto}
+.mr-svg .gl{stroke:var(--grid);stroke-width:1;opacity:.7}
+.mr-svg .ax{font:400 11px var(--sans);fill:var(--muted)}
+.mr-svg .axt{font:500 11px var(--sans);fill:var(--ink2)}
+.mr-b{--bc:var(--s-other,#8a8f98);cursor:default}
+.mr-k-solar{--bc:var(--s-solar)}.mr-k-wind{--bc:var(--s-wind)}.mr-k-nuclear{--bc:var(--s-nuclear)}.mr-k-gas{--bc:var(--s-gas)}.mr-k-coal{--bc:var(--s-coal)}.mr-k-import{--bc:var(--turq,#4fb6b0)}
+.mr-full,.mr-use{transition:x .4s ease,y .4s ease,width .4s ease,height .4s ease,opacity .3s}
+.mr-full{fill:var(--bc);fill-opacity:.12;stroke:var(--bc);stroke-opacity:.55;stroke-width:1;stroke-dasharray:3 3}
+.mr-use{fill:var(--bc);fill-opacity:.82}
+.mr-b:hover .mr-use{fill-opacity:1}.mr-b:hover .mr-full{fill-opacity:.2}
+.mr-b.marg .mr-full{stroke-opacity:1;stroke-dasharray:none;stroke-width:1.6}
+.mr-bl{font:600 11px var(--sans);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
+.mr-dem{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 4;transition:x1 .3s,x2 .3s}
+.mr-dt{font:600 12px var(--sans);fill:var(--ink)}
+.mr-pl{stroke:var(--ink);stroke-width:1.2}
+.mr-pt{font:600 12px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.mr-ex{margin:8px 0 0;font:400 14.5px/1.6 var(--sans);color:var(--ink2);max-width:90ch}
+.mr-tab{margin-top:10px}
+.mr-tab summary{cursor:pointer;font-size:13.5px;color:var(--ink2)}
+.mr-tab table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.mr-tab th,.mr-tab td{padding:5px 8px;border-bottom:1px solid var(--panel-line);text-align:right}
+.mr-tab th:first-child,.mr-tab td:first-child{text-align:left}
+.mr-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);max-width:100ch}
+@media (max-width:560px){.mr-sl{grid-template-columns:1fr 46px 58px}.mr-sl input{grid-column:1/-1;grid-row:2}.mr-l{grid-column:1}}
+@media (prefers-reduced-motion:reduce){.mr-full,.mr-use,.mr-dem{transition:none}}
