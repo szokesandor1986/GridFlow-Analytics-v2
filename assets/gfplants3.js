@@ -192,11 +192,22 @@
     if (p.kind === "gas" && /olaj/i.test(p.note || "")) h += "<span>Az OSM szerint a tüzelőanyaga olaj; a séma a gázturbinás erőmű elvi felépítését mutatja.</span>";
     return h;
   }
+  // Az erőműhöz legközelebbi időjárási pont és az "most" órájához tartozó szélsebesség (120 m, m/s). Tiszta függvény: W az időjárás-adat.
+  P3.windNow = function (W, lat, lon, nowMs) {
+    if (!W || !W.places || !W.ts || !W.places.length || !isFinite(lat) || !isFinite(lon)) return null;
+    var best = null, bd = 1e9;
+    W.places.forEach(function (q) { var dx = (q.lon - lon) * Math.cos(lat * Math.PI / 180), dy = q.lat - lat, dd = dx * dx + dy * dy; if (q.hourly && q.hourly.wind_speed_120m && dd < bd) { bd = dd; best = q; } });
+    if (!best) return null;
+    var bi = -1, bt = 1e18; W.ts.forEach(function (t, i) { var d = Math.abs(Date.parse(t) - nowMs); if (d < bt) { bt = d; bi = i; } });
+    var v = bi >= 0 ? best.hourly.wind_speed_120m[bi] : null;
+    return typeof v === "number" && isFinite(v) && bt <= 3 * 3600e3 ? { v: v, place: best.name, t: W.ts[bi], km: Math.sqrt(bd) * 111 } : null;
+  };
   // A séma kirajzolása a box-ba. ctx: {doc, ST, kindBy}. Kimenet: a GFPlant példány, vagy null, ha ehhez az erőműhöz nincs séma.
   P3.renderScene = function (box, p, ctx) {
     var doc = ctx.doc, ST = ctx.ST, kindBy = ctx.kindBy, sceneBox = box;
     var SC = root.GFPlantScenes, id = P3.sceneFor(p, SC);
     if (!id || !root.GFPlant) return null;
+    var windInfo = "";
     var st = ST[p.id] || {}, kl = doc.kinds.filter(function (k) { return k.k === p.kind; })[0];
     var L = P3.liveBasis(st, p.kind === "storage" ? null : kindBy[p.kind]);
     if (p.kind === "storage") L = { basis: "none", mw: null, frac: null, run: null };
@@ -209,11 +220,21 @@
     if (id === "nuclear" && L.basis === "unit" && L.frac != null) {
       spec.controls = base.controls.map(function (c) { var o = {}; for (var q in c) o[q] = c[q]; if (c.id === "pct") o.value = Math.max(c.min, Math.min(c.max, Math.round(100 * L.frac / (c.step || 1)) * (c.step || 1))); return o; });
     }
-    spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
+    spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl) + (windInfo ? "<span>" + esc(windInfo) + "</span>" : ""); };
     sceneBox.hidden = false; sceneBox.innerHTML = "";
     var inst = root.GFPlant.mount(sceneBox, spec);
     inst.motion(L.run === true, L.run === true ? null : (L.run === false ? (L.basis === "kind" ? "Áll: a típus most nem termel (a mért érték 0 MW vagy kisebb)" : "Áll: a mért termelés 0 MW") : (p.kind === "storage" ? "Áll: töltési és kisütési mérés nincs" : "Nincs élő mérés: a séma áll")));
     inst.speed(P3.speedFactor(L.frac));
+    if (id === "wind" && inst.set) {
+      var demoW = /[?&]demo\b/.test(location.search);
+      GF.getJson(demoW ? "demo-weather.json" : "weather.json").then(function (W) {
+        var w = P3.windNow(W, p.lat, p.lon, ctx.nowMs != null ? ctx.nowMs : Date.now());
+        if (!w) return;
+        inst.set("v", Math.max(0, Math.min(30, Math.round(w.v * 2) / 2)));
+        windInfo = "A szélsebesség a legközelebbi időjárási pont (" + w.place + ", kb. " + Math.round(w.km) + " km) előrejelzett értéke 120 m magasságban: " + nf(w.v, 1) + " m/s (Open-Meteo, CC BY 4.0). Ez modellérték, nem az erőmű mérése.";
+        var el = sceneBox.querySelector(".pl-live"); if (el) { el.innerHTML = spec.live(); el.hidden = false; }
+      }).catch(function () {});
+    }
     return inst;
   };
 
@@ -227,7 +248,7 @@
       var p = doc.plants.filter(function (q) { return q.id === id; })[0];
       if (!p) { box.innerHTML = ""; return null; }
       box.innerHTML = "";
-      return P3.renderScene(box, p, { doc: doc, ST: R.states, kindBy: kindBy });
+      return P3.renderScene(box, p, { doc: doc, ST: R.states, kindBy: kindBy, nowMs: S.nowMs });
     });
   };
 
@@ -393,7 +414,7 @@
 
     // ---- működési séma a kijelölt erőműhöz (a kirajzolás a modul szintjén: P3.renderScene)
     var sceneBox = host.querySelector("#pvScene"), FEATURED = "paks";
-    var ctx = { doc: doc, ST: ST, kindBy: kindBy };
+    var ctx = { doc: doc, ST: ST, kindBy: kindBy, nowMs: nowMs };
     var sceneHead = host.querySelector("#pvSceneHead");
     function hideScene() { sceneBox.hidden = true; sceneBox.innerHTML = ""; sceneHead.hidden = true; }
     function showScene(p) { sceneBox.hidden = false; sceneHead.hidden = false; sceneBox.innerHTML = ""; var inst = P3.renderScene(sceneBox, p, ctx); if (!inst) hideScene(); return inst; }

@@ -23,14 +23,6 @@
     var rel = (G / 1000) * Math.max(0, 1 - 0.0035 * (Tm - 25)), dc = Pn * rel * 0.96, ac = dc * 0.98;
     return { dc: dc, ac: ac, tempPct: -0.35 * (Tm - 25), relAC: Pn > 0 ? 100 * ac / Pn : 0 };
   };
-  // Szélturbina: a rotorkörön áthaladó szél teljesítménye 0,5·ρ·A·v³; a villamos teljesítmény szemléltető teljesítménygörbéből
-  // (bekapcsolás 3 m/s, névleges 12 m/s, lekapcsolás 25 m/s); a rotor fordulatszáma λ = 7 gyorsjárási tényezőből, legfeljebb 18 1/min.
-  SC.physics.wind = function (v, Pn, D) {
-    var vci = 3, vr = 12, vco = 25, A = Math.PI * D * D / 4, pw = 0.5 * 1.225 * A * v * v * v / 1e6, el;
-    if (v < vci || v >= vco) el = 0; else if (v >= vr) el = Pn; else el = Pn * (v * v * v - vci * vci * vci) / (vr * vr * vr - vci * vci * vci);
-    var rpm = (v < vci || v >= vco) ? 0 : Math.min(18, 60 * 7 * v / (Math.PI * D));
-    return { avail: pw, el: el, cp: pw > 0 ? el / pw : 0, rpm: rpm };
-  };
   // Akkumulátoros tároló: P > 0 betáplál, P < 0 tölt; a körfolyamat (hálózat – akkumulátor – hálózat) hatásfoka η.
   SC.physics.storage = function (P_, t, eta) {
     var e = Math.abs(P_) * t;
@@ -110,72 +102,6 @@
     },
     intro: "A naperőmű egyenfeszültséget termel, amelyet az inverter alakít hálózati váltakozó feszültséggé. A felső chipekkel szűrhetsz. Az elemek jellemző értékei nagyságrendek, nem egy konkrét erőmű adatai.",
     note: "Elvi séma, nem egy konkrét erőmű pontos rajza. A számított értékek szemléltetők. A konkrét erőmű adatait (moduláris elrendezés, inverterek száma, csatlakozási pont) az üzemeltető közli, ezeket ide nem vettük át."
-  };
-
-  // ============================================================ 2. SZÉLERŐMŰ
-  var WIND_PARTS = {
-    rotor: { name: "Rotor (lapátok és agy)", group: "Rotor", role: "A lapátok légerő-profiljai a szél mozgási energiájának egy részét forgatónyomatékká alakítják. A kinyerhető teljesítmény a szélsebesség harmadik hatványával nő, a rotorkör felületével arányos, és elvi felső határa a Betz-határ (a szélenergia legfeljebb 59,3 %-a).", params: [["Rotorátmérő (2 MW-os gép)", "kb. 80 és 100 m között", J], ["Rotor fordulatszáma", "kb. 10 és 18 1/min között", J]], links: ["pitch", "gearbox"] },
-    pitch: { name: "Lapátszög-állítás (pitch)", group: "Rotor", role: "Az agyban lévő motorok vagy hidraulika a lapátokat saját tengelyük körül forgatják. Névleges szélsebesség fölött ezzel tartják állandó értéken a teljesítményt, vészleállításnál pedig a lapátokat zászló állásba fordítják, így a rotor lefékeződik.", params: [["Állítási tartomány", "kb. 0 és 90° között", J]], links: ["rotor", "sensor"] },
-    gearbox: { name: "Hajtómű", group: "Gondola", role: "A lassú rotortengely fordulatszámát a generátornak megfelelő magasabb fordulatszámra gyorsítja. A hajtómű a szélturbina egyik leggyakrabban meghibásodó eleme; a közvetlen hajtású (hajtómű nélküli) gépeknél nincs, ott nagy átmérőjű, sok pólusú generátor van.", params: [["Áttétel", "kb. 1:90 és 1:120 között", J]], links: ["rotor", "generator"] },
-    generator: { name: "Generátor", group: "Gondola", role: "A forgási energiát villamos energiává alakítja. A kettős táplálású aszinkron- vagy a teljes teljesítményű frekvenciaváltós szinkrongenerátor változó fordulatszámon is a hálózat frekvenciájának megfelelő villamos energiát tud adni.", params: [["Kapocsfeszültség", "kb. 0,69 kV", J]], links: ["gearbox", "converter"] },
-    converter: { name: "Frekvenciaváltó (konverter)", group: "Villamos kivezetés", role: "A változó fordulatszámú generátor villamos energiáját a hálózat frekvenciájához és feszültségéhez igazítja, és a hálózati szabályzat szerinti meddőteljesítmény-szabályozást is végzi. Hálózati zavarnál a gép egy ideig a hálózaton marad (hibaátvészelés).", params: [["Kimeneti feszültség", "kb. 0,69 kV", J]], links: ["generator", "trafo"] },
-    trafo: { name: "Transzformátor", group: "Villamos kivezetés", role: "A turbina kapocsfeszültségét a parkon belüli gyűjtőhálózat szintjére emeli. A transzformátor a torony lábánál vagy a gondolában áll; a park gyűjtőhálózatát a közös alállomás kapcsolja az elosztó- vagy átviteli hálózatra.", params: [["Átalakítás", "0,69 / 20 kV", J]], links: ["converter"] },
-    tower: { name: "Torony", group: "Szerkezet", role: "A gondolát a nagyobb magasságban fújó, egyenletesebb szél közelébe emeli, és a kábeleket is vezeti. A torony sajátfrekvenciája nem eshet egybe a rotor fordulatszámával, hogy ne alakuljon ki rezonancia.", params: [["Agymagasság", "kb. 80 és 120 m között", J]], links: ["yaw"] },
-    yaw: { name: "Azimutállítás (yaw)", group: "Szerkezet", role: "A gondolát a torony csúcsán a szél irányába fordítja. A széliránymérő jelére a gép fogaskoszorún mozgó motorokkal áll be; a kábelcsavarodást a rendszer nyomon követi, és szükség esetén visszacsévéli.", params: [["Beállási pontosság", "kb. 1 és 5° között", J]], links: ["tower", "sensor"] },
-    sensor: { name: "Szélsebesség- és irányérzékelő", group: "Szabályozás", role: "A gondola tetején a szélsebességet és a szélirányt méri. Ezek alapján a vezérlő dönti el, hogy a gép beindul-e, hogyan álljon a lapátszög és a gondola, és mikor kell szélvihar miatt leállni. Az érzékelők jegesedésre is érzékenyek.", params: [["Bekapcsolási szélsebesség", "kb. 3 m/s", J], ["Lekapcsolási szélsebesség", "kb. 25 m/s", J]], links: ["pitch", "yaw"] }
-  };
-
-  function windScene(v) {
-    var c = SC.physics.wind(v.v, v.Pn, v.D), spin = c.rpm > 0, secs = spin ? Math.max(1.2, Math.min(9, 60 / c.rpm)) : 0, s = "", cx = 330, cy = 270;
-    s += R(0, 520, 1000, 40, "pl-earth");
-    s += PIPE([[20, 190], [220, 190]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 }) + PIPE([[20, 270], [220, 270]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 }) + PIPE([[20, 350], [220, 350]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 });
-    s += T(30, 175, "szél: " + nf(v.v, 0) + " m/s", "v", "start");
-    // torony, gondola
-    s += PART("tower", [400, 300, 70, 220], POLY([[415, 300], [455, 300], [466, 520], [404, 520]], "pl-eq2") + T(480, 400, "torony", "b", "start"));
-    s += R(360, 250, 190, 52, "pl-eq", 8);
-    s += PART("yaw", [395, 296, 80, 22], R(400, 300, 70, 8, "pl-eq2", 2) + T(540, 316, "azimutállítás", "mu xs", "start"));
-    // rotor (három lapát, forog)
-    var blade = function (a) { return '<path class="pl-eq2" d="M' + (cx - 5) + " " + cy + " L" + cx + " " + (cy - 142) + " L" + (cx + 5) + " " + cy + ' Z" transform="rotate(' + a + " " + cx + " " + cy + ')"/>'; };
-    var rot = blade(0) + blade(120) + blade(240) + P.circle(cx, cy, 16, "pl-eq");
-    s += PART("rotor", [cx - 150, cy - 150, 300, 300], spin ? '<g class="ex-spin" style="transform-box:view-box;transform-origin:' + cx + "px " + cy + "px;animation-duration:" + secs.toFixed(2) + 's">' + rot + "</g>" : "<g>" + rot + "</g>") + T(cx - 150, cy + 150, "rotor", "b", "start");
-    s += PART("pitch", [cx - 22, cy - 22, 44, 44], T(cx, cy + 4, "pitch", "mu xs"));
-    // hajtáslánc a gondolában
-    s += G("mech", LN([[cx + 16, cy], [430, cy], [455, cy]], "pl-thick"));
-    s += PART("gearbox", [405, cy - 22, 50, 44], R(405, cy - 22, 50, 44, "pl-eq", 4) + T(430, cy + 4, "hajtómű", "mu xs"), "mech");
-    s += PART("generator", [470, cy - 24, 60, 48], SYM.gen(500, cy, 22), "mech");
-    s += G("mech", LN([[455, cy], [478, cy]], "pl-thick"));
-    // érzékelő a gondola tetején
-    s += PART("sensor", [510, 210, 50, 42], LN([[535, 250], [535, 222]], "pl-thin") + '<circle class="pl-eq" cx="535" cy="218" r="6"/>' + T(535, 206, "érzékelő", "mu xs"), "ctl");
-    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M535 212 H470 V200 H' + cx + ' V' + (cy - 22) + '"/>';
-    // villamos kivezetés lefelé a toronyban
-    s += WIRE([[500, cy + 24], [500, 330], [435, 330], [435, 490], [490, 490]], "", "el");
-    s += PART("converter", [490, 465, 90, 50], R(490, 468, 90, 44, "pl-eq", 4) + T(535, 494, "konverter", "b"), "el");
-    s += WIRE([[580, 490], [640, 490]], "", "el");
-    s += PART("trafo", [640, 455, 70, 70], SYM.trafo(675, 478, 14), "el");
-    s += T(675, 446, "transzformátor", "mu xs");
-    s += WIRE([[690, 490], [800, 490], [800, 420], [990, 420]], "", "el") + arrow(998, 420) + T(880, 410, "gyűjtőhálózat", "mu xs");
-    return s;
-  }
-
-  SC.wind = {
-    id: "wind", title: "Szélerőmű – részletes séma (hajtóműves, frekvenciaváltós turbina)",
-    lead: "A szél útja a rotorig, a mechanikai lánc a gondolában, a villamos kivezetés a toronyban a transzformátorig, valamint a szabályozás érzékelője. Kattints egy elemre az adatlapjáért; a csúszkákkal a szélsebességet, a névleges teljesítményt és a rotorátmérőt állíthatod.",
-    viewBox: "0 40 1000 520",
-    alt: "Szélturbina rajza kattintható elemekkel: rotor, lapátszög-állítás, hajtómű, generátor, frekvenciaváltó, transzformátor, torony, azimutállítás, szélsebesség- és irányérzékelő",
-    layers: [{ id: "wind", label: "Szél", color: "var(--c3)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
-    parts: WIND_PARTS,
-    controls: [{ id: "v", label: "Szélsebesség az agymagasságban", min: 0, max: 30, step: 1, value: 9, unit: "m/s" }, { id: "Pn", label: "Névleges teljesítmény", min: 0.5, max: 6, step: 0.5, value: 2, unit: "MW", dec: 1 }, { id: "D", label: "Rotorátmérő", min: 40, max: 150, step: 5, value: 90, unit: "m" }],
-    scene: function (vals) { return windScene(vals); },
-    calc: function (vals) {
-      var r = SC.physics.wind(vals.v, vals.Pn, vals.D);
-      return {
-        rows: [["A rotorkörön áthaladó szél teljesítménye", nf(r.avail, 2) + " MW"], ["Villamos teljesítmény (teljesítménygörbéből)", nf(r.el, 2) + " MW"], ["Tényleges teljesítménytényező", nf(100 * r.cp, 0) + " %"], ["A Betz-határ", "59,3 %"], ["A rotor fordulatszáma", nf(r.rpm, 1) + " 1/min"]],
-        formula: "P<sub>szél</sub> = ½ · ρ · A · v³ (ρ = 1,225 kg/m³);  P<sub>el</sub>: bekapcsolás 3 m/s, névleges 12 m/s, lekapcsolás 25 m/s;  n ≈ 60 · λ · v / (π · D), λ = 7",
-        assume: "Feltevések (nagyságrendek, nem egy konkrét gép adatai): a teljesítménygörbe 3 és 12 m/s között köbös közelítés, névleges szélsebesség fölött állandó, 25 m/s fölött a gép leáll. A rotor fordulatszáma 18 1/min-nél nem nő tovább. A valós gép görbéjét a gyártó adja meg, a tényleges teljesítménytényező a szélsebességtől függ."
-      };
-    },
-    intro: "A szélturbina a szél mozgási energiáját a rotor forgásává, majd a generátorral villamos energiává alakítja; a lapátszög és a gondola állása a szél erejéhez igazodik. Az elemek jellemző értékei nagyságrendek, nem egy konkrét gép adatai.",
-    note: "Elvi séma, nem egy konkrét gép pontos rajza (a közvetlen hajtású turbináknál nincs hajtómű). A számított értékek szemléltetők. A konkrét gép adatait (típus, teljesítménygörbe, agymagasság) a gyártó és az üzemeltető közli, ezeket ide nem vettük át."
   };
 
   // ============================================================ 3. AKKUMULÁTOROS TÁROLÓ
