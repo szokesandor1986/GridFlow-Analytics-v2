@@ -250,3 +250,4 @@
   root.GFNow = N;
   if (typeof module !== "undefined" && module.exports) module.exports = N;
 })(typeof window !== "undefined" ? window : globalThis);
+/* A sémarajz csak az Erőművek fejezetben van (elég egyszer). */
