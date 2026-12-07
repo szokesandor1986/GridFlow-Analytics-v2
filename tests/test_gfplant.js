@@ -2,7 +2,7 @@
 // Futtatás: node tests/test_gfplant.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = { console, module: undefined }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["gfplant.js", "gfplant-scenes.js", "gfplant-scenes2.js", "gfplant-scenes3.js", "gfplant-ke.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
+for (const f of ["gfplant.js", "gfplant-scenes.js", "gfplant-scenes2.js", "gfplant-scenes3.js", "gfplant-wind.js", "gfplant-ke.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8"), ctx);
 const P = ctx.GFPlant, SC = ctx.GFPlantScenes; let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  HIBA ") + m); if (!c) fail++; };
 const near = (a, b, t) => Math.abs(a - b) <= (t == null ? 1e-6 : t);
