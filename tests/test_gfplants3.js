@@ -154,7 +154,7 @@ ok(typeof P3.renderScene === "function" && typeof P3.mountScene === "function", 
 ok(/FEATURED = "paks"/.test(src) && /function showFeatured/.test(src), "kijelölés nélkül is a paksi séma látszik az Erőművek fejezetben");
 ok(/renderList\(\)[\s\S]{0,80}showFeatured\(\)|map\.select\(null\); showFeatured\(\)/.test(src), "a lista visszaállításakor a séma nem tűnik el");
 const nowSrc = fs.readFileSync(path.join(ROOT, "assets/gfnow.js"), "utf8");
-ok(/mountScene\(host\.querySelector\("#nowScene"\), "paks"\)/.test(nowSrc), "a Most fejezet a paksi sémát is mutatja");
+ok(!/nowScene|mountScene/.test(nowSrc), "a sémarajz csak az Erőművek fejezetben van, a Most fejezetben nincs (elég egyszer)");
 ok(/world: true/.test(nowSrc) && /setGrid\(true\)/.test(nowSrc), "a kezdőtérkép Európáig nagyítható és mutatja az átviteli hálózatot");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);
