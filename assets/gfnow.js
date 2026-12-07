@@ -52,11 +52,10 @@
     host.innerHTML = '<div class="now dash">' +
       '<header class="panel dash-top"><div class="dt-title"><h1>Hol tart a magyar villamosenergia-rendszer<span class="q">?</span></h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
       '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div></header>' +
-      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowLiveH">Működés közben</a><a href="#nowWatch">Figyelő</a><a href="#reszletes">Részletes állapot</a></nav>' +
+      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a><a href="#reszletes">Részletes állapot</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl></div>' +
-      '<section class="now-live panel" aria-labelledby="nowLiveH"><header class="now-live-h"><h2 id="nowLiveH">Működés közben</h2><p>A paksi atomerőmű működési rajza: a mozgás a mért termelést követi (üzemel: mozog; 0 MW vagy nincs mérés: áll). Más erőművet az Erőművek fejezetben választhatsz.</p></header><div id="nowScene"></div></section>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
   };
@@ -197,7 +196,6 @@
     var lg = host.querySelector("#nowGridLg"); lg.innerHTML = root.GFMap.gridLegendHTML(); root.GFMap.bindGridLegend(map, lg.querySelector("ul"));
     map.setGrid(true);
     host.querySelector("#nlGrid").addEventListener("change", function (e) { map.setGrid(e.target.checked); lg.hidden = !e.target.checked; });
-    if (root.GFPlants3.mountScene) root.GFPlants3.mountScene(host.querySelector("#nowScene"), "paks");
     host.querySelector("#nlFlow").addEventListener("change", function (e) { map.layers.flows.style.display = e.target.checked ? "" : "none"; nameLabels(!e.target.checked); });
     host.querySelector("#nlPlants").addEventListener("change", function (e) { map.layers.plants.style.display = e.target.checked ? "" : "none"; });
 
