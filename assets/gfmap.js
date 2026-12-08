@@ -152,7 +152,7 @@
   // Az átviteli hálózat jelmagyarázata (HTML) és forrásmegjelölése; a feszültségszint fölé állva a térkép kiemeli a szintet.
   M.gridLegendHTML = function () {
     return '<ul class="gm-grid-legend" aria-label="Átviteli hálózat: feszültségszintek">' + M.GRID_CLASSES.map(function (c) { return '<li class="l-' + c.k + (c.k === "110" ? " off" : "") + '" data-k="' + c.k + '" role="button" aria-pressed="' + (c.k === "110" ? "false" : "true") + '" title="' + esc(c.note) + ' – kattintásra be/ki" tabindex="0"><i aria-hidden="true"></i>' + esc(c.label) + "</li>"; }).join("") + "</ul>" +
-      '<p class="gm-grid-src">Magyarország vezetékei: © OpenStreetMap-közreműködők (ODbL). Külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022. március), a feszültség a sáv alsó határa, a vonalvezetés vázlatos. Csak a 110 kV feletti átviteli és nagyfeszültségű hálózat; a vezetékek terhelését nem mutatjuk.</p>';
+      '<p class="gm-grid-src">Vezetékek: az ENTSO-E „Interconnected Network of ENTSO-E 2024” térképének rajzából kiolvasva (© ENTSO-E); a vonalvezetés a térkép rajzának pontosságával követi a valóságot, nem hivatalos adatállomány. A magyarországi 110–150 kV-os réteg és az alállomások neve: © OpenStreetMap-közreműködők (ODbL). Egyenáramú vezetékeket nem rajzolunk; a vezetékek terhelését nem mutatjuk.</p>';
   };
   M.bindGridLegend = function (map, ul) {
     function tog(li) { var k = li.getAttribute("data-k"), off = !li.classList.contains("off"); li.classList.toggle("off", off); li.setAttribute("aria-pressed", String(!off)); map.setGridLevel(k, !off); }
@@ -416,7 +416,7 @@
           var kind = ln.o && ln.o !== "HU" ? "határkeresztező távvezeték (" + esc(ln.o) + ")" : "távvezeték";
           return "<b>" + esc(ln.v) + " kV " + kind + "</b>" +
             '<span class="t2">' + esc(cl ? cl.label : "") + (ln.c ? " · " + ln.c + " áramkör" : "") + (km ? " · a kivágaton " + String(km).replace(".", ",") + " km" : "") + "</span>" +
-            '<span class="t3">' + (ln.s === "osm" ? "forrás: OpenStreetMap" : "forrás: ENTSO-E térkép-kivonat (nem hivatalos)") + "</span>";
+            '<span class="t3">' + (ln.s === "osm" ? "forrás: OpenStreetMap" : ln.s === "entsoe" ? "forrás: ENTSO-E 2024-es hálózati térkép (a rajzból kiolvasva)" : "forrás: ENTSO-E térkép-kivonat (nem hivatalos)") + "</span>";
         },
         hl: function (ln) { return ln.d; }, hlClass: "gm-hov-l",
         click: function (ln, ev) { gridSel = gridSel === ln ? null : ln; SEL_PATH.setAttribute("d", gridSel ? gridSel.d : ""); SEL_PATH.style.display = gridSel ? "" : "none"; host.dispatchEvent(new CustomEvent("gm:select", { detail: gridSel ? { type: "line", line: gridSel } : null })); } });
