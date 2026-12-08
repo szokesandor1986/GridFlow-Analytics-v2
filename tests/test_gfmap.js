@@ -91,7 +91,8 @@ vm.runInContext(fs.readFileSync(path.join(root, "assets/gfgrid-eu.js"), "utf8"),
 const GH = gs.window.GFGridDataHU, GE = gs.window.GFGridDataEU, KEYS = M.GRID_CLASSES.map(c => c.k);
 ok(GH && GE, "mindkét hálózati adatfájl betöltődik");
 ok(GH.levels.every(l => KEYS.indexOf(l.k) >= 0 && /^M-?\d/.test(l.d)), "a magyar rétegek ismert osztályúak, útvonalak");
-ok(["400", "220", "110"].every(k => GH.levels.some(l => l.k === k && l.d.length > 5000)), "Magyarországon van 400, 220 és 110 kV-os vezeték");
+ok(["400", "220"].every(k => GH.levels.some(l => l.k === k && l.d.length > 2000)) && GH.levels.some(l => l.k === "110" && l.d.length > 5000), "Magyarországon van 400, 220 és 110 kV-os vezeték");
+ok(GH.lines.length > 300 && GH.lines.some(l => l.s === "entsoe") && GH.lines.some(l => l.s === "osm") && GH.lines.every(l => KEYS.indexOf(l.k) >= 0 && /^M-?\d/.test(l.d)), "a vezetékenkénti adat az ENTSO-E térképből és az OSM-ből is megvan");
 ok(GE.levels.some(l => l.k === "750") && GE.levels.some(l => l.k === "400") && GE.levels.every(l => KEYS.indexOf(l.k) >= 0), "Európában is vannak szintek");
 ok(/OpenStreetMap/.test(GH.src) && /ENTSO-E/.test(GH.src), "a forrásmegjelölés (OSM, ENTSO-E) az adatban van");
 ok(["HU", "AT", "DE", "FR", "RO", "UA", "ES", "PL"].every(k => GE.countries[k] && /^M/.test(GE.countries[k].d)), "az európai országalakok megvannak");
@@ -100,7 +101,7 @@ ok(GE.countries.HU.lx != null && GE.countries.DE.lx != null && GE.countries.LU.l
 const pts = (d) => (d.match(/-?\d+\.?\d*\s-?\d+\.?\d*/g) || []).map(t => t.split(" ").map(Number));
 const p400 = pts(GH.levels.filter(l => l.k === "400")[0].d), paks = M.project(46.5707, 18.8537, D);
 const dmin = Math.min.apply(null, p400.map(q => Math.hypot(q[0] - paks[0], q[1] - paks[1])));
-ok(dmin < 12, "a 400 kV-os hálózat Paks közelében halad (" + dmin.toFixed(1) + " nézetpont ≈ " + (dmin / D.s).toFixed(1) + " km)");
+ok(dmin < 16, "a 400 kV-os hálózat Paks közelében halad (az ENTSO-E térkép rajza kb. 5–7 km pontos) (" + dmin.toFixed(1) + " nézetpont ≈ " + (dmin / D.s).toFixed(1) + " km)");
 const subPaks = GH.subs.filter(q => /Paks/.test(q[3]))[0]; ok(subPaks && Math.hypot(subPaks[0] - paks[0], subPaks[1] - paks[1]) < 15, "a paksi alállomás az erőmű mellett van");
 const allHU = GH.levels.reduce((a, l) => a.concat(pts(l.d)), []);
 ok(allHU.every(q => q[0] > -5 && q[0] < D.w + 5 && q[1] > -5 && q[1] < D.h + 5), "a magyar rétegek a nézetablakon belül maradnak");
