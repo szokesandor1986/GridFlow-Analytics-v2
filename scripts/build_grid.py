@@ -6,13 +6,16 @@ Kimenet (a gfmap-hu.js nézetablakával azonos koordináták, ezért a rétegek 
   assets/gfgrid-eu.js  – a nézetablakon kívüli vezetékek és az európai országhatárok (GFGridDataEU), késve töltődik
 
 Források:
+  - ha van --entsoe (scripts/extract_entsoe_pdf.py kimenete): az ENTSO-E „Interconnected Network of ENTSO-E 2024” térkép vezetékei egész Európában
+    (a vonalak a térképen csomópontig érnek, a határokon átnyúlnak); ilyenkor az OSM csak a magyarországi 110–150 kV-os réteget és az alállomások
+    nevét adja, az alállomásokat a legközelebbi ENTSO-E csomópontra illesztjük;
   - Magyarország vezetékei (>=110 kV) és alállomásai: © OpenStreetMap-közreműködők, ODbL 1.0 (scripts/fetch_osm_grid.py);
   - Magyarországon kívül: a PyPSA-Eur adattárban közölt, nem hivatalos ENTSO-E hálózati térkép-kivonat (GridKit, 2022. márc.),
     ahol a feszültség az ENTSO-E sávjainak alsó határa; a földrajzi pontosság korlátozott (a térkép a topológiai tisztaságot részesíti előnyben);
   - országhatárok: Natural Earth (közkincs), 1:10 millió.
 
 Használat:
-  python3 scripts/build_grid.py --ne ne_50m_admin_0_countries.geojson --kit lines.csv [--osm data-src/osm-hu-grid.json] --out assets
+  python3 scripts/build_grid.py --ne ne_50m_admin_0_countries.geojson (--entsoe data-src/entsoe-grid.json | --kit lines.csv) [--osm data-src/osm-hu-grid.json] --out assets
 """
 import argparse, csv, json, math, re, sys
 from shapely.geometry import shape, box, LineString, MultiLineString, Polygon, MultiPolygon, Point
@@ -131,10 +134,37 @@ def read_kit(path):
     return rows
 
 
+def snap_subs(subs, nodes, tol=10.0):
+    """Az OSM-alállomásokat a legközelebbi ENTSO-E vezetékcsomópontra húzza (tol km-en belül); ami nem illeszthető, kimarad,
+    az azonos csomópontra esők összevonódnak (a legnagyobb feszültségosztály és az első név marad)."""
+    from scipy.spatial import cKDTree
+    import numpy as np
+    pts = np.array(nodes)
+    tree = cKDTree(pts)
+    order = {c: i for i, c in enumerate(CLASSES)}
+    out = {}
+    for x, y, c, n in subs:
+        d, i = tree.query((x, y))
+        if d > tol:
+            continue
+        key = (round(float(pts[i][0]), 2), round(float(pts[i][1]), 2))
+        if key in out:
+            o = out[key]
+            if order[c] < order[o[2]]:
+                out[key] = (o[0], o[1], c, o[3] or n)
+            elif not o[3] and n:
+                out[key] = (o[0], o[1], o[2], n)
+        else:
+            out[key] = (key[0], key[1], c, n)
+    print("alállomás illesztve:", len(out), "/", len(subs), file=sys.stderr)
+    return list(out.values())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ne", required=True)
-    ap.add_argument("--kit", required=True)
+    ap.add_argument("--kit")
+    ap.add_argument("--entsoe")
     ap.add_argument("--osm")
     ap.add_argument("--hu-js", default="assets/gfmap-hu.js")
     ap.add_argument("--out", default="assets")
@@ -190,7 +220,22 @@ def main():
     lines = []        # [(cls, [(x,y)...], source)]
     hu_buf = hu_poly.buffer(6.0)
     n_kit = 0
-    for kv, pts, ug, circ in read_kit(a.kit):
+    if not a.kit and not a.entsoe:
+        sys.exit("Kell --entsoe vagy --kit.")
+    ent_nodes = []
+    if a.entsoe:
+        eo = json.load(open(a.entsoe, encoding="utf-8"))
+        for L in eo["lines"]:
+            pr = [lcc(lo, la) for lo, la in L["p"]]
+            if len(pr) < 2:
+                continue
+            if L["k"] == "110" and a.osm and hu_buf.contains(LineString(pr).interpolate(0.5, normalized=True)):
+                continue      # a magyarországi 110–150 kV-ot az OSM adja (az ENTSO-E térkép nem rajzolja)
+            lines.append((L["k"], pr, "entsoe", {"v": L["v"], "c": None}))
+            n_kit += 1
+            if L["k"] != "110":
+                ent_nodes.extend(pr)
+    for kv, pts, ug, circ in (read_kit(a.kit) if a.kit and not a.entsoe else []):
         pr = [lcc(lo, la) for lo, la in pts]
         ls = LineString(pr)
         if a.osm and hu_buf.contains(ls.interpolate(0.5, normalized=True)):
@@ -204,6 +249,8 @@ def main():
             if L.get("u"):
                 continue
             pr = [lcc(lo, la) for lo, la in L["p"]]
+            if a.entsoe and cls_of(L["v"]) != "110":
+                continue
             if len(pr) >= 2:
                 lab = "/".join(str(int(round(x))) for x in (L.get("vs") or [L["v"]]))
                 lines.append((cls_of(L["v"]), pr, "osm", {"v": lab, "c": L.get("c")}))
@@ -211,6 +258,8 @@ def main():
             if s["v"] >= 220:
                 x, y = lcc(s["x"], s["y"])
                 subs.append((x, y, cls_of(s["v"]), s.get("n", "")))
+        if a.entsoe and ent_nodes:
+            subs = snap_subs(subs, ent_nodes)
     print("kit:", n_kit, "összes:", len(lines), "alállomás:", len(subs), file=sys.stderr)
 
     def collect(clip, tol):
@@ -260,7 +309,8 @@ def main():
             circ = None
         hov.append({"k": c, "v": m["v"], "c": circ, "s": src, "o": country_of(mid), "l": round(km, 1), "d": to_path(gs, view)})
     print("hover-vonalak:", len(hov), file=sys.stderr)
-    hu_lv = {"src": "Magyarország: © OpenStreetMap-közreműködők (ODbL); külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022)", "levels": inside, "lines": hov,
+    hu_lv = {"src": ("ENTSO-E 2024-es hálózati térkép (a rajzból kiolvasott vonalvezetés); a magyarországi 110–150 kV és az alállomások neve: © OpenStreetMap-közreműködők (ODbL)" if a.entsoe
+                      else "Magyarország: © OpenStreetMap-közreműködők (ODbL); külföld: nem hivatalos ENTSO-E térkép-kivonat (GridKit, 2022)"), "levels": inside, "lines": hov,
              "subs": [[round((x - OX) * S, 1), round((OY - y) * S, 1), c, n] for x, y, c, n in subs if FRAME.contains(Point(x, y))]}
     eu = {"countries": countries, "levels": outside}
     with open("%s/gfgrid-hu.js" % a.out, "w", encoding="utf-8") as f:
