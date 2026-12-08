@@ -410,3 +410,10 @@ Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerüln
 **Közös elvek.** Mértékegységek pontosan (MW, MWh, €/MWh); a villamos energia „villamos energia” (a szóhasználatot a `tests/test_site.py` és a modulok tesztjei ellenőrzik); minden ábrának van szöveges alternatívája vagy táblázatnézete; a színnel kódolt jelentés mellett mindig szó is áll.
 
 A teljes tesztcsomag: `bash scripts/run_tests.sh`.
+
+## Átviteli hálózat a térképen (ENTSO-E 2024 térkép alapján)
+
+- **Forrás:** az ENTSO-E „Interconnected Network of ENTSO-E 2024” vektoros PDF-térképe (© ENTSO-E). A vezetékeket a `scripts/extract_entsoe_pdf.py` olvassa ki a PDF rajzából (`pdftocairo -svg`), a fok-hálózat feliratainak helyéből illesztett Lambert-kúpvetülettel (illesztési hiba kb. 0,6 pont, < 1 km), és `data-src/entsoe-grid.json` néven menti. A vonalak csomópontig érnek és átnyúlnak a határokon. Színek: kék 750, bíbor 500, piros 380–400, narancs 300–330, zöld 220, fekete 132–150 kV; az egyenáramú és az építés alatti vezetékeket nem rajzoljuk.
+- **Pontosság:** a térkép maga is általánosított rajz (a csomópontok néhány km-re lehetnek a valós helytől: pl. Paks kb. 5–7 km), ezért a vonalvezetés nem hivatalos adatállomány, nem méretezési alap.
+- **Összeállítás:** `python3 scripts/build_grid.py --ne ne_50m_admin_0_countries.geojson --entsoe data-src/entsoe-grid.json --osm data-src/osm-hu-grid.json --out assets` → `assets/gfgrid-hu.js`, `assets/gfgrid-eu.js`. Az OSM csak a magyarországi 110–150 kV-os réteget és az alállomások nevét adja (az alállomást a legközelebbi ENTSO-E csomópontra illesztjük, 10 km-en belül).
+- **Újrakészítés új PDF-ből:** `python3 scripts/extract_entsoe_pdf.py <uj.pdf>`, majd a fenti összeállítás. Teszt: `tests/test_entsoe_pdf.py` (vetület), `tests/test_gfmap.js` (az adatfájlok).
