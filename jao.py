@@ -114,10 +114,18 @@ def rows_of(js):
 
 
 def netpos_series(rows):
-    """Óránkénti nettó pozíció a fő Core zónákra: {"hours": [ISO...], "hubs": {"HU": [MW|None...]}} (+: export, −: import)."""
-    rows = sorted((r for r in rows if isinstance(r, dict) and r.get("dateTimeUtc")), key=lambda r: r["dateTimeUtc"])
-    return {"hours": [r["dateTimeUtc"] for r in rows],
-            "hubs": {h: [num(r.get("hub_" + h)) for r in rows] for h in CORE_HUBS}}
+    """Óránkénti nettó pozíció a fő Core zónákra: {"hours": [ISO...], "hubs": {"HU": [MW|None...]}} (+: export, −: import).
+    A JAO netPos adata 15 perces; az óra értéke az óra negyedóráinak átlaga (óránkénti adatnál maga az érték)."""
+    by_hour = {}
+    for r in rows:
+        if isinstance(r, dict) and isinstance(r.get("dateTimeUtc"), str) and len(r["dateTimeUtc"]) >= 13:
+            by_hour.setdefault(r["dateTimeUtc"][:13] + ":00:00Z", []).append(r)
+    hours = sorted(by_hour)
+    def avg(rs, h):
+        v = [num(r.get("hub_" + h)) for r in rs]
+        v = [x for x in v if x is not None]
+        return round(sum(v) / len(v), 1) if v else None
+    return {"hours": hours, "hubs": {h: [avg(by_hour[k], h) for k in hours] for h in CORE_HUBS}}
 
 
 def bex_for_hu(rows, mtu):
@@ -146,16 +154,38 @@ def cnec_rows(rows):
     return out
 
 
+def fetch_netpos(http, h0, errors, sleep=time.sleep):
+    """A Core zónák nettó pozíciója az előző és a következő napra (óránkénti átlag), vagy None. A netPos 15 perces (48 óra = 192 sor);
+    a JAO 400-zal válaszol, ha a ToUtc túl messze van előre, ezért szűkülő ablakkal próbáljuk."""
+    npj, nerr = None, []
+    for ahead in (24, 12, 1):
+        nerr = []
+        npj = get(http, f"{BASE}/data/netPos", {"FromUtc": fmt(h0 - timedelta(hours=24)), "ToUtc": fmt(h0 + timedelta(hours=ahead)), "Take": 400}, nerr, sleep)
+        sleep(1)
+        if npj is not None:
+            nerr = []
+            break
+    errors.extend(nerr)
+    if npj is None or (isinstance(npj, dict) and npj.get("rejected")):
+        return None
+    return netpos_series(rows_of(npj))
+
+
 def collect(http, now=None, prev=None, sleep=time.sleep):
     """Visszaad: (eredmény | None, hibák). None: nincs mit felülírni (a CNEC-rész nem érkezett meg, vagy a meglévő fájl friss)."""
     now = now or datetime.now(timezone.utc)
     errors = []
     h0 = hour_start(now)
     if prev and prev.get("mtu") == iso(h0) and prev.get("cnec"):
-        return None, ["a meglévő fájl már erre az órára vonatkozik, nem kérdezek újra"]
-    npj = get(http, f"{BASE}/data/netPos", {"FromUtc": fmt(h0 - timedelta(hours=24)), "ToUtc": fmt(h0 + timedelta(hours=25)), "Take": 100}, errors, sleep)
-    sleep(1)
-    net = netpos_series(rows_of(npj)) if npj is not None and not (isinstance(npj, dict) and npj.get("rejected")) else None
+        if prev.get("net_pos"):
+            return None, ["a meglévő fájl már erre az órára vonatkozik, nem kérdezek újra"]
+        # a CNEC-rész megvan, csak a nettó pozíció hiányzik: a nagy finalComputation-t nem kérjük le újra
+        net = fetch_netpos(http, h0, errors, sleep)
+        if not net or not net.get("hours"):
+            return None, errors
+        res = dict(prev); res["net_pos"] = net; res["generated_utc"] = now.strftime("%Y-%m-%dT%H:%M:%SZ"); res["errors"] = errors
+        return res, errors
+    net = fetch_netpos(http, h0, errors, sleep)
     fc, mtu, last_mod, total = None, None, None, None
     for back in range(0, 4):
         h = h0 - timedelta(hours=back)

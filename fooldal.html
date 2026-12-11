@@ -34,17 +34,6 @@
     <div id="stage"><p class="hint">A napi nézet betöltése…</p></div>
     <div id="obs"></div>
   </section>
-
-  <section class="stage band rv" aria-labelledby="h-price">
-    <h2 class="q" id="h-price">Day-ahead ár, HUPX-zóna</h2>
-    <p class="lead2">Magyar day-ahead ár, €/MWh, az elmúlt és a következő órákra. Piaci ár, nem a rendszer állapota.</p>
-    <div class="chart" id="priceC"></div>
-    <p class="src" id="priceSrc"></p>
-  </section>
-
-
-
-
 </main>
 <script>
 (function () {
@@ -115,15 +104,6 @@
     host.appendChild(d);
   }
 
-  function priceSection(D) {
-    var host = $("priceC"), P = D && D.prices && D.prices.zones && D.prices.zones.HU, ts = D && D.prices && D.prices.ts;
-    if (!P || !ts) { host.innerHTML = '<p class="nodata">nincs adat</p>'; return; }
-    var idx = []; for (var i = 0; i < ts.length; i++) if (P[i] != null) idx.push(i);
-    idx = idx.slice(-48);
-    if (idx.length < 6) { host.innerHTML = '<p class="nodata">nincs elég közölt ár</p>'; return; }
-    GFChart.line(host, { labels: idx.map(function (i) { return Q.localTime(ts[i]).slice(5, 16); }), series: [{ id: "p", label: "Day-ahead ár, HU", values: idx.map(function (i) { return P[i]; }) }], unit: "€/MWh", dec: 1, title: "Day-ahead ár, Magyarország", height: 240 });
-    $("priceSrc").innerHTML = Q.chipHTML("measured", "ENTSO-E", "");
-  }
   function start() {
     if (!window.GFPub || !window.GFChart || !window.GFQ || !window.GFDay || !window.GFStage || !window.GFHome) { setTimeout(start, 20); return; }
     Q = window.GFQ;
@@ -156,7 +136,7 @@
         }
         GF.banners($("banners"), Object.assign({}, bOpt, { dataUtc: GF.lastDataTs(Em), now: nowMs }));   // a ténylegesen megjelenített adat órája szerint
         now(Em, Dm, F);
-        priceSection(Dm); GFHome.reveal();
+        GFHome.reveal();
         if (note) $("nowhint").textContent += note;
         $("stage").textContent = "";
         var st = null;

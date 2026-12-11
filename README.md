@@ -300,7 +300,7 @@ A `freq.py` az Energy-Charts API (Fraunhofer ISE) `/v2/frequency` végpontját h
 
 ## JAO (6. kör, felderítő lépés)
 
-A `jao.py --core` óránként legfeljebb egyszer három kérést küld a JAO Publication Toolnak (kulcs nélkül): `netPos` (−24…+24 óra), `maxExchanges` (a magyar határok) és egyetlen óra `finalComputation`-je (≈19 000 sor, 35 MB; ebből csak a végleges tartományt meghatározó, „presolved” sorok maradnak, ≈150). Az eredmény `jao_core.json`; ha a CNEC-rész nem érkezik meg, a meglévő fájl érintetlen marad. A RAM-azonosságot (RAM = Fmax − FRM − F₀ + AMR − Fltn − CVA − IVA) a valódi JAO-adat mind a 19 278 során ellenőriztük, az oldal ezt mutatja lépcsős ábrán. A régi felderítő `jao_probe.json` mellette még készül.
+A `jao.py --core` óránként legfeljebb egyszer három kérést küld a JAO Publication Toolnak (kulcs nélkül): `netPos` (−24…+24 óra; a JAO 15 perces értékeiből óránkénti átlag), `maxExchanges` (a magyar határok) és egyetlen óra `finalComputation`-je (≈19 000 sor, 35 MB; ebből csak a végleges tartományt meghatározó, „presolved” sorok maradnak, ≈150). Az eredmény `jao_core.json`; ha a CNEC-rész nem érkezik meg, a meglévő fájl érintetlen marad. A RAM-azonosságot (RAM = Fmax − FRM − F₀ + AMR − Fltn − CVA − IVA) a valódi JAO-adat mind a 19 278 során ellenőriztük, az oldal ezt mutatja lépcsős ábrán. A régi felderítő `jao_probe.json` mellette még készül.
 
 ## Térképek (7. kör)
 
