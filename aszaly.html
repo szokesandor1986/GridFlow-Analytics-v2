@@ -66,8 +66,8 @@
 .ovf .bars{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
 .ovf .bars .nm{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ovf .bars .nm.on{color:var(--ink);font-weight:650}
-.ovf .bars .tr{height:11px;background:var(--neutral);border-radius:3px;position:relative}
-.ovf .bars .tr b{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c1);display:block}
+.ovf .bars .trk{height:11px;background:var(--neutral);border-radius:3px;position:relative}
+.ovf .bars .trk b{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c1);display:block}
 .ovf .bars .vv{text-align:right;white-space:nowrap}
 .ovf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 @media (max-width:900px){.ovf .two{grid-template-columns:minmax(0,1fr)}}
@@ -699,7 +699,7 @@ function renderArea(){
   const key = SEL.areaVar, v = vmap()[key], rk = O.rank(M, key, true), host = $("areaBox");
   if (!rk.length){ host.innerHTML = '<div class="nodata">Ennél a paraméternél egyik állomásnak sincs értéke a lekért időszakban.</div>'; return; }
   const max = Math.max(...rk.map(r => Math.abs(r.v)), 1e-9), pos = rk.findIndex(r => r.i === SEL.st);
-  const bar = (r) => '<span class="nm' + (r.i === SEL.st ? " on" : "") + '" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="tr"><b style="width:' + (Math.abs(r.v) / max * 100).toFixed(1) + '%"></b></span><span class="vv num">' + esc(nf(r.v, 2)) + (v.unit ? " " + esc(v.unit) : "") + "</span>";
+  const bar = (r) => '<span class="nm' + (r.i === SEL.st ? " on" : "") + '" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="trk"><b style="width:' + (Math.abs(r.v) / max * 100).toFixed(1) + '%"></b></span><span class="vv num">' + esc(nf(r.v, 2)) + (v.unit ? " " + esc(v.unit) : "") + "</span>";
   const top = rk.slice(0, 10), bot = rk.slice(-10).reverse();
   host.innerHTML = '<p class="hint">' + rk.length + " állomás legutóbbi értéke (" + esc(v.label) + (v.unit ? ", " + esc(v.unit) : "") + "; " + esc(kindWord(v)) + "). A sávhossz az érték abszolút értékével arányos; a sorrend az értéké, minősítés nélkül. " +
     (pos >= 0 ? "A kiválasztott állomás (" + esc(stById(SEL.st).name) + ") a " + (pos + 1) + ". helyen áll a nagyság szerinti sorrendben (" + rk.length + " közül)." : "A kiválasztott állomásnak nincs értéke.") + '</p><div class="two"><div><h3>Legnagyobb értékek</h3><div class="bars">' + top.map(bar).join("") + '</div></div><div><h3>Legkisebb értékek</h3><div class="bars">' + bot.map(bar).join("") + "</div></div></div>" +

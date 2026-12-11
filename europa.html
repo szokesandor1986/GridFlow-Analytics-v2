@@ -960,7 +960,7 @@ function euSection(){
     '<p class="hint">Zónánként az óránkénti day-ahead ár az elmúlt két napra, a mai napra és a holnapra (ha már közölték). Az azonos színű sorok azonos árat jelentenek. Árkülönbség általában ott jelenik meg, ahol a zónák közti hálózati kapacitás kimerült. A sorok az átlagár szerint vannak rendezve.</p>' +
     '<div class="tiles">' + tiles + '</div>' +
     '<h3>Árak zónánként és óránként, €/MWh</h3><div class="legend" id="heatLegend"></div><div class="chart" id="heat"></div>' +
-    '<h3>Az aktuális óra ára zónánként</h3><div class="tbl" id="euTable"></div>' +
+    '<details class="euall"><summary>Az aktuális óra ára mind az 55 zónában (táblázat)</summary><div class="tbl" id="euTable"></div></details>' +
     '<p class="note">A day-ahead ár a másnapi piac eredménye. 2025. október 1-je óta a piac 15 perces időegységekkel működik: az ábrán az óra négy árának átlaga látszik. A számított különbségek ezért az óra egészére vonatkoznak.</p>';
   // legenda
   const pos = [].concat(...codes.map(c => Z[c])).filter(v => v != null && v >= 0).sort((a, b) => a - b);

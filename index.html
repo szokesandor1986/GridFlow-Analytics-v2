@@ -101,7 +101,7 @@
     <div class="mod" id="reszletes" data-notitle data-hide="#kpis,#nowhint" data-src="fooldal.html"><p class="hint">A nap alakjának betöltése…</p></div>
 
     <details class="mod-fold"><summary>Részletes rendszerállapot<small>termelés, fogyasztás, frekvencia, határáramlás, egyensúly</small></summary>
-      <div class="mod" data-notitle data-hide="#snap,#cUnits,#cOut,#cHupx" data-src="muszaki.html"></div></details>
+      <div class="mod" data-notitle data-hide="#snap,#cUnits,#cOut,#cHupx" data-nav data-src="muszaki.html"></div></details>
   </section>
 
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
@@ -117,10 +117,9 @@
     <header class="sub-head"><h3>Day-ahead ár Európában és a magyar határokon</h3></header>
     <div id="prHost"><p class="hint">Az árak betöltése…</p></div>
     <details class="mod-fold" open><summary>Európa: árak, termelés és trendek<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
-      <nav class="fold-nav" aria-label="Ugrás az európai adatokhoz"><button type="button" data-goto="cEu">Árak zónánként</button><button type="button" data-goto="cMap">Térkép</button><button type="button" data-goto="cFmap">Áramlások</button><button type="button" data-goto="cZone">Árak összevetése</button><button type="button" data-goto="cDuck">Kacsagörbe</button><button type="button" data-goto="cSolar">Napenergia</button><button type="button" data-goto="cLoad">Fogyasztás</button><button type="button" data-goto="cImp">Import és export</button></nav>
-      <div class="mod" data-notitle data-src="europa.html"></div></details>
+      <div class="mod" data-notitle data-hide="#cFmap" data-nav data-src="europa.html"></div></details>
     <details class="mod-fold" open><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
-      <div class="mod" data-notitle data-hide="#heroCard" data-src="hatarok.html"></div></details>
+      <div class="mod" data-notitle data-hide="#heroCard,#cHuPrice" data-src="hatarok.html"></div></details>
     <details class="mod-fold"><summary>Nemzetközi összehasonlítás<small>országok táblázata és rangsora</small></summary><div class="mod" data-notitle data-src="nemzetkozi.html"></div></details>
   </section>
 
@@ -130,15 +129,15 @@
     <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként.</p></header>
     <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
     <details class="mod-fold" open><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
-    <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-src="forgotomeg.html"></div></details>
+    <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-nav data-src="forgotomeg.html"></div></details>
     <details class="mod-fold" open><summary>Stresszradar: mennyire feszes a rendszer<small>kiegyenlítő energia ára</small></summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
     <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás dönti el, mennyi szél- és napenergia lesz, és mennyit fogyasztunk. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
     <div id="wxHost"><p class="hint">Az időjárás-térkép betöltése…</p></div>
-    <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás együtt<small>hőmérséklet, napsugárzás, szél a mért termeléssel</small></summary><div class="mod" data-notitle data-src="idojaras.html"></div></details>
-    <div id="aszaly"><details class="mod-fold"><summary>Aszály és talajnedvesség<small>OVF állomások</small></summary><div class="mod" data-notitle data-src="aszaly.html"></div></details></div>
+    <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás együtt<small>hőmérséklet, napsugárzás, szél a mért termeléssel</small></summary><div class="mod" data-notitle data-nav data-src="idojaras.html"></div></details>
+    <div id="aszaly"><details class="mod-fold"><summary>Aszály és talajnedvesség<small>OVF állomások</small></summary><div class="mod" data-notitle data-nav data-src="aszaly.html"></div></details></div>
   </section>
 
   <section id="gaz" class="spa-sec" aria-labelledby="h-gaz">
@@ -146,7 +145,7 @@
     <div id="gzHost"><p class="hint">A gázadatok betöltése…</p></div>
     <header class="sub-head"><h3>Kiesések a gázrendszerben</h3><p class="sec-sub">Tárolók, besajtolási és kitermelési kapacitások: mi nem elérhető a HUPX REMIT-közlései szerint.</p></header>
     <div id="gzOutHost" class="ou"><p class="hint">A gázrendszeri kiesések betöltése…</p></div>
-    <details class="mod-fold"><summary>Földgáz részletesen: tározók, áramlások, a rendszer sémája<small>GIE AGSI+, ENTSOG, ALSI</small></summary><div class="mod" data-notitle data-src="foldgaz.html"></div></details>
+    <details class="mod-fold"><summary>Földgáz részletesen: tározók, áramlások, a rendszer sémája<small>GIE AGSI+, ENTSOG, ALSI</small></summary><div class="mod" data-notitle data-nav data-src="foldgaz.html"></div></details>
   </section>
 
   <section id="elemzesek" class="spa-sec" aria-labelledby="h-elemzesek">
@@ -262,7 +261,7 @@
   run("outHost", function () {
     var host = $("#outHost"), gh = $("#gzOutHost");
     GFPlants3.shared().then(function (S) {
-      GFOutage.mount(host, { E: S.E, X: S.X, nowMs: S.nowMs, onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+      GFOutage.mount(host, { E: S.E, X: S.X, P: S.P, nowMs: S.nowMs, onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
       GFOutage.mountGas(gh, { E: S.E, X: S.X, nowMs: S.nowMs });
     }).catch(function () { host.innerHTML = '<p class="nodata" role="alert">A kiesések most nem érhetők el.</p>'; gh.innerHTML = ""; });
   });
