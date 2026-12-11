@@ -102,6 +102,23 @@ console.log("[idő szövegek]");
 ok(/napon|nap múlva/.test(O.rel(NOW + 17 * D, NOW)) && O.rel(NOW + 30 * 60e3, NOW) === "1 órán belül véget ér" && O.rel(NOW - 1, NOW) === "véget ért" && O.rel(Infinity, NOW) === "a vége nem ismert", "a hátralévő idő szövege");
 ok(O.until(NOW + 5 * 36e5, NOW) === "kb. 5 óra" && O.until(NOW + 10 * D, NOW) === "kb. 10 nap", "a visszatérés szövege");
 
+console.log("[két forrás, egy erőmű]");
+{
+  const C = O.collect(E, X, NOW), sm = O.summary(C.gen), view = O.dedupe(C.gen);
+  const paks = view.filter(e => /pak/i.test((e.org || "") + e.name) && e.state !== "ended");
+  ok(paks.length > 0 && new Set(paks.map(e => e.src)).size === 1, "Paks egy forrásból marad a nézetben: " + paks.map(e => e.src).join());
+  ok(paks.some(e => e.also && e.also.length && e.also[0].src !== paks[0].src), "a másik forrás közlése az also sorban van");
+  ok(C.gen.filter(e => /pak/i.test((e.org || "") + e.name)).length > paks.length, "az összegzés bemenete (C.gen) érintetlen");
+  const hl = O.headline(sm);
+  ok(hl && hl.main && hl.others.length === Object.keys(sm).length - 1, "a fő szám egy forrás, a másik mellette");
+  const tot = k => sm[k].planned + sm[k].unplanned + sm[k].unknown;
+  ok(Object.keys(sm).every(k => tot(hl.main.src) >= tot(k)), "a fő szám a nagyobb összeg");
+  const host = { innerHTML: "", addEventListener() {} };
+  O.mount(host, { E, X, nowMs: NOW });
+  ok((host.innerHTML.match(/class="ou-sum"/g) || []).length === 1, "egyetlen összegző csempe");
+  ok(/ugyanerről az erőműről/.test(host.innerHTML) && !/NaN|undefined/.test(host.innerHTML), "ugyanerről-sor, nincs NaN");
+}
+
 console.log("[demo-adat]");
 const dE = JSON.parse(fs.readFileSync(path.join(ROOT, "demo-engineer.json"), "utf8")), dX = JSON.parse(fs.readFileSync(path.join(ROOT, "demo-hupx.json"), "utf8"));
 const dn = Date.parse(dE.generated_utc);

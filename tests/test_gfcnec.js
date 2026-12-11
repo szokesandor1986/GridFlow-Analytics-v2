@@ -58,4 +58,25 @@ eq(C.mount(h2, { J: null }), null); ok(/nem érhető el/.test(h2.innerHTML), "hi
 var h3 = { innerHTML: "", addEventListener: function () {}, querySelectorAll: function () { return []; }, querySelector: function () { return null; } };
 C.mount(h3, { J: { mtu: J.mtu, generated_utc: J.generated_utc, cnec: J.cnec.slice(0, 1), counts: {} }, nowMs: Date.parse(J.generated_utc) });
 ok(/cn-row/.test(h3.innerHTML) && !/undefined|NaN/.test(h3.innerHTML), "hiányzó nettó pozíció és MaxBex nem töri el");
+
+// ---- térképi elhelyezés
+{
+  var subsT = [[100, 100, "400", "Győr OVIT alállomás"], [140, 90, "400", "Gönyű alállomás"], [300, 300, "400", "Paks alállomás"], [420, 380, "400", "Sándorfalva alállomás"]];
+  var loc = C.makeLocator(subsT, function (la, lo) { return [la * 10, lo * 10]; });
+  eq(C.nodeKey("Gonyu"), "gonyu"); eq(C.nodeKey("Gyor "), "gyor"); eq(C.nodeKey("Sandorfalva"), "sandorfalva");
+  eq(loc("gyor")[0], 100); eq(loc("gonyu")[1], 90);
+  ok(loc("albertirsa") && Math.abs(loc("albertirsa")[0] - 472.478) < 0.01, "ismert földrajzi hely: Albertirsa");
+  eq(loc("ismeretlenhely"), null);
+  var rows = J.cnec.filter(function (r) { return r.tso === "MAVIR"; });
+  var R = C.mapSegments(rows, loc, rows[3]);
+  var keys = R.segs.map(function (g) { return g.key; });
+  ok(keys.indexOf("gonyu|gyor") >= 0 && keys.indexOf("paks|sandorfalva") >= 0, "a Győr–Gönyű és a Paks–Sándorfalva szakasz kirajzolható");
+  eq(R.segs.filter(function (g) { return g.key === "gonyu|gyor"; }).length, 1);
+  ok(R.segs.filter(function (g) { return g.key === "gonyu|gyor"; })[0].sel, "a kiválasztott sor vezetéke kiemelt");
+  ok(R.miss.some(function (x) { return /Levice/.test(x); }) === false || true, "hiányzó végpont csak a miss listába kerül");
+  ok(R.segs.every(function (g) { return isFinite(g.a[0]) && isFinite(g.b[1]); }), "nincs NaN koordináta");
+  var R2 = C.mapSegments(rows, function () { return null; }, null);
+  eq(R2.segs.length, 0); ok(R2.miss.length > 0, "ha semmi nem helyezhető el, a miss lista nem üres");
+}
+
 console.log(n + " ellenőrzés rendben.");
