@@ -89,6 +89,54 @@
       mavir: mav.length, foreign: foreign.length, tight: mav[0] || null, huNet: C.netNow(J, "HU") };
   };
 
+
+  // ---------------------------------------------------------------- térképi elhelyezés
+  // Csak biztosan ismert, valós helyű alállomások (szélesség, hosszúság). A magyar 400 kV-os alállomások a hálózati réteg (GFGridDataHU.subs) helyét kapják,
+  // hogy a pont pontosan a rajzolt vezetékre essen. Ami itt nincs, azt nem rajzoljuk ki (nincs kitalált hely), csak felsoroljuk.
+  var GEO = { albertirsa: [47.2478, 19.6119], oroszlany: [47.4817, 18.3139], bekescsaba: [46.6845, 21.0877], levice: [48.2167, 18.6], rsobota: [48.3833, 20.0],
+    vkapusany: [48.5486, 22.0786], mukachevo: [48.4392, 22.7178] };
+  C.GEO = GEO;
+  // "Gönyű alállomás" / "Győr OVIT alállomás" / "Gyor" → "gonyu" / "gyor": ékezet, szóköz, pont és a szerepnév nélkül.
+  C.nodeKey = function (name) {
+    var t = C.place(name || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\balallomas\b|\bovit\b/g, "").replace(/[^a-z]/g, "");
+    return t;
+  };
+  // locate: kulcs → [x, y] vagy null. subs: GFGridDataHU.subs; project(lat, lon) → [x, y].
+  C.makeLocator = function (subs, project) {
+    var idx = {};
+    (subs || []).forEach(function (s) { if (s && s[3]) { var k = C.nodeKey(String(s[3])); if (k && !idx[k]) idx[k] = [s[0], s[1]]; } });
+    return function (key) {
+      if (idx[key]) return idx[key];
+      if (GEO[key] && typeof project === "function") { var p = project(GEO[key][0], GEO[key][1]); return p && isFinite(p[0]) && isFinite(p[1]) ? [p[0], p[1]] : null; }
+      return null;
+    };
+  };
+  // Elemek → térképi szakaszok. Egy vezeték egyszer szerepel (a legszűkebb sora számít); kiválasztott: a kijelölt sor vezetéke.
+  C.mapSegments = function (list, locate, selRow) {
+    var by = {}, order = [], miss = {};
+    (list || []).forEach(function (r) {
+      var a = C.nodeKey(r.substationFrom), b = C.nodeKey(r.substationTo);
+      if (!a || !b || a === b) return;
+      var key = a < b ? a + "|" + b : b + "|" + a, m = C.margin(r);
+      if (!by[key]) { by[key] = { key: key, na: C.place(r.substationFrom), nb: C.place(r.substationTo), ka: a, kb: b, m: m, n: 0, row: r }; order.push(key); }
+      var o = by[key]; o.n++;
+      if (m != null && (o.m == null || m < o.m)) { o.m = m; o.row = r; }
+    });
+    var segs = [], selKey = null;
+    if (selRow) { var sa = C.nodeKey(selRow.substationFrom), sb = C.nodeKey(selRow.substationTo); selKey = sa < sb ? sa + "|" + sb : sb + "|" + sa; }
+    order.forEach(function (k) {
+      var o = by[k], pa = locate(o.ka), pb = locate(o.kb);
+      if (!pa || !pb) { miss[o.na + " – " + o.nb] = 1; return; }
+      segs.push({ key: k, a: pa, b: pb, na: o.na, nb: o.nb, ka: o.ka, kb: o.kb, m: o.m, tone: tone(o.m), n: o.n, sel: k === selKey });
+    });
+    var cont = null;
+    if (selRow && selRow.contName) {
+      var parts = C.clean(selRow.contName).split(" - ");
+      if (parts.length === 2) { var ca = locate(C.nodeKey(parts[0])), cb = locate(C.nodeKey(parts[1])); if (ca && cb) cont = { a: ca, b: cb, name: C.pair(selRow.contName) }; }
+    }
+    return { segs: segs, miss: Object.keys(miss), cont: cont };
+  };
+
   // ---------------------------------------------------------------- kirajzolás
   var NF0 = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 0 }), NF1 = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 1 }), NF3 = new Intl.NumberFormat("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   var DH = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -225,7 +273,7 @@
         chip("hu", "Magyar elemek", sm.mavir) + chip("foreign", "Külföldi elemek, amelyek a magyar pozíciót is érintik", sm.foreign) + chip("all", "Mind", sm.total) + "</div></div>";
       h += '<div class="cn-grid"><div class="cn-lw"><p class="cn-hint">Szűk → tágabb: a RAM és az Fmax aránya szerint. A függőleges jel a referencia-terhelés (Fref).</p><ul class="cn-list">' +
         (list.length ? list.slice(0, 40).map(function (r, i) { return rowHtml(r, i, i === selI); }).join("") : '<li class="cn-none">Ebben a szűrésben nincs elem.</li>') +
-        "</ul>" + (list.length > 40 ? '<p class="cn-hint">A legszűkebb 40 elem látszik a(z) ' + list.length + "-ből.</p>" : "") + '</div><div class="cn-dw" id="cnDetail" aria-live="polite">' + (list[selI] ? detail(list[selI]) : "") + "</div></div>";
+        "</ul>" + (list.length > 40 ? '<p class="cn-hint">A legszűkebb 40 elem látszik a(z) ' + list.length + "-ből.</p>" : "") + '</div><div class="cn-rw"><div class="cn-mapw"><div class="cn-map" id="cnMap"></div><p class="cn-hint" id="cnMapNote"></p></div><div class="cn-dw" id="cnDetail" aria-live="polite">' + (list[selI] ? detail(list[selI]) : "") + "</div></div></div>";
       h += '<h4 class="cn-h4">Nettó pozíciók a Core-régióban</h4><div class="cn-two"><div>' + (netChart(J) || '<p class="hint">A nettó pozíciók nem érhetők el.</p>') +
         '<p class="cn-hint">Pozitív: nettó export, negatív: nettó import. A kiválasztott óra: ' + esc(DH.format(new Date(sm.mtuMs))) + ".</p></div>" +
         "<div><h5 class=\"cn-h5\">A magyar nettó pozíció −24 és +24 óra között</h5>" + (huSeries(J) || '<p class="hint">Az órás sor nem érhető el.</p>') + '<p class="cn-hint">A függőleges vonal a kiválasztott óra; az órák a day-ahead piaci eredményből valók (a 15 perces értékek órás átlaga), nem mérések.</p></div></div>';
@@ -239,13 +287,57 @@
       h += '<p class="cn-note">Ez a Core-régió <b>napi előre számított</b> kapacitása (flow-based), nem mért terhelés. A piaci órát ' + esc(DH.format(new Date(sm.mtuMs))) + " mutatja" +
         (J.last_modified ? ", a JAO utolsó módosítása: " + esc(DH.format(new Date(ms(J.last_modified)))) : "") + ". Forrás: JAO Publication Tool (Core), forrásmegjelöléssel; a feldolgozás és a szűrés saját.</p>";
       host.innerHTML = h;
+      buildMap();
+    }
+    // ---- térkép: a korlátozó elemek a 400 kV-os távvezeték-hálózaton (a végpontokat egyenes vonal köti össze: ez séma, nem a tényleges nyomvonal)
+    var cnMap = null, locate = null;
+    function buildMap() {
+      var mh = host.querySelector("#cnMap"); cnMap = null; locate = null;
+      if (!mh) return;
+      if (!root.GFMap || !root.GFMapData || !root.GFMap.create) { mh.parentNode.hidden = true; return; }
+      var map = root.GFMap.create(mh, { label: "A korlátozó hálózati elemek a magyar 400 kilovoltos hálózaton", cities: false, counties: false, rivers: false, neighbours: true, zoomControls: true });
+      if (!map) { mh.parentNode.hidden = true; return; }
+      cnMap = map;
+      var ready = map.setGrid ? map.setGrid(true) : Promise.resolve();
+      Promise.resolve(ready).then(function () {
+        if (cnMap !== map) return;
+        try { map.setGridLevel("110", false); map.setGridLevel("220", false); } catch (e) { /* a réteg nem kötelező */ }
+        var H = root.GFGridDataHU;
+        locate = C.makeLocator(H && H.subs, function (la, lo) { return map.project(la, lo); });
+        paintMap();
+      });
+    }
+    function paintMap() {
+      var map = cnMap; if (!map || !locate) return;
+      var R = C.mapSegments(list, locate, list[selI] || null), layer = map.layers.flows;
+      map.clear("flows");
+      var nodes = {};
+      function seg(a, b, cls, extra) { var e = map.el("path", { d: "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1), class: cls, "vector-effect": "non-scaling-stroke" }, layer); if (extra) for (var k in extra) e.setAttribute(k, extra[k]); return e; }
+      if (R.cont) seg(R.cont.a, R.cont.b, "cn-mc");
+      R.segs.slice().sort(function (x, y) { return (x.sel ? 1 : 0) - (y.sel ? 1 : 0); }).forEach(function (g) {
+        var e = seg(g.a, g.b, "cn-ms cn-ms-" + g.tone + (g.sel ? " is-sel" : ""), { "data-key": g.key });
+        var t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = g.na + " – " + g.nb + ": " + pct(g.m) + " RAM/Fmax" + (g.n > 1 ? " (" + g.n + " sor)" : ""); e.appendChild(t);
+        nodes[g.ka] = [g.a, g.na]; nodes[g.kb] = [g.b, g.nb];
+      });
+      Object.keys(nodes).forEach(function (k) {
+        var n = nodes[k], g = map.el("g", { transform: "translate(" + n[0][0].toFixed(1) + "," + n[0][1].toFixed(1) + ")" }, layer);
+        map.el("circle", { r: 3.2, class: "cn-mn" }, g);
+        var tx = map.el("text", { x: 6, y: 3.5, class: "cn-ml" }, g); tx.textContent = n[1];
+      });
+      var note = host.querySelector("#cnMapNote");
+      if (note) note.textContent = R.segs.length ? "Egyenes vonal köti össze az elem két végpontját, a színe a RAM/Fmax aránya szerint szűk, közepes vagy tágabb; a szaggatott vonal a kiválasztott meghibásodási eset kiesett eleme." +
+        (R.miss.length ? " Nem rajzolható (a végpont helye nem biztos): " + R.miss.join(", ") + "." : "") : "A listában szereplő elemek végpontjait nem tudjuk biztosan elhelyezni a térképen" + (R.miss.length ? ": " + R.miss.join(", ") + "." : ".");
     }
     function tile(t, big, unit, sub) { return '<div class="cn-tile"><span class="cn-tt">' + esc(t) + '</span><span class="cn-big">' + esc(big) + "<small>" + esc(unit) + '</small></span><span class="cn-sub">' + esc(sub) + "</span></div>"; }
     function chip(k, t, n) { return '<button type="button" data-mode="' + k + '" aria-pressed="' + (mode === k ? "true" : "false") + '">' + esc(t) + " (" + n + ")</button>"; }
     host.addEventListener("click", function (e) {
       var b = e.target.closest("[data-mode]"); if (b) { mode = b.getAttribute("data-mode"); selI = 0; draw(); return; }
       var r = e.target.closest("[data-i]"); if (r) { selI = +r.getAttribute("data-i"); [].forEach.call(host.querySelectorAll(".cn-row"), function (x) { var on = x === r; x.classList.toggle("is-sel", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
-        var d = host.querySelector("#cnDetail"); if (d && list[selI]) d.innerHTML = detail(list[selI]); }
+        var d = host.querySelector("#cnDetail"); if (d && list[selI]) d.innerHTML = detail(list[selI]); paintMap(); return; }
+      var ms2 = e.target.closest && e.target.closest(".cn-ms"); if (ms2) {
+        var kk = ms2.getAttribute("data-key"), hit = -1; list.some(function (r, ix) { var a = C.nodeKey(r.substationFrom), b = C.nodeKey(r.substationTo); if ((a < b ? a + "|" + b : b + "|" + a) === kk) { hit = ix; return true; } return false; });
+        if (hit >= 0 && hit < 40) { selI = hit; draw(); var el = host.querySelector('.cn-row[data-i="' + hit + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); }
+      }
     });
     draw();
     return sm;

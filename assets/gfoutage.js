@@ -121,6 +121,37 @@
   };
   O.sort = function (list) { return list.slice().sort(byOrder); };
 
+  // Két forrás, egy erőmű: a megjelenítésben (nem az összegzésben) az azonos erőműre vonatkozó közléseket egy csoportba vonjuk.
+  // A csoportból a nagyobb összeget közlő forrás sorai maradnak, a másik forrás közlése a kártyán „ugyanerről közli” sorként látszik.
+  // Csak azonosítható erőműnél (Paks, Mátra) vonunk össze; ami nem azonosítható, külön marad. Az összegeket nem adjuk össze.
+  var PLANT_KEY = [[/Paksi/i, "paks"], [/M[áa]trai|M[áa]tra Energia/i, "matra"]];
+  function plantKey(e) { var t = (e.org || "") + " " + (e.name || ""); for (var i = 0; i < PLANT_KEY.length; i++) if (PLANT_KEY[i][0].test(t)) return PLANT_KEY[i][1]; return null; }
+  O.dedupe = function (list) {
+    var by = {};
+    list.forEach(function (e) { var k = plantKey(e); if (k && e.state !== "ended") (by[k] = by[k] || []).push(e); });
+    var drop = {}, out = [];
+    Object.keys(by).forEach(function (k) {
+      var g = by[k], tot = {}, srcs = [];
+      g.forEach(function (e) { if (srcs.indexOf(e.src) < 0) srcs.push(e.src); if (e.state === "active") tot[e.src] = (tot[e.src] || 0) + (num(e.unavailMw) ? e.unavailMw : 0); });
+      if (srcs.length < 2) return;
+      var keep = srcs.slice().sort(function (a, b) { return (tot[b] || 0) - (tot[a] || 0) || (a === "HUPX" ? -1 : 1); })[0];
+      var kept = g.filter(function (e) { return e.src === keep; }), lost = g.filter(function (e) { return e.src !== keep; });
+      if (!kept.length) return;
+      kept[0].also = lost.map(function (e) { return { src: e.src, unavailMw: e.unavailMw, startMs: e.startMs, endMs: e.endMs, planned: e.planned, state: e.state }; });
+      lost.forEach(function (e) { drop[e.src + "|" + e.name + "|" + e.startMs + "|" + e.endMs + "|" + e.planned] = 1; });
+    });
+    list.forEach(function (e) { if (!drop[e.src + "|" + e.name + "|" + e.startMs + "|" + e.endMs + "|" + e.planned]) out.push(e); });
+    return out;
+  };
+
+  // Egyetlen fő szám: a nagyobb összeget közlő forrás; a másik forrás összege mellette, összeadás nélkül.
+  O.headline = function (sm) {
+    var ks = Object.keys(sm); if (!ks.length) return null;
+    var tot = function (k) { var s = sm[k]; return s.planned + s.unplanned + s.unknown; };
+    ks.sort(function (a, b) { return tot(b) - tot(a); });
+    return { main: sm[ks[0]], others: ks.slice(1).map(function (k) { return { src: k, mw: tot(k), count: sm[k].count }; }) };
+  };
+
   // Összegzés a most érvényes termelői kiesésekből, forrásonként. Az ismeretlen tervezettségű vagy MW-érték nélküli közlés külön számláló.
   O.summary = function (gen) {
     var res = {};
@@ -196,10 +227,11 @@
   function cls(p) { return p === false ? "ou-u" : p === true ? "ou-p" : "ou-n"; }
   function fuelDot(f) { return '<i class="ou-fd" style="--k:var(' + FUEL_VAR[f] + ')"></i>'; }
 
-  function sumTile(s, E) {
-    var tot = s.planned + s.unplanned + s.unknown;
-    var h = '<div class="ou-sum"><span class="ou-src">' + esc(s.src === "HUPX" ? "HUPX REMIT-közlések" : "ENTSO-E átláthatósági platform") + "</span>";
-    h += '<span class="ou-big">' + mw(tot) + '<small> MW</small></span><span class="ou-sub">most nem elérhető, ' + s.count + " közlés";
+  function sumTile(hl) {
+    var s = hl.main, tot = s.planned + s.unplanned + s.unknown;
+    var h = '<div class="ou-sum"><span class="ou-src">Most nem elérhető erőművi kapacitás</span>';
+    h += '<span class="ou-big">' + mw(tot) + '<small> MW</small></span><span class="ou-sub">' + esc(s.src === "HUPX" ? "a HUPX REMIT-közlései szerint" : "az ENTSO-E közlései szerint") + ", " + s.count + " közlés";
+    if (hl.others.length) h += "; " + hl.others.map(function (o) { return esc(o.src === "HUPX" ? "a HUPX" : "az ENTSO-E") + " " + mw(o.mw) + " MW-ot közöl"; }).join(", ") + " (részben ugyanazt, ezért nem adjuk össze)";
     h += "</span><span class=\"ou-split\">";
     h += '<span class="ou-chip ou-p">tervezett: <b>' + mw(s.planned) + " MW</b></span>";
     h += '<span class="ou-chip ou-u">nem tervezett: <b>' + mw(s.unplanned) + " MW</b></span>";
@@ -218,6 +250,9 @@
     if (un != null) h += '<div class="ou-bar" style="width:' + w + '%" role="img" aria-label="' + esc(mw(un) + " MW nem elérhető" + (nom != null ? " a(z) " + mw(nom) + " MW-ból" : "")) + '"><i class="ou-un" style="width:' + (pct == null ? 100 : pct) + '%"></i></div>';
     h += '<p class="ou-d">' + (un != null ? "<b>" + mw(un) + " MW</b> nem elérhető" + (nom != null && nom !== un ? " a(z) " + mw(nom) + " MW-ból" : "") : "a közlés nem ad meg MW-értéket") +
       (e.n > 1 ? " (" + e.n + " közlés összevonva)" : "") + " · " + esc(dd(e.startMs)) + " – " + esc(dd(e.endMs)) + ", " + esc(O.rel(e.endMs, now)) + ' · <span class="ou-so">' + esc(e.src) + "</span></p>";
+    (e.also || []).forEach(function (a) {
+      h += '<p class="ou-al"><span class="ou-so">' + esc(a.src) + "</span> ugyanerről az erőműről: " + (num(a.unavailMw) ? "<b>" + mw(a.unavailMw) + " MW</b> nem elérhető, " : "") + esc(dd(a.startMs)) + " – " + esc(dd(a.endMs)) + " (más bontásban közli, nem adjuk össze)</p>";
+    });
     if (e.reason) h += '<p class="ou-rs">Ok (a közlés szerint): ' + esc(e.reason) + "</p>";
     return h + "</li>";
   }
@@ -268,11 +303,12 @@
   // host: a kirajzolás helye. S: {E, X, nowMs, onSelectPlant(id), plants?}
   O.mount = function (host, S) {
     var now = S.nowMs != null ? S.nowMs : Date.now(), C = O.collect(S.E, S.X, now), h = "";
-    var all = O.sort(C.gen), act = all.filter(function (e) { return e.state === "active"; }), sm = O.summary(C.gen);
+    var all = O.sort(O.dedupe(C.gen)), act = all.filter(function (e) { return e.state === "active"; }), sm = O.summary(C.gen);
     var upc = all.filter(function (e) { return e.state === "upcoming"; });
     if (!C.hasE && !C.hasX) { host.innerHTML = '<p class="hint">A kiesési adatok most nem érhetők el (engineer.json, hupx.json). A hiányzó adat nem azt jelenti, hogy nincs kiesés.</p>'; return; }
     var srcs = Object.keys(sm);
-    h += '<div class="ou-top">' + (srcs.length ? srcs.map(function (k) { return sumTile(sm[k]); }).join("") : '<div class="ou-sum"><span class="ou-big">0<small> MW</small></span><span class="ou-sub">Egyik forrás sem közöl most érvényes kiesést' + (C.hasX ? "" : " (a HUPX-fájl nem érhető el)") + ".</span></div>") + "</div>";
+    var hl = O.headline(sm);
+    h += '<div class="ou-top">' + (srcs.length ? sumTile(hl) : '<div class="ou-sum"><span class="ou-big">0<small> MW</small></span><span class="ou-sub">Egyik forrás sem közöl most érvényes kiesést' + (C.hasX ? "" : " (a HUPX-fájl nem érhető el)") + ".</span></div>") + "</div>";
     if (C.hupxStale) h += '<p class="ou-warn">A HUPX-közlések fájlja ' + Math.round(C.hupxAgeH) + " órával régebbi: a lista nem biztosan friss.</p>";
     if (act.length) {
       var maxNom = act.reduce(function (m, e) { return Math.max(m, num(e.nominalMw) ? e.nominalMw : (num(e.unavailMw) ? e.unavailMw : 0)); }, 0);
