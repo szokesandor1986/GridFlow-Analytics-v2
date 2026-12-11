@@ -202,6 +202,17 @@
     return "Közölt kiesés: " + (num(m.mw) ? NF0.format(m.mw) + " MW, " : "") + (m.planned ? "tervezett" : "nem tervezett") + " (" + m.src + ")";
   };
 
+  // Határkeresztező közlések határonként (ENTSO-E 10.1.A/B): csak a most érvényes és a közelgők. Kulcs: a szomszéd országkódja.
+  O.txGroups = function (tx) {
+    var by = {};
+    (tx || []).filter(function (e) { return e.state !== "ended"; }).forEach(function (e) {
+      var b = e.border || (e.from === "HU" ? e.to : e.from); if (!b || b === "HU") return;
+      (by[b] = by[b] || []).push(e);
+    });
+    Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return a.startMs - b.startMs; }); });
+    return by;
+  };
+
   // ------------------------------------------------------------------ megjelenítés
   var NF0 = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 0 }), NF1 = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 1 });
   var DF = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric" });
@@ -300,15 +311,70 @@
     return h + "</ul>";
   }
 
+  // Kiesések térképen: a közölt kiesésű erőművek jelei és a határkeresztező korlátozások vonalai ugyanazon a hálózati térképen, mint a többi nézet.
+  // A határkeresztező közlés határszintű (nem vezetéknevet ad), ezért a határ összes 220–750 kV-os vezetékét emeljük ki, és ezt ki is mondjuk.
+  var BKV = { "400": 1, "220": 1, "750": 1 };
+  function parsePts(d) { var m = String(d).replace(/[ML]/g, " ").trim().split(/\s+/), out = []; for (var i = 0; i + 1 < m.length; i += 2) out.push([+m[i], +m[i + 1]]); return out; }
+  O.mountMap = function (host, S, X) {
+    var G = root.GFMap, D = root.GFMapData, box = host.querySelector("#ouMap"), note = host.querySelector("#ouMapNote");
+    if (!box || !G || !D || !G.create) { var w = host.querySelector(".ou-mapw"); if (w) w.hidden = true; return; }
+    var map = G.create(box, { label: "A közölt erőmű- és határvezeték-kiesések a magyar hálózati térképen", cities: false, counties: false, rivers: false, neighbours: true });
+    if (!map) { host.querySelector(".ou-mapw").hidden = true; return; }
+    var byId = {}; X.plants.forEach(function (p) { byId[p.id] = p; });
+    var pl = Object.keys(X.mk).filter(function (id) { return byId[id] && num(byId[id].lat) && num(byId[id].lon); }).map(function (id) {
+      var p = byId[id], m = X.mk[id];
+      return { id: id, name: p.name, kind: p.kind, mw: p.mw, lat: p.lat, lon: p.lon, label: p.name, st: { state: "nodata" }, out: { planned: !!m.planned, mw: m.mw, src: m.src } };
+    });
+    map.setPlants(pl, { onSelect: function (id) { if (S.onSelectPlant) S.onSelectPlant(id); }, tipHTML: function (p) {
+      var evs = (X.bp[p.id] || []).filter(function (e) { return e.state === "active"; }), h = "<b>" + esc(p.name) + "</b>";
+      h += '<span class="t2">' + (num(p.mw) ? "névleges kb. " + NF0.format(p.mw) + " MW · " : "") + esc(O.markerText(p.out)) + "</span>";
+      evs.slice(0, 3).forEach(function (e) { h += '<span class="t2">' + esc(e.src) + ": " + (num(e.unavailMw) ? NF0.format(e.unavailMw) + " MW, " : "") + esc(dd(e.startMs)) + " – " + esc(dd(e.endMs)) + "</span>"; });
+      return h + '<span class="t3">kattintásra az erőműnézet</span>';
+    } });
+    var nTx = Object.keys(X.tg).length;
+    function paint() {
+      var H = root.GFGridDataHU, layer = map.layers.flows, items = [], shown = 0;
+      map.clear("flows");
+      if (H && nTx) Object.keys(X.tg).forEach(function (b) {
+        var evs = X.tg[b], un = evs.some(function (e) { return e.planned === false; }), act = evs.some(function (e) { return e.state === "active"; });
+        var ls = (H.lines || []).filter(function (l) { return l.o === b && BKV[l.k]; });
+        ls.forEach(function (l) {
+          var e = map.el("path", { d: l.d, class: "ou-mtx " + (un ? "ou-u" : "ou-p") + (act ? " is-act" : ""), "vector-effect": "non-scaling-stroke" }, layer);
+          items.push({ pts: parsePts(l.d), d: l.d, b: b, evs: evs, n: ls.length, kv: l.v }); shown++;
+        });
+      });
+      if (G.lineHover) G.lineHover(map, { tag: "outtx", pri: 9, items: items, html: function (it) {
+        var nm = (D.countries[it.b] && D.countries[it.b].name) || it.b;
+        var h = "<b>" + esc(it.kv) + " kV határkeresztező vezeték, " + esc(nm) + "</b>";
+        it.evs.slice(0, 4).forEach(function (e) {
+          h += '<span class="t2">' + esc(e.from + " → " + e.to) + ": " + esc(kindWord(e.planned)) + ", " + (e.state === "active" ? "most érvényes" : "közelgő") + (num(e.availMw) ? ", rendelkezésre álló " + NF0.format(e.availMw) + " MW" : "") + "</span>" +
+            '<span class="t3">' + esc(dt(e.startMs)) + " – " + esc(dt(e.endMs)) + "</span>";
+        });
+        return h + '<span class="t3">A közlés a határra szól, nem egy vezetékre: a határ ' + it.n + " vezetékét emeljük ki.</span>";
+      } });
+      var bits = [];
+      bits.push(pl.length ? pl.length + " erőmű jele (pulzáló gyűrű: közölt kiesés)" : "");
+      bits.push(nTx ? nTx + " határ korlátozása (kiemelt vonal; " + (shown ? "a határ összes vezetéke" : "a vezetékek helye nem elérhető") + ")" : "");
+      note.textContent = bits.filter(Boolean).join(" · ") + ". Vidd az egeret a jelre vagy a vonalra az adatokért; erőműre kattintva az erőműnézet nyílik. A tervezett és a nem tervezett eltérő színű.";
+    }
+    var ready = map.setGrid ? map.setGrid(true) : Promise.resolve();
+    Promise.resolve(ready).then(function () { try { map.setGridLevel("110", false); map.setGridLevel("220", false); } catch (e) { /* nem kötelező */ } paint(); });
+    paint();
+  };
+
   // host: a kirajzolás helye. S: {E, X, nowMs, onSelectPlant(id), plants?}
   O.mount = function (host, S) {
     var now = S.nowMs != null ? S.nowMs : Date.now(), C = O.collect(S.E, S.X, now), h = "";
+    var plantsDoc = (S.P && S.P.plants) || [], mName = root.GFPlants && root.GFPlants.matchName, bp = plantsDoc.length && mName ? O.byPlant(C.gen, plantsDoc, mName) : {}, mk = {};
+    Object.keys(bp).forEach(function (id) { var m = O.markerFor(bp[id], now); if (m) mk[id] = m; });
+    var tg = O.txGroups(C.tx), hasMap = !!(Object.keys(mk).length || Object.keys(tg).length);
     var all = O.sort(O.dedupe(C.gen)), act = all.filter(function (e) { return e.state === "active"; }), sm = O.summary(C.gen);
     var upc = all.filter(function (e) { return e.state === "upcoming"; });
     if (!C.hasE && !C.hasX) { host.innerHTML = '<p class="hint">A kiesési adatok most nem érhetők el (engineer.json, hupx.json). A hiányzó adat nem azt jelenti, hogy nincs kiesés.</p>'; return; }
     var srcs = Object.keys(sm);
     var hl = O.headline(sm);
     h += '<div class="ou-top">' + (srcs.length ? sumTile(hl) : '<div class="ou-sum"><span class="ou-big">0<small> MW</small></span><span class="ou-sub">Egyik forrás sem közöl most érvényes kiesést' + (C.hasX ? "" : " (a HUPX-fájl nem érhető el)") + ".</span></div>") + "</div>";
+    if (hasMap) h += '<div class="ou-mapw"><div class="ou-map" id="ouMap"></div><p class="ou-mapnote" id="ouMapNote"></p></div>';
     if (C.hupxStale) h += '<p class="ou-warn">A HUPX-közlések fájlja ' + Math.round(C.hupxAgeH) + " órával régebbi: a lista nem biztosan friss.</p>";
     if (act.length) {
       var maxNom = act.reduce(function (m, e) { return Math.max(m, num(e.nominalMw) ? e.nominalMw : (num(e.unavailMw) ? e.unavailMw : 0)); }, 0);
@@ -321,6 +387,7 @@
     h += '<p class="ou-note">A kiesés bejelentés, nem mérés: azt mutatja, mennyit közölt az üzemeltető vagy a piaci szereplő elérhetetlennek. A két forrás részben ugyanazt a kiesést közli, ezért az összegeket külön adjuk, nem adjuk össze. ' +
       "Ha egy forrás nem közöl kiesést, az nem bizonyíték arra, hogy nincs. Források: ENTSO-E átláthatósági platform (15.1.A/B, 10.1.A/B), HUPX Inside Information Platform (REMIT), a HUPX írásbeli engedélyével, forrásmegjelöléssel.</p>";
     host.innerHTML = h;
+    if (hasMap && typeof host.querySelector === "function") { try { O.mountMap(host, S, { plants: plantsDoc, mk: mk, tg: tg, bp: bp, now: now }); } catch (err) { var mb = host.querySelector(".ou-mapw"); if (mb) mb.hidden = true; if (root.console) console.error("[gf] kiesési térkép:", err); } }
     host.addEventListener("click", function (e) { var b = e.target.closest("[data-plant]"); if (b && S.onSelectPlant) S.onSelectPlant(b.getAttribute("data-plant")); });
     return C;
   };

@@ -127,7 +127,7 @@
     order.forEach(function (k) {
       var o = by[k], pa = locate(o.ka), pb = locate(o.kb);
       if (!pa || !pb) { miss[o.na + " – " + o.nb] = 1; return; }
-      segs.push({ key: k, a: pa, b: pb, na: o.na, nb: o.nb, ka: o.ka, kb: o.kb, m: o.m, tone: tone(o.m), n: o.n, sel: k === selKey });
+      segs.push({ row: o.row, key: k, a: pa, b: pb, na: o.na, nb: o.nb, ka: o.ka, kb: o.kb, m: o.m, tone: tone(o.m), n: o.n, sel: k === selKey });
     });
     var cont = null;
     if (selRow && selRow.contName) {
@@ -316,9 +316,15 @@
       if (R.cont) seg(R.cont.a, R.cont.b, "cn-mc");
       R.segs.slice().sort(function (x, y) { return (x.sel ? 1 : 0) - (y.sel ? 1 : 0); }).forEach(function (g) {
         var e = seg(g.a, g.b, "cn-ms cn-ms-" + g.tone + (g.sel ? " is-sel" : ""), { "data-key": g.key });
-        var t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = g.na + " – " + g.nb + ": " + pct(g.m) + " RAM/Fmax" + (g.n > 1 ? " (" + g.n + " sor)" : ""); e.appendChild(t);
         nodes[g.ka] = [g.a, g.na]; nodes[g.kb] = [g.b, g.nb];
       });
+      if (root.GFMap.lineHover) root.GFMap.lineHover(map, { tag: "cnec", pri: 9, items: R.segs.map(function (g) { return { pts: [g.a, g.b], d: "M" + g.a.join(" ") + "L" + g.b.join(" "), g: g }; }),
+        html: function (it) {
+          var g = it.g, r = g.row;
+          return "<b>" + esc(g.na + " – " + g.nb) + "</b><span class=\"t2\">" + esc(C.typeName(r.elementType)) + " · " + esc(C.kv(r.u)) + " · " + esc(C.tsoName(r.tso)) + "</span>" +
+            "<span class=\"t2\">RAM " + esc(mw(r.ram)) + " az Fmax " + esc(mw(r.fmax)) + "-ból (" + esc(pct(g.m)) + ", " + TONE_TXT[g.tone] + ")</span>" +
+            "<span class=\"t3\">" + (g.n > 1 ? g.n + " meghibásodási eset; a legszűkebb: " : "") + esc(C.contingency(r)) + " · kattintásra a részletek</span>";
+        } });
       Object.keys(nodes).forEach(function (k) {
         var n = nodes[k], g = map.el("g", { transform: "translate(" + n[0][0].toFixed(1) + "," + n[0][1].toFixed(1) + ")" }, layer);
         map.el("circle", { r: 3.2, class: "cn-mn" }, g);

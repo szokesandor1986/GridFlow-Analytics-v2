@@ -372,3 +372,18 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
 .cn-map .gm-sub-c{opacity:.5}
 .cn-ms{stroke-width:4.2;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
 .cn-ms.is-sel{stroke-width:7}
+
+/* ---- Kiesések térképe */
+.ou-mapw{margin:14px 0 6px;min-width:0}
+.ou-map .gm-svg{display:block;width:100%;height:auto}
+.ou-map .gm-grid-hu path,.ou-map .gm-grid-eu path{opacity:.32}
+.ou-map .gm-sub-c{opacity:.5}
+.ou-mtx{fill:none;stroke-width:3.6;stroke-linecap:round;opacity:.95;filter:drop-shadow(0 0 2px rgba(0,0,0,.9));pointer-events:none}
+.ou-mtx.ou-u{stroke:var(--bad,#e5584b)}
+.ou-mtx.ou-p{stroke:var(--brass,#d9a441);stroke-dasharray:7 5}
+.ou-mtx:not(.is-act){opacity:.6}
+.ou-mapnote{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)}
+.ou-map{max-width:820px}
+.euall{margin-top:6px}
+.euall>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--ink)}
+.euall>summary:hover{color:var(--turq)}

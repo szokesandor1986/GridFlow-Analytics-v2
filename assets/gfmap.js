@@ -94,6 +94,15 @@
   };
 
   // Szakaszindex vonalas elemekre (a mutatóhoz): lines = [{pts: [[x,y],...], ...}], cell: a rács mérete nézetpontban.
+  // Vonalas mutató (hover/kattintás) bármely térképen: items: [{pts:[[x,y],...], d:"M..L..", ...tetszőleges adat}]. o: {tag, pri, html(item), click(item, ev), r}
+  M.lineHover = function (api, o) {
+    var items = o.items || [], idx = M.buildSegIndex(items, 24);
+    api.removeHover(o.tag);
+    if (!items.length) return;
+    api.addHover({ tag: o.tag, pri: o.pri || 9, r: o.r || 8,
+      test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 10 * k); return h ? { d: h.d / k, data: items[h.li] } : null; },
+      same: function (a, b) { return a === b; }, html: o.html, hl: function (it) { return it.d; }, hlClass: "gm-hov-l", click: o.click });
+  };
   M.buildSegIndex = function (lines, cell) {
     cell = cell || 24; var map = {};
     lines.forEach(function (ln, li) {
@@ -467,7 +476,7 @@
       if (e.pointerType === "touch" || !hov.length) return;
       if (e.buttons && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) { hoverOff(); return; }
       if (e.target.closest && e.target.closest(".gm-own")) { if (hovCur && hovCur.h.leave) hovCur.h.leave(hovCur.r.data); hovCur = null; hlEl.style.display = "none"; host.classList.remove("gm-hov-on"); return; }   // a saját tippet kezelő elem (nyíl, jelölő, vezeték): az ország-tipp nem írja felül
-      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) { hoverOff(); return; }
+      if (e.target.closest && e.target.closest(".gm-p, .gm-sub, .gm-zoom")) { if (hovCur && hovCur.h.leave) hovCur.h.leave(hovCur.r.data); hovCur = null; hlEl.style.display = "none"; host.classList.remove("gm-hov-on"); return; }   // a jel saját tippje marad (a mozgás nem oltja el)
       var b = pick(e.clientX, e.clientY); if (!b) { hoverOff(); return; }
       if (hovCur && hovCur.h === b.h && b.h.same && b.h.same(hovCur.r.data, b.r.data)) { if (b.h.html) showTip(b.h.html(b.r.data, b.q), e.clientX, e.clientY); hovCur.q = b.q; return; }
       hoverOff(); hoverShow(b, e);

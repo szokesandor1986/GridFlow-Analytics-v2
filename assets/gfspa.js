@@ -133,11 +133,32 @@
     });
   };
 
+  // Gyors ugrás a hosszú részeken: a modul látható kártyáiból (cím szerint) gombsor készül; a kártyák aszinkron töltődnek, ezért többször frissül.
+  S.navLabel = function (t) {
+    t = String(t || "").replace(/\s+/g, " ").trim().split(/ [–-] |: /)[0].replace(/[?.]+$/, "");
+    return t.length > 30 ? t.slice(0, 29) + "…" : t;
+  };
+  S.nav = function (box) {
+    var cards = Array.prototype.filter.call(box.querySelectorAll("section.card[id], .card[id]"), function (c) {
+      if (c.closest("[hidden]") || c.hidden || !c.offsetHeight || c.offsetHeight < 120) return false;
+      var h = c.querySelector("h2, h3"); return h && S.navLabel(h.textContent);
+    });
+    var prev = box.previousElementSibling, nav = prev && prev.classList && prev.classList.contains("fold-nav") && prev.hasAttribute("data-auto") ? prev : null;
+    if (cards.length < 4) { if (nav) nav.remove(); return; }
+    if (!nav) { nav = document.createElement("nav"); nav.className = "fold-nav"; nav.setAttribute("data-auto", ""); nav.setAttribute("aria-label", "Ugrás a részhez"); box.parentNode.insertBefore(nav, box); nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-goto]"); if (!b) return; var t = document.getElementById(b.getAttribute("data-goto")); if (!t) return; var rm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches; t.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); }); }
+    var seen = {}, html = "";
+    cards.forEach(function (c) {
+      var l = S.navLabel(c.querySelector("h2, h3").textContent); if (seen[l]) return; seen[l] = 1;
+      html += '<button type="button" data-goto="' + c.id.replace(/"/g, "") + '">' + l.replace(/[&<>]/g, "") + "</button>";
+    });
+    if (nav.__html !== html) { nav.innerHTML = html; nav.__html = html; }
+  };
+
   // ---------------------------------------------------------------- lusta betöltés
   // .mod[data-src]: a képernyő közelébe érve tölt; a <details class="mod-fold"> az első lenyitáskor.
   S.lazy = function (scope) {
     var mods = Array.prototype.slice.call((scope || document).querySelectorAll(".mod[data-src]"));
-    function go(m) { if (!m.__started) { m.__started = true; S.mount(m, m.getAttribute("data-src")); } }
+    function go(m) { if (!m.__started) { m.__started = true; var pr = S.mount(m, m.getAttribute("data-src")); if (m.hasAttribute("data-nav") && pr && pr.then) pr.then(function () { [700, 2500, 6000].forEach(function (t) { setTimeout(function () { S.nav(m); }, t); }); }); } }
     var io = "IntersectionObserver" in window ? new IntersectionObserver(function (en) {
       en.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); go(e.target); } });
     }, { rootMargin: "1400px 0px" }) : null;
