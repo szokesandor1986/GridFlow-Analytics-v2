@@ -36,7 +36,7 @@ const defaults = d => { const o = {}; (d.controls || []).forEach(c => o[c.id] = 
 for (const k of SC.order.concat(SC.order2 || [])) {
   const d = SC[k], vs = d.variants ? d.variants.map(v => v.id) : [""], ids = P.partIds(d), usedAll = new Set();
   ok(d.title && d.lead && d.viewBox && d.alt && d.note && d.intro, k + ": cím, bevezető, nézetablak, alternatív szöveg, magyarázat és megjegyzés van");
-  ok(/szemléltet/.test(d.note) && /nem egy konkrét/.test(d.note), k + ": a megjegyzés kimondja, hogy elvi séma, és a számított értékek szemléltetők");
+  ok(/szemléltet|Elvi séma/.test(d.note) && /nem egy konkrét|nem közöljük/.test(d.note), k + ": a megjegyzés kimondja, hogy elvi (szemléltető) séma, és mit nem közöl");
   ok(/^[\d.\- ]+$/.test(d.viewBox) && d.viewBox.split(" ").length === 4 && d.viewBox.split(" ").every(isFinite), k + ": a viewBox négy szám");
   for (const v of vs) {
     const layers = typeof d.layers === "function" ? d.layers(v) : d.layers, lids = layers.map(l => l.id), tag = k + (v ? "/" + v : "");

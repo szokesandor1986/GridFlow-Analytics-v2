@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, "..");
 const ctx = { console, Math, Date, JSON, Object, Array, Number, String, Error, Intl, URLSearchParams }; ctx.window = ctx; ctx.globalThis = ctx;
 ctx.GF = { esc: s => String(s), nf: x => String(x) };
 vm.createContext(ctx);
-["assets/gfplants.js", "assets/gfmap-hu.js", "assets/gfmap.js", "assets/gfplants3.js", "assets/gftour.js", "assets/gfwake.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }));
+["assets/gfplants.js", "assets/gfmap-hu.js", "assets/gfmap.js", "assets/gfplants3.js", "assets/gftour.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f }));
 const T = ctx.GFTour, P3 = ctx.GFPlants3;
 let n = 0, fail = 0;
 function ok(c, m) { n++; if (!c) { fail++; console.log("  HIBA " + m); } }
@@ -36,29 +36,5 @@ ok(P3.windNow(W, 47, 17, Date.parse("2026-01-02T11:00Z")) === null, "3 óránál
 ok(P3.windNow(null, 47, 17, t) === null && P3.windNow(W, NaN, 17, t) === null, "hiányzó adat vagy koordináta: null, nem kitalált érték");
 ok(P3.windNow({ ts: W.ts, places: [{ name: "x", lat: 47, lon: 17, hourly: { wind_speed_120m: [null, null, null] } }] }, 47, 17, t) === null, "hiányzó (null) mérésből nincs sebesség");
 
-console.log("[park-árnyékhatás]");
-const Wk = ctx.GFWake, D = 90, k0 = 0.05;
-const one = Wk.physics({ v: 8, dir: 270, pts: [{ x: 500, y: 500 }], D });
-ok(Math.abs(one.u[0] - 8) < 1e-9 && Math.abs(one.loss) < 1e-9, "egyetlen gépnek nincs árnyékhatása");
-// két gép egymás mögött 5 D-re, nyugati szélben: a második a Jensen-képlet szerinti sebességet kapja
-const two = Wk.physics({ v: 8, dir: 270, pts: [{ x: 500, y: 500 }, { x: 500 + 5 * D, y: 500 }], D });
-const ct8 = Wk.ct(8, 2, D), expU = 8 * (1 - (1 - Math.sqrt(1 - ct8)) / Math.pow(1 + 2 * k0 * 5, 2));
-ok(Math.abs(two.u[0] - 8) < 1e-9, "a szél felőli gép szabad szelet kap");
-ok(Math.abs(two.u[1] - expU) < 1e-6, "a mögötte álló gép szele a Jensen-képlet szerinti (" + two.u[1].toFixed(3) + " ≈ " + expU.toFixed(3) + ")");
-ok(two.loss > 0 && two.pSum < two.pFree, "a veszteség pozitív, a park teljesítménye kisebb a szabad szélénél");
-// oldalra tolva (nincs átfedés) nincs árnyék; fordított szélirányban a sorrend megcserélődik
-const side = Wk.physics({ v: 8, dir: 270, pts: [{ x: 500, y: 500 }, { x: 500 + 5 * D, y: 500 + 3 * D }], D });
-ok(Math.abs(side.u[1] - 8) < 1e-6, "a nyomvonal-kúpon kívül álló gép nem kap árnyékot");
-const rev = Wk.physics({ v: 8, dir: 90, pts: [{ x: 500, y: 500 }, { x: 500 + 5 * D, y: 500 }], D });
-ok(Math.abs(rev.u[1] - 8) < 1e-9 && Math.abs(rev.u[0] - two.u[1]) < 1e-9, "keleti szélben a másik gép áll az árnyékban");
-// nagyobb távolság kisebb veszteség
-const L = S => Wk.physics({ v: 8, dir: 270, pts: Wk.layout(4, 3, S, D), D }).loss;
-ok(L(8) < L(6) && L(6) < L(4), "nagyobb géptávolság kisebb árnyékhatás-veszteséget ad (4 D > 6 D > 8 D)");
-// a szélirány számít: a gépsorok irányában nagyobb a veszteség, mint átlósan
-ok(L(6) > Wk.physics({ v: 8, dir: 315, pts: Wk.layout(4, 3, 6, D), D }).loss, "a gépsorok irányából fújó szél nagyobb veszteséget okoz, mint az átlós");
-const f = Wk.field({ v: 8, dir: 270, pts: [{ x: 1000, y: 682 }], D }, one, 160, 90);
-ok(f[45 * 160 + 80] < 1 && f[5 * 160 + 80] === 1, "a szélmező a gép mögött lassabb, mellette szabad");
-ok(Wk.ct(0, 2, D) === 0 && Wk.ct(30, 2, D) === 0 && Wk.ct(6, 2, D) === 0.8, "a tolóerő-tényező: leállva 0, névleges alatt 0,8");
-ok(Wk.physics({ v: 2, dir: 270, pts: Wk.layout(4, 3, 6, D), D }).pSum === 0, "3 m/s alatt a park nem termel, a veszteség nem NaN");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);

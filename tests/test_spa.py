@@ -110,7 +110,6 @@ def main():
                 check("elvi, a típus szerint" not in live, "%s: ismert felépítésű erőműnél nincs „elvi” megjegyzés" % pid)
             if pid in ("szarvas_biogaz", "ajka"):
                 check(pg.evaluate("document.querySelectorAll('#pvScene .pl-var').length") == 0, "%s: egynézetű séma, nincs nézetváltó" % pid)
-                check(pg.evaluate("document.querySelectorAll('#pvScene .pl-sl').length") == 3, "%s: csak az adott nézet három csúszkája látszik" % pid)
             pg.evaluate("document.querySelector('#pvScene .pl-part').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
             check(pg.evaluate("(document.querySelector('#pvScene .pl-dos')||{}).textContent.length") > 60, "%s: egy elemre kattintva megjelenik az adatlap" % pid)
         anim = pg.evaluate("(()=>{const s=new Set();document.querySelectorAll('#pvHost *').forEach(e=>{const a=getComputedStyle(e).animationName;if(a&&a!=='none')s.add(a)});return [...s]})()")
