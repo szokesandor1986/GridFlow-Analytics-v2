@@ -54,6 +54,7 @@
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfpano.js"></script>
 <script src="assets/gfmyth.js"></script>
+<script src="assets/gfoutage.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -92,6 +93,9 @@
 
   <section id="most" class="spa-sec spa-now" aria-label="A magyar villamosenergia-rendszer most">
     <div id="nowHost"><p class="hint">A rendszerállapot betöltése…</p></div>
+
+    <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Mely erőművek nem termelnek most, mennyi kapacitás hiányzik, és mikor áll vissza. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
+    <div id="outHost" class="ou"><p class="hint">A kiesések betöltése…</p></div>
 
     <div class="mod" id="reszletes" data-notitle data-hide="#kpis,#nowhint" data-src="fooldal.html"><p class="hint">A nap alakjának betöltése…</p></div>
 
@@ -136,6 +140,8 @@
   <section id="gaz" class="spa-sec" aria-labelledby="h-gaz">
     <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A gáz a villamosenergia-rendszer tartaléka és a fűtés alapja: tározók, határpontok és a hazai vezetékrendszer.</p></header>
     <div id="gzHost"><p class="hint">A gázadatok betöltése…</p></div>
+    <header class="sub-head"><h3>Kiesések a gázrendszerben</h3><p class="sec-sub">Tárolók, besajtolási és kitermelési kapacitások: mi nem elérhető a HUPX REMIT-közlései szerint.</p></header>
+    <div id="gzOutHost" class="ou"><p class="hint">A gázrendszeri kiesések betöltése…</p></div>
     <details class="mod-fold"><summary>Földgáz részletesen: tározók, áramlások, a rendszer sémája<small>GIE AGSI+, ENTSOG, ALSI</small></summary><div class="mod" data-notitle data-src="foldgaz.html"></div></details>
   </section>
 
@@ -249,6 +255,13 @@
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
   run("wxHost", function () { GFWx3.mount($("#wxHost")); });
   run("gzHost", function () { GFGas3.mount($("#gzHost")); });
+  run("outHost", function () {
+    var host = $("#outHost"), gh = $("#gzOutHost");
+    GFPlants3.shared().then(function (S) {
+      GFOutage.mount(host, { E: S.E, X: S.X, nowMs: S.nowMs, onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+      GFOutage.mountGas(gh, { E: S.E, X: S.X, nowMs: S.nowMs });
+    }).catch(function () { host.innerHTML = '<p class="nodata" role="alert">A kiesések most nem érhetők el.</p>'; gh.innerHTML = ""; });
+  });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
 </script>

@@ -397,12 +397,11 @@ Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerüln
 | Modul | Hol jelenik meg | Mit csinál | Teszt |
 |---|---|---|---|
 | `assets/gftour.js`, `assets/gftour.css` | Erőművek: szélerőmű | vezetett, lépéses jelenet; a szélfizika tiszta függvény (`GFTour.windPhysics`) | `tests/test_gftour.js` |
+| `assets/gfoutage.js` | Most: „Kiesések és korlátozások”; Földgáz: gázrendszeri kiesések; térképjelek | az ENTSO-E (15.1, 10.1) és a HUPX REMIT közölt kiesései: összevonás, tervezett/nem tervezett bontás, forrásonkénti összeg (a két forrás nincs összeadva), idővonal, erőműhöz rendelés (pulzáló gyűrű a térképen); a hiányzó MW nem nulla | `tests/test_gfoutage.js` |
 | `assets/gfpano.js` | fejléc | élő panoráma: az elemek mozgása a pillanatkép órájának valós termeléséhez igazodik | `tests/test_gfpano.js` |
 | `assets/gfspa.js` (adatminőség-sor) | minden fejezet eleje | a fejezet adatainak minősége (MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT / NINCS ADAT) | `tests/test_gfsecdata.js` |
 | `assets/gfmotion.js` | fejléc (Mozgás: be/ki) | az animációk kézi ki-/bekapcsolása (`localStorage gf-motion`), a rendszerbeállítást nem írja felül | `tests/test_gfmotion.js` |
 | `assets/gfmyth.js` | fejezetek vége | „Tévhit vagy tény?” kártyák; a tartalom állandó szakmai ismeret, nem élő adat | `tests/test_gfmyth.js` |
-
-**A költségsorrend-szimulátor korlátai.** Szemléltető modell, nem előrejelzés: zárt rendszer egyetlen import-tömbbel; hálózati korlátok, kapcsolt hőtermelés, tárolás és támogatott átvétel nélkül; a víz-, biomassza- és egyéb termelők nincsenek benne. A tényleges ár a piacösszekapcsolás miatt a szomszédos zónákkal együtt alakul ki, ezért nem azonos a HUPX-árral. Határköltség = üzemanyag/η + (kibocsátási tényező/η) · CO₂-ár + üzemeltetés; a hatásfokok és az üzemeltetési költségek feltevések (BECSÜLT), a megadásuk a `GFMerit.ASSUME` objektumban van. A kiinduló fogyasztás és a nap-/szélerőmű-kihasználtság az ENTSO-E pillanatképből jön, ha van; a beépített teljesítmény az Energy-Charts adata.
 
 **Közös elvek.** Mértékegységek pontosan (MW, MWh, €/MWh); a villamos energia „villamos energia” (a szóhasználatot a `tests/test_site.py` és a modulok tesztjei ellenőrzik); minden ábrának van szöveges alternatívája vagy táblázatnézete; a színnel kódolt jelentés mellett mindig szó is áll.
 
