@@ -127,5 +127,14 @@ ok(dc && Array.isArray(dc.gen) && Array.isArray(dc.gas) && Array.isArray(dc.tx),
 ok(dc && dc.gen.every(e => e.label && e.fuel && isFinite(e.startMs) && (e.unavailMw === null || e.unavailMw >= 0)), "minden demo-közlésnek van neve, tüzelőanyaga, kezdete, és a nem elérhető MW nem negatív");
 ok(dc && !/NaN|undefined/.test(JSON.stringify(O.summary(dc.gen))), "a demo-összegzés véges");
 
+
+// ---- határkeresztező csoportosítás a térképhez
+{
+  var txs = [{ state: "active", border: "SK", from: "SK", to: "HU", startMs: 2 }, { state: "upcoming", border: "SK", from: "HU", to: "SK", startMs: 1 }, { state: "ended", border: "AT", from: "AT", to: "HU", startMs: 0 }, { state: "active", border: "", from: "HU", to: "RS", startMs: 3 }];
+  var gg = O.txGroups(txs);
+  ok(Object.keys(gg).sort().join(",") === "RS,SK" && gg.SK.length === 2 && gg.SK[0].startMs === 1, "határonkénti csoportosítás és időrend");
+  ok(!gg.AT, "a lejárt közlés nem kerül a térképre");
+}
+
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);
