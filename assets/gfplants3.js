@@ -284,7 +284,7 @@
       '<div class="pv-side" id="pvSide" aria-live="polite"></div></div>' +
       '<div class="pv-scenehead" id="pvSceneHead" hidden><h3>Működés közben</h3><p>A rajz a kijelölt erőművet mutatja (alapból a paksit); a mozgás a mért termelést követi. Másikat a térképen vagy a listán választhatsz.</p></div>' +
       '<div class="pv-scenebox" id="pvScene" hidden></div>' +
-      '<div class="pv-cov" id="pvCov"></div><div id="pvOut"></div>';
+      '<div class="pv-cov" id="pvCov"></div>';
 
     // ---- típusösszesítő (egyben szűrő)
     var T = host.querySelector("#pvTypes");
@@ -443,16 +443,6 @@
         return "<tr><th scope=\"row\" style=\"font-weight:500\">" + esc(c.label) + '</th><td class="r">' + mwTxt(c.installed) + '</td><td class="r">' + mwTxt(c.mapped) + " (" + c.n + " erőmű)</td><td>" + esc(note) + "</td></tr>";
       }).join("") + "</tbody></table>" +
       '<p class="pv-note">Az országos adat az ENTSO-E 14.1.A táblázatából jön, a térképi a közösségi OpenStreetMap-adatokból; a két forrás definíciója eltér, ezért a különbség tájékoztató. A háztartási és kis napelemek jórészt nem szerepelnek a térképen. Az ENTSO-E „egyéb” csoportjában (' + mwTxt(E.installed_mw && E.installed_mw.other) + " MW) túlnyomórészt gyűjtő (szabályozási központ) tételek vannak, ezeket nem tudjuk erőműhöz kötni.</p>";
-
-    var outEl = host.querySelector("#pvOut"), og = (E.outages_gen || []).filter(function (o) { return P3.outageNow(o, nowMs); });
-    if (og.length) {
-      outEl.innerHTML = '<h4 class="pv-h">Most érvényes közölt kiesések (ENTSO-E)</h4><ul class="pv-out">' + og.sort(function (a, b) { return (b.nominal_mw || 0) - (a.nominal_mw || 0); }).slice(0, 14).map(function (o) {
-        var m = root.GFPlants.matchName(plants, o.name, o.group);
-        var nm = m && m.plant ? '<button type="button" class="pv-back" data-sel="' + esc(m.plant.id) + '">' + esc(o.name) + "</button>" : esc(o.name);
-        return "<li><b>" + esc(o.planned ? "Tervezett" : "Nem tervezett") + "</b>: " + nm + ", " + esc(when(o.start)) + " – " + esc(when(o.end)) + ", elérhető " + mwTxt(o.avail_mw) + " MW" + (num(o.nominal_mw) ? " (" + mwTxt(o.nominal_mw) + " MW-ból)" : "") + "</li>";
-      }).join("") + "</ul>";
-      outEl.addEventListener("click", function (e) { var b = e.target.closest("[data-sel]"); if (b) select(b.getAttribute("data-sel"), true); });
-    }
 
     renderList();
     host.addEventListener("gf-plant-select", function (e) { select(e.detail && e.detail.id, true); });
