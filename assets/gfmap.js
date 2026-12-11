@@ -323,6 +323,7 @@
         var inner = el("g", { class: "gm-pi" }, g);                                // ez skálázódik a nagyítással, a mérete állandó képpont
         el("circle", { r: Math.max(12, r + 5), class: "gm-hit" }, inner);          // érintésbarát találati terület
         if (p.st && p.st.state === "producing") el("path", { d: M.shapePath(p.kind, r + 3.2), class: "gm-ring" }, inner);
+        if (p.out) { g.classList.add("gm-out"); if (p.out.planned) g.classList.add("gm-op"); el("circle", { r: r + 7, class: "gm-outpulse" }, inner); el("path", { d: M.shapePath(p.kind, r + 6), class: "gm-outring" }, inner); }
         el("path", { d: M.shapePath(p.kind, r), class: "gm-sym" }, inner);
         var go = function () { if (o.onSelect) o.onSelect(p.id); };
         g.addEventListener("click", function (e) { e.stopPropagation(); go(); });

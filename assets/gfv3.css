@@ -257,3 +257,11 @@ details.mod-fold>summary::before{content:none}
 .pv-toscene{background:none;border:0;border-bottom:1px solid currentColor;color:var(--link);font:inherit;font-size:14.5px;cursor:pointer;padding:0 0 1px}
 .pv-toscene:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 .pl-k-fuel{stroke:var(--ink)}.pl-k-brine{stroke:var(--c2)}.pl-k-sun{stroke:var(--c4)}.pl-k-dc{stroke:var(--c5)}.pl-k-wind{stroke:var(--c3)}.pl-k-biomass{stroke:var(--s-bio)}.pl-k-biogas{stroke:var(--c4)}
+
+/* kiesés-jel a térképen: pulzáló gyűrű (nem tervezett: narancs, tervezett: kék), csökkentett mozgásnál álló */
+.gm-outring{fill:none;stroke:var(--c2);stroke-width:2;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.gm-op .gm-outring{stroke:var(--c1)}
+.gm-outpulse{fill:none;stroke:var(--c2);stroke-width:1.6;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:gmOutPulse 2.4s ease-out infinite}
+.gm-op .gm-outpulse{stroke:var(--c1)}
+@keyframes gmOutPulse{0%{transform:scale(1);opacity:.85}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gm-outpulse{animation:none;opacity:.5}}

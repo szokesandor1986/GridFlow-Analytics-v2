@@ -186,15 +186,16 @@
     // erőművek a térképen (állapottal), kattintásra az Erőművek szakasz nyílik
     if (S.P && S.P.plants) {
       var R = root.GFPlants3.states(S.P, E, nowMs), ST = R.states;
-      var mp = S.P.plants.map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.st = ST[p.id]; var st = ST[p.id] || {};
-        o.label = p.name + ", " + (p.mw != null ? f0(p.mw) + " MW névleges" : "névleges teljesítmény nem ismert") + (st.mw != null ? ", most " + f0(st.mw) + " MW" : ", nincs élő mérés"); return o; });
+      var OM = root.GFOutage ? root.GFOutage.markers(E, S.X, nowMs, S.P.plants, root.GFPlants && root.GFPlants.matchName) : {};
+      var mp = S.P.plants.map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.st = ST[p.id]; var st = ST[p.id] || {}; o.out = OM[p.id] || null;
+        o.label = p.name + ", " + (p.mw != null ? f0(p.mw) + " MW névleges" : "névleges teljesítmény nem ismert") + (st.mw != null ? ", most " + f0(st.mw) + " MW" : ", nincs élő mérés") + (o.out ? ". " + root.GFOutage.markerText(o.out) : ""); return o; });
       map.setPlants(mp, {
         onSelect: function (id) { if (root.GFSpa && GFSpa.ensure) GFSpa.ensure("eromuvek"); root.GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); },
-        tipHTML: function (p) { var st = ST[p.id] || {}; return "<b>" + esc(p.name) + '</b><span class="t2">' + (st.mw != null ? "most " + f0(st.mw) + " MW (" + esc(hm.format(st.t)) + ")" : "nincs élő mérés") + (p.mw != null ? ", névleges " + f0(p.mw) + " MW" : "") + "</span>Kattintásra az Erőművek szakasz nyílik."; }
+        tipHTML: function (p) { var st = ST[p.id] || {}; return "<b>" + esc(p.name) + '</b><span class="t2">' + (st.mw != null ? "most " + f0(st.mw) + " MW (" + esc(hm.format(st.t)) + ")" : "nincs élő mérés") + (p.mw != null ? ", névleges " + f0(p.mw) + " MW" : "") + "</span>" + (p.out ? '<span class="t3 t-out">' + esc(root.GFOutage.markerText(p.out)) + "</span>" : "") + "Kattintásra az Erőművek szakasz nyílik."; }
       });
       host.querySelector("#nowLegend").innerHTML = S.P.kinds.map(function (k) { return '<li class="pv-k-' + k.k + '" style="--kc:var(' + root.GFMap.KIND_VAR[k.k] + ')"><svg viewBox="-9 -9 18 18" aria-hidden="true"><path d="' + root.GFMap.shapePath(k.k, 6) + '" fill="var(--kc)"/></svg>' + esc(k.l) + "</li>"; }).join("");
     }
-    host.querySelector("#nowKey").innerHTML = '<span class="txt">A szaggatott nyíl a fizikai határáramlás összege országonként (nem az egyes távvezetékeket mutatja): <b class="k-imp">narancs = behozatal</b>, <b class="k-exp">zöldeskék = kivitel</b>; a vastagság a MW értékkel nő, a nyíl az energia irányába mozog.</span><span>Az erőműjel kitöltése: teli, gyűrűs = termel; üres = 0 MW; halvány = nincs élő mérés.</span>';
+    host.querySelector("#nowKey").innerHTML = '<span class="txt">A szaggatott nyíl a fizikai határáramlás összege országonként (nem az egyes távvezetékeket mutatja): <b class="k-imp">narancs = behozatal</b>, <b class="k-exp">zöldeskék = kivitel</b>; a vastagság a MW értékkel nő, a nyíl az energia irányába mozog.</span><span>Az erőműjel kitöltése: teli, gyűrűs = termel; üres = 0 MW; halvány = nincs élő mérés. Pulzáló gyűrű: bejelentett kiesés (narancs: nem tervezett, kék: tervezett).</span>';
     // átviteli hálózat: feszültségszintenként külön szín; a nagyítás Európáig tart (EU gomb)
     var lg = host.querySelector("#nowGridLg"); lg.innerHTML = root.GFMap.gridLegendHTML(); root.GFMap.bindGridLegend(map, lg.querySelector("ul"));
     map.setGrid(true);

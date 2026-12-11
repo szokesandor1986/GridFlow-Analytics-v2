@@ -312,9 +312,10 @@
       var st = ST[p.id] || {}, kl = doc.kinds.filter(function (k) { return k.k === p.kind; })[0];
       return "<b>" + esc(p.name) + '</b><span class="t2">' + esc(kl ? kl.l : "") + "</span>" +
         (st.mw != null ? "Most: <b>" + mwTxt(st.mw) + " MW</b> (" + esc(when(st.t)) + ")<br>" : '<span class="t2">' + esc(P3.STATE[st.state || "nodata"]) + "</span>") +
-        (p.mw != null ? "Névleges: " + mwTxt(p.mw) + " MW (OSM)" : "Névleges teljesítmény nem ismert");
+        (p.mw != null ? "Névleges: " + mwTxt(p.mw) + " MW (OSM)" : "Névleges teljesítmény nem ismert") + (p.out ? '<br><span class="t2 t-out">' + esc(root.GFOutage.markerText(p.out)) + "</span>" : "");
     }
-    var mapPlants = plants.map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.st = ST[p.id]; o.label = symLabel(p); return o; });
+    var OM = root.GFOutage ? root.GFOutage.markers(E, S.X, nowMs, plants, root.GFPlants && root.GFPlants.matchName) : {};
+    var mapPlants = plants.map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.st = ST[p.id]; o.out = OM[p.id] || null; o.label = symLabel(p) + (o.out ? ". " + root.GFOutage.markerText(o.out) : ""); return o; });
     map.setPlants(mapPlants, { onSelect: function (id) { select(id, true); }, tipHTML: function (p) { return tipHTML(p); } });
     host.querySelector(".pv-jump").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
