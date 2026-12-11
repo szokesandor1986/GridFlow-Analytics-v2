@@ -397,14 +397,10 @@ Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerüln
 | Modul | Hol jelenik meg | Mit csinál | Teszt |
 |---|---|---|---|
 | `assets/gftour.js`, `assets/gftour.css` | Erőművek: szélerőmű | vezetett, lépéses jelenet; a szélfizika tiszta függvény (`GFTour.windPhysics`) | `tests/test_gftour.js` |
-| `assets/gfwake.js` | Erőművek: szélerőmű | szélpark-árnyékhatás (Jensen/Park-modell, Katic-féle négyzetes összegzés), szemléltető 4 × 3 gépes elrendezés | `tests/test_gftour.js` |
 | `assets/gfpano.js` | fejléc | élő panoráma: az elemek mozgása a pillanatkép órájának valós termeléséhez igazodik | `tests/test_gfpano.js` |
 | `assets/gfspa.js` (adatminőség-sor) | minden fejezet eleje | a fejezet adatainak minősége (MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT / NINCS ADAT) | `tests/test_gfsecdata.js` |
-| `assets/gfscale.js` | Most | „Mennyi ez valójában?”: a kulcsszámok hétköznapi léptékben (Paks-blokkok, háztartások, import-részarány); a háztartási fogyasztás állandó BECSÜLT | `tests/test_gfscale.js` |
 | `assets/gfmotion.js` | fejléc (Mozgás: be/ki) | az animációk kézi ki-/bekapcsolása (`localStorage gf-motion`), a rendszerbeállítást nem írja felül | `tests/test_gfmotion.js` |
 | `assets/gfmyth.js` | fejezetek vége | „Tévhit vagy tény?” kártyák; a tartalom állandó szakmai ismeret, nem élő adat | `tests/test_gfmyth.js` |
-| `assets/gfmerit.js` | Piac és határok: „Hogyan alakul ki az ár?” | költségsorrend-szimulátor: az erőművek határköltség szerint sorakoznak, az utolsó még szükséges termelő adja az árat | `tests/test_gfmerit.js` |
-| `assets/gffreq.js` | Hálózat: „Mi történik, ha kiesik egy blokk?” | frekvencia-szimulátor: egytömegű lengési egyenlet (E mozgási energia, ΔP kiesés) + primer szabályozás (FCR, ±10 mHz holtsáv, 200 mHz-nél teljes) + a terhelés önszabályozása (1,5 %/Hz × 300 GW, feltevés) + választható FRR (30 s után, 5 perc alatt kiváltja a kiesést); a kezdő E az utolsó becsült CE-érték (BECSÜLT), ha van; küszöbök: 3 000 MW referencia-kiesés, ±50 mHz / 200 mHz / 800 mHz, 49,0 Hz lekapcsolás | `tests/test_gffreq.js` |
 
 **A költségsorrend-szimulátor korlátai.** Szemléltető modell, nem előrejelzés: zárt rendszer egyetlen import-tömbbel; hálózati korlátok, kapcsolt hőtermelés, tárolás és támogatott átvétel nélkül; a víz-, biomassza- és egyéb termelők nincsenek benne. A tényleges ár a piacösszekapcsolás miatt a szomszédos zónákkal együtt alakul ki, ezért nem azonos a HUPX-árral. Határköltség = üzemanyag/η + (kibocsátási tényező/η) · CO₂-ár + üzemeltetés; a hatásfokok és az üzemeltetési költségek feltevések (BECSÜLT), a megadásuk a `GFMerit.ASSUME` objektumban van. A kiinduló fogyasztás és a nap-/szélerőmű-kihasználtság az ENTSO-E pillanatképből jön, ha van; a beépített teljesítmény az Energy-Charts adata.
 

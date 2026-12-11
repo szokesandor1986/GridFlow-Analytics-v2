@@ -37,7 +37,6 @@
 <script src="assets/gfexplain-scenes.js"></script>
 <script src="assets/gfplant.js"></script>
 <script src="assets/gftour.js"></script>
-<script src="assets/gfwake.js"></script>
 <script src="assets/gfplant-scenes.js"></script>
 <script src="assets/gfplant-scenes2.js"></script>
 <script src="assets/gfplant-scenes3.js"></script>
@@ -54,10 +53,7 @@
 <script src="assets/gfmarket3.js"></script>
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfpano.js"></script>
-<script src="assets/gfscale.js"></script>
 <script src="assets/gfmyth.js"></script>
-<script src="assets/gfmerit.js"></script>
-<script src="assets/gffreq.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -115,8 +111,6 @@
     <header class="sec-head"><h2 id="h-piac">Piac és határok</h2><p class="sec-sub">Mennyibe kerül a villamos energia Magyarországon és a szomszédos zónákban, és mennyi lép át a határokon.</p></header>
     <header class="sub-head"><h3>Day-ahead ár Európában és a magyar határokon</h3></header>
     <div id="prHost"><p class="hint">Az árak betöltése…</p></div>
-    <header class="sub-head"><h3>Hogyan alakul ki az ár?</h3><p class="sec-sub">Állítsd a fogyasztást, az időjárást és a költségeket: a költségsorrend megmutatja, melyik erőmű állítja be az árat.</p></header>
-    <div id="meritHost" class="mr"><p class="hint">A szimuláció betöltése…</p></div>
     <details class="mod-fold"><summary>Európai árak és termelés, hosszabb távon<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
       <div class="mod" data-notitle data-src="europa.html"></div></details>
     <details class="mod-fold"><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
@@ -127,8 +121,6 @@
   <section id="halozat" class="spa-sec" aria-labelledby="h-halozat">
     <header class="sec-head"><h2 id="h-halozat">Hálózat</h2><p class="sec-sub">Hogyan tartja egyensúlyban a rendszer a termelést és a fogyasztást, és mi történik, ha ez megbillen.</p></header>
     <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
-    <header class="sub-head"><h3>Mi történik, ha kiesik egy blokk?</h3><p class="sec-sub">Állítsd a kiesés méretét, a rendszer mozgási energiáját és a primer tartalékot: a görbe megmutatja, ki fékezi a frekvencia zuhanását.</p></header>
-    <div id="freqHost" class="mf"><p class="hint">A szimuláció betöltése…</p></div>
     <details class="mod-fold"><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
     <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-src="forgotomeg.html"></div></details>
     <details class="mod-fold"><summary>Stresszradar</summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
@@ -257,14 +249,6 @@
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
   run("wxHost", function () { GFWx3.mount($("#wxHost")); });
   run("gzHost", function () { GFGas3.mount($("#gzHost")); });
-  run("meritHost", function () { var host = $("#meritHost"); GFPlants3.shared().then(function (S) { var m = null; try { m = GFSystem.model({ E: S.E, D: S.D, F: S.F, nowMs: S.nowMs }); } catch (e) { m = null; } GFMerit.mount(host, { m: m, inst: S.E && S.E.installed_mw }); }, function () { GFMerit.mount(host, {}); }); });
-  run("freqHost", function () { var host = $("#freqHost"); var go = function (e) { GFFreq.mount(host, { e: e }); };
-    var demo = /[?&]demo=1/.test(location.search), root = demo ? "demo-hist/" : "hist/";
-    var ready = GFHist.mode() === "hist" ? Promise.resolve() : GFHist.init({ root: root });
-    ready.then(function () {
-      var a = GFHist.mode() === "hist" ? GFHist.avail("CE", "inertia") : null, ys = a && a.years ? a.years.slice().sort(function (x, y) { return y - x; }) : [];
-      var tryY = function (i) { if (i >= ys.length) return go(null); GFHist.partition("CE", "inertia", ys[i], 3600).then(function (p) { var lv = p && GFInertia.lastValid(p, "total"); if (lv && lv.v > 0) go(lv.v); else tryY(i + 1); }, function () { tryY(i + 1); }); };
-      tryY(0); }, function () { go(null); }); });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
 </script>
