@@ -13,6 +13,7 @@ node tests/test_gfscheme.js
 node tests/test_gfexplain.js
 node tests/test_gfplant.js
 python -I tests/test_jao.py
+python -I tests/test_jao_core.py
 python -I tests/test_weather.py
 python -I tests/test_wxgrid.py
 python -I tests/test_publish.py
@@ -41,6 +42,7 @@ node tests/test_gfmarket3.js
 python -I tests/test_gasbuild.py
 node tests/test_gfplants3.js
 node tests/test_gfoutage.js
+node tests/test_gfcnec.js
 node tests/test_gftour.js
 node tests/test_gfsecdata.js
 node tests/test_gfpano.js
