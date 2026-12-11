@@ -107,18 +107,19 @@
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
     <header class="sec-head"><h2 id="h-eromuvek">Erőművek</h2><p class="sec-sub">Minden erőműtípus egy térképen: ki termel most, mennyit, és mit tudunk az egységeiről.</p></header>
     <div id="pvHost"><p class="hint">Az erőművek betöltése…</p></div>
-    <details class="mod-fold"><summary>Termelés típusonként és egységenként<small>diagramok, kiesések</small></summary>
+    <details class="mod-fold" open><summary>Termelés típusonként és egységenként<small>diagramok, termelő egységek</small></summary>
       <div class="mod" data-notitle data-only="#cTech,#cTime,#cInst" data-src="eromuvek.html"></div>
-      <div class="mod" data-notitle data-only="#cUnits,#cOut" data-src="muszaki.html"></div></details>
+      <div class="mod" data-notitle data-only="#cUnits" data-src="muszaki.html"></div></details>
   </section>
 
   <section id="piac" class="spa-sec" aria-labelledby="h-piac">
     <header class="sec-head"><h2 id="h-piac">Piac és határok</h2><p class="sec-sub">Mennyibe kerül a villamos energia Magyarországon és a szomszédos zónákban, és mennyi lép át a határokon.</p></header>
     <header class="sub-head"><h3>Day-ahead ár Európában és a magyar határokon</h3></header>
     <div id="prHost"><p class="hint">Az árak betöltése…</p></div>
-    <details class="mod-fold"><summary>Európai árak és termelés, hosszabb távon<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
+    <details class="mod-fold" open><summary>Európa: árak, termelés és trendek<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
+      <nav class="fold-nav" aria-label="Ugrás az európai adatokhoz"><button type="button" data-goto="cEu">Árak zónánként</button><button type="button" data-goto="cMap">Térkép</button><button type="button" data-goto="cFmap">Áramlások</button><button type="button" data-goto="cZone">Árak összevetése</button><button type="button" data-goto="cDuck">Kacsagörbe</button><button type="button" data-goto="cSolar">Napenergia</button><button type="button" data-goto="cLoad">Fogyasztás</button><button type="button" data-goto="cImp">Import és export</button></nav>
       <div class="mod" data-notitle data-src="europa.html"></div></details>
-    <details class="mod-fold"><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
+    <details class="mod-fold" open><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
       <div class="mod" data-notitle data-hide="#heroCard" data-src="hatarok.html"></div></details>
     <details class="mod-fold"><summary>Nemzetközi összehasonlítás<small>országok táblázata és rangsora</small></summary><div class="mod" data-notitle data-src="nemzetkozi.html"></div></details>
   </section>
@@ -128,9 +129,9 @@
     <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
     <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként.</p></header>
     <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
-    <details class="mod-fold"><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
+    <details class="mod-fold" open><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
     <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-src="forgotomeg.html"></div></details>
-    <details class="mod-fold"><summary>Stresszradar</summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
+    <details class="mod-fold" open><summary>Stresszradar: mennyire feszes a rendszer<small>kiegyenlítő energia ára</small></summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
@@ -273,6 +274,14 @@
   });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
+</script>
+<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-goto]"); if (!b) return;
+  var t = document.getElementById(b.getAttribute("data-goto")); if (!t) return;
+  var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  t.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" });
+});
 </script>
 </body>
 </html>
