@@ -56,7 +56,7 @@
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
-      '<section class="panel now-scale" id="nowScale" aria-label="Mennyi ez valójában?" hidden></section></div>' +
+      '</div>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
   };
@@ -79,12 +79,6 @@
     row("Frekvencia", m && m.freq ? "percátlag, " + hm.format(new Date(m.freq.ts)) : "Energy-Charts", m && m.freq ? f3(m.freq.hz) : null, "Hz");
     row("Day-ahead ár (HU)", price ? "HUPX/ENTSO-E, " + hm.format(new Date(price.ts)) : "ENTSO-E", price ? f0(price.v) : null, "€/MWh");
     host.querySelector("#nowNums").innerHTML = rows.join("");
-    // „Mennyi ez valójában?”: a kulcsszámok hétköznapi léptékben (csak a számolható sorok; a paksi névleges teljesítmény a plants3.json-ból)
-    if (root.GFScale) {
-      var pk = S.P && S.P.plants ? S.P.plants.filter(function (p) { return p.id === "paks"; })[0] : null;
-      root.GFScale.mount(host.querySelector("#nowScale"), m, { paksMw: pk ? pk.mw : null });
-    }
-
     var when = host.querySelector("#nowWhen");
     if (m) {
       var lagH = (nowMs - Date.parse(m.ts)) / 36e5;

@@ -115,11 +115,6 @@
       }
       h += '<button type="button" class="ex-btn pl-motion" aria-pressed="false"></button></div>';
       h += '<div class="pl-body"><div class="pl-main"><div class="pl-fig"><svg class="pl-svg" viewBox="' + esc(spec.viewBox || "0 0 1000 620") + '" role="group" aria-label="' + esc(spec.alt || spec.title) + '" preserveAspectRatio="xMidYMid meet"></svg></div>';
-      if (spec.controls && spec.controls.length) {
-        h += '<div class="pl-ctl"><p class="pl-ctl-h">Játssz vele: állítsd a csúszkákat</p>' + spec.controls.filter(function (c) { return !c.view || c.view === variant; }).map(function (c) {
-          return '<label class="pl-sl"><span class="pl-sl-k">' + esc(c.label) + '</span><input type="range" data-c="' + esc(c.id) + '" min="' + c.min + '" max="' + c.max + '" step="' + (c.step || 1) + '" value="' + c.value + '"><output class="pl-sl-v" data-o="' + esc(c.id) + '"></output></label>';
-        }).join("") + '<div class="pl-calc" aria-live="polite"></div></div>';
-      }
       h += '</div><aside class="pl-dos" aria-live="polite"></aside></div>';
       h += '<div class="ex-live pl-live"></div>';
       if (spec.note) h += '<p class="ex-note">' + spec.note + "</p>";
@@ -149,7 +144,7 @@
     function draw() {
       var s = svgEl(); if (!s) return;
       s.innerHTML = spec.scene(state.vals, variant);
-      decorate(); applyLayer(); calcShow(); applySpeed();
+      decorate(); applyLayer(); applySpeed();
     }
     // A mozgás sebessége a (valós) terheléshez igazítható: az alap időtartamot elosztjuk a tényezővel.
     function applySpeed() {
@@ -159,18 +154,6 @@
         if (b == null) { b = parseFloat(el.style.animationDuration); if (!isFinite(b) || b <= 0) return; el.setAttribute("data-base", String(b)); }
         el.style.animationDuration = (+b / state.speed).toFixed(2) + "s";
       });
-    }
-
-    function calcShow() {
-      var r = R(); if (!r || !spec.controls) return;
-      spec.controls.forEach(function (c) { var o = r.querySelector('[data-o="' + c.id + '"]'); if (o) o.textContent = P.nf(state.vals[c.id], c.dec || 0) + (c.unit ? " " + c.unit : ""); });
-      var box = r.querySelector(".pl-calc"); if (!box || !spec.calc) return;
-      var c = spec.calc(state.vals, variant), h = '<table class="pl-ct"><caption><span class="pl-tag">számított, szemléltető</span></caption><tbody>';
-      (c.rows || []).forEach(function (row) { h += "<tr><th scope=\"row\">" + esc(row[0]) + "</th><td>" + row[1] + "</td></tr>"; });
-      h += "</tbody></table>";
-      if (c.formula) h += '<p class="pl-fm">' + c.formula + "</p>";
-      if (c.assume) h += '<p class="pl-as">' + c.assume + "</p>";
-      box.innerHTML = h;
     }
 
     function dossier() {
@@ -229,7 +212,6 @@
       });
       r.querySelectorAll(".pl-chip[data-layer]").forEach(function (b) { b.addEventListener("click", function () { state.layer = b.getAttribute("data-layer"); applyLayer(); }); });
       r.querySelectorAll(".pl-var .ex-chip").forEach(function (b) { b.addEventListener("click", function () { variant = b.getAttribute("data-v"); state.sel = null; state.layer = "all"; build(); bind(); draw(); dossier(); live(); motionBtn(); var nb = R().querySelector('.pl-var [data-v="' + variant + '"]'); if (nb) nb.focus(); }); });
-      r.querySelectorAll("input[data-c]").forEach(function (inp) { inp.addEventListener("input", function () { state.vals[inp.getAttribute("data-c")] = +inp.value; draw(); dossier(); }); });
       r.querySelector(".pl-motion").addEventListener("click", function () { state.moving = !state.moving; motionBtn(); });
     }
 

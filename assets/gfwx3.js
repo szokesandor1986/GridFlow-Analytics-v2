@@ -1,5 +1,5 @@
 /* GridFlow Analytics – Időjárás fejezet (GFWx3): időjárás-térkép (szél, csapadék, napsugárzás, felhő, hőmérséklet), időcsúszka, helyi előrejelzés,
-   szél- és naperőművek becsült termelése, és két kipróbálható képlet (szélturbina, napelem).
+   szél- és naperőművek becsült termelése.
    A számítások tiszta függvények (Node-ban tesztelhetők: tests/test_gfwx3.js); semmit nem találunk ki: a becslés neve „becslés", a képlet látszik.
    Adat: wxgrid.json (Open-Meteo, CC BY 4.0, nem kereskedelmi használatra) és plants3.json. */
 (function (root) {
@@ -125,8 +125,6 @@
       '<section class="panel wx-pick" id="wxPick" aria-live="polite"></section>' +
       '<section class="panel wx-est" id="wxEst"></section>' +
       '<section class="panel wx-sum" id="wxSum"></section></aside></div>' +
-      '<section class="wx-learn" aria-labelledby="wxLearnH"><h3 id="wxLearnH">Hogyan lesz a szélből és a napból villamos energia?</h3>' +
-      '<div class="wx-lab"><div class="panel" id="wxLabWind"></div><div class="panel" id="wxLabPv"></div></div></section>' +
       '<p class="wx-src" id="wxSrc"></p>';
     var $ = function (s) { return host.querySelector(s); };
 
@@ -223,7 +221,7 @@
       var T = X.totals(estimates()), w = T.wind, s = T.solar;
       function row(lbl, o, cls) { var pct = o.inst ? o.est / o.inst * 100 : 0; return '<div class="er ' + cls + '"><div class="er-h"><b>' + lbl + '</b><span>' + f(o.est, 0) + ' / ' + f(o.inst, 0) + ' MW</span></div><div class="er-bar"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i></div><small>a telepített teljesítmény ' + f(pct, 0) + ' %-a · ' + o.n + ' erőmű</small></div>'; }
       el.innerHTML = '<h3>Becsült termelés ebben az órában</h3>' + row("Szélparkok", w, "w") + row("Naperőművek", s, "s") +
-        '<p class="hint">Becslés, nem mérés: a modell szelét és sugárzását általános turbina- és napelemgörbére vetítjük, csak a térképen szereplő nagyobb erőművekre (nem a háztetőkre). A képlet lent kipróbálható.</p>';
+        '<p class="hint">Becslés, nem mérés: a modell szelét és sugárzását általános turbina- és napelemgörbére vetítjük, csak a térképen szereplő nagyobb erőművekre (nem a háztetőkre).</p>';
     }
     function drawParks() {
       if (!st.parks) { map.setPlants([]); return; }
@@ -248,70 +246,9 @@
     }
     $("#wxSum").addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { stopPlay(); setTime(+b.getAttribute("data-i")); } });
 
-    // ---- kipróbálható képletek
-    labWind($("#wxLabWind"), function () { var i = Math.round(st.ti); return S.w120[i]; });
-    labPv($("#wxLabPv"), function () { var i = Math.round(st.ti); return { g: S.g[i], t: S.t[i] }; });
     $("#wxSrc").innerHTML = 'Forrás: Open-Meteo időjárás-előrejelzés (CC BY 4.0, nem kereskedelmi használatra), ' + esc(String(G.doc.source || "")) + '. Rácsfelbontás kb. ' + f(G.dlat * 111, 0) + ' × ' + f(G.dlon * 76, 0) + ' km, óránkénti adat; a térképi értékek a rácspontok közötti interpoláció, nem állomásmérések. Letöltve: ' + esc(String(G.doc.generated_utc || "")) + '.';
 
     setLayer("wind_speed_10m"); sumPanel(); setTime(st.ti); doPick(st.pick.lat, st.pick.lon, st.pick.name);
-  }
-
-  // ------------------------------------------------------------------ szélturbina-labor: P = ½ρAv³, Betz-határ, a turbina görbéje
-  function labWind(el, curV) {
-    var T = X.TURBINE, vmax = 28, W = 420, H = 230, PL = 40, PR = 12, PT = 12, PB = 30, ymax = 8, v = Math.round((curV() || 8) * 2) / 2;
-    el.innerHTML = '<h4>Szélturbina</h4><p class="lab-lead">Mekkora teljesítmény van a szélben, és mennyit ad belőle egy 3 MW-os, 120 m rotorátmérőjű turbina? Húzd a csúszkát.</p>' +
-      '<div class="lab-fig" id="lwFig"></div><label class="lab-sl">Szélsebesség (agymagasságban): <b id="lwV"></b><input type="range" id="lwR" min="0" max="' + vmax + '" step="0.5" value="' + v + '" aria-label="Szélsebesség m/s-ban"></label>' +
-      '<dl class="lab-out" id="lwOut"></dl><p class="lab-note">Képlet: <i>P = ½ · ρ · A · v³</i> (ρ = 1,225 kg/m³ a levegő sűrűsége, A = π·d²/4 a rotorkör). Ennek legfeljebb a <i>16/27 ≈ 59,3 %</i>-a nyerhető ki (Betz-határ); a valódi gép <i>Cp ≈ 0,45</i> körül dolgozik, és a névleges teljesítménynél a vezérlés lefogja. 25 m/s fölött védelmi okból leáll.</p>' +
-      '<button type="button" class="lab-now" id="lwNow">Az országos átlagszél most</button>';
-    var fig = el.querySelector("#lwFig");
-    function x(vv) { return PL + (W - PL - PR) * vv / vmax; } function y(p) { return PT + (H - PT - PB) * (1 - Math.min(p, ymax) / ymax); }
-    function curve(fn) { var d = "", pen = false; for (var vv = 0; vv <= vmax; vv += 0.25) { var p = fn(vv); if (p > ymax) break; d += (pen ? "L" : "M") + x(vv).toFixed(1) + " " + y(p).toFixed(1); pen = true; } return d; }
-    var base = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="labc" role="img" aria-label="Szélturbina teljesítménye a szélsebesség függvényében">';
-    [0, 2, 4, 6, 8].forEach(function (p) { base += '<line class="g" x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '"/><text class="t" x="' + (PL - 5) + '" y="' + (y(p) + 4).toFixed(1) + '" text-anchor="end">' + p + '</text>'; });
-    [0, 5, 10, 15, 20, 25].forEach(function (vv) { base += '<text class="t" x="' + x(vv).toFixed(1) + '" y="' + (H - 16) + '" text-anchor="middle">' + vv + '</text>'; });
-    base += '<text class="t" x="' + (W - PR) + '" y="' + (H - 2) + '" text-anchor="end">szélsebesség (m/s)</text><text class="t" x="' + PL + '" y="9">MW</text>' +
-      '<path class="kin" d="' + curve(function (vv) { return X.windKinetic(vv, T); }) + '"/><path class="betz" d="' + curve(function (vv) { return X.windKinetic(vv, T) * X.BETZ; }) + '"/><path class="out" d="' + curve(function (vv) { return X.windMW(vv, T); }) + '"/>' +
-      '<g id="lwCur"><line y1="' + PT + '" y2="' + (H - PB) + '"/><circle r="4.5"/></g></svg>' +
-      '<ul class="lab-leg"><li><i class="kin"></i>a szélben lévő teljesítmény</li><li><i class="betz"></i>Betz-határ: ennek 59,3 %-a nyerhető ki</li><li><i class="out"></i>a turbina kimenete</li></ul>';
-    fig.innerHTML = base;
-    function upd() {
-      var vv = +el.querySelector("#lwR").value, kin = X.windKinetic(vv, T), out = X.windMW(vv, T), cur = fig.querySelector("#lwCur"), cx = x(vv);
-      cur.querySelector("line").setAttribute("x1", cx.toFixed(1)); cur.querySelector("line").setAttribute("x2", cx.toFixed(1)); cur.querySelector("circle").setAttribute("cx", cx.toFixed(1)); cur.querySelector("circle").setAttribute("cy", y(out).toFixed(1));
-      el.querySelector("#lwV").textContent = f(vv, 1) + " m/s (" + f(vv * 3.6, 0) + " km/h)";
-      var state = vv < T.vin ? "a turbina áll: a szél gyengébb a bekapcsolási 3 m/s-nál" : vv >= T.vout ? "védelmi leállás: 25 m/s fölött a turbina lekapcsol" : out >= T.rated - 1e-9 ? "névleges teljesítmény: a vezérlés a lapátszög állításával lefogja" : "a teljesítmény a sebesség harmadik hatványával nő";
-      el.querySelector("#lwOut").innerHTML = '<div><dt>A szélben lévő teljesítmény</dt><dd>' + f(kin, 2) + ' MW</dd></div><div><dt>A turbina kimenete</dt><dd>' + f(out, 2) + ' MW <small>(' + f(out / T.rated * 100, 0) + ' %)</small></dd></div><div class="wide"><dt>Mi történik?</dt><dd class="txt">' + state + '</dd></div>' +
-        (vv >= 2 && out < T.rated - 1e-9 ? '<div class="wide"><dt>Kétszer erősebb szélnél</dt><dd class="txt">' + f(Math.pow(2, 3), 0) + '-szoros teljesítmény a szélben (névleges korlátig)</dd></div>' : "");
-    }
-    el.querySelector("#lwR").addEventListener("input", upd);
-    el.querySelector("#lwNow").addEventListener("click", function () { var cv = curV(); if (num(cv)) { el.querySelector("#lwR").value = Math.round(cv * 2) / 2; upd(); } });
-    upd();
-  }
-
-  // ------------------------------------------------------------------ napelem-labor: sugárzás és hőmérséklet -> kimenet
-  function labPv(el, cur) {
-    var W = 420, H = 240, PL = 40, PR = 12, PT = 12, PB = 34, gmax = 1100, g0 = 600, t0 = 20;
-    el.innerHTML = '<h4>Napelem</h4><p class="lab-lead">Egy 1 kWp-es napelem kimenete a sugárzástól és a hőmérséklettől függ. Melegben kevesebbet ad: próbáld ki.</p>' +
-      '<div class="lab-fig" id="lpFig"></div><label class="lab-sl">Sugárzás: <b id="lpG"></b><input type="range" id="lpGr" min="0" max="' + gmax + '" step="10" value="' + g0 + '" aria-label="Sugárzás W/m²-ben"></label>' +
-      '<label class="lab-sl">Levegő hőmérséklete: <b id="lpT"></b><input type="range" id="lpTr" min="-15" max="40" step="1" value="' + t0 + '" aria-label="Hőmérséklet °C-ban"></label><dl class="lab-out" id="lpOut"></dl>' +
-      '<p class="lab-note">Képlet: <i>P = P<sub>n</sub> · η<sub>rendszer</sub> · (G / 1000) · (1 − 0,0035 · (T<sub>cella</sub> − 25))</i>, ahol T<sub>cella</sub> = T<sub>levegő</sub> + 0,03 · G, η<sub>rendszer</sub> = 0,86 (inverter, kábel, szennyeződés). A kristályos szilícium cella hőfoktényezője kb. −0,35 %/K. A számítás vízszintes síkra vonatkozó sugárzásból indul, ezért durva becslés.</p>' +
-      '<button type="button" class="lab-now" id="lpNow">Az országos átlag most</button>';
-    var fig = el.querySelector("#lpFig");
-    function x(g) { return PL + (W - PL - PR) * g / gmax; } function y(p) { return PT + (H - PT - PB) * (1 - p / 1000); }
-    function curve(t) { var d = ""; for (var g = 0; g <= gmax; g += 10) d += (g ? "L" : "M") + x(g).toFixed(1) + " " + y(X.pvFrac(g, t) * 1000).toFixed(1); return d; }
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="labc" role="img" aria-label="Napelem kimenete a sugárzás függvényében">';
-    [0, 250, 500, 750, 1000].forEach(function (p) { s += '<line class="g" x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '"/><text class="t" x="' + (PL - 5) + '" y="' + (y(p) + 4).toFixed(1) + '" text-anchor="end">' + p + '</text>'; });
-    [0, 250, 500, 750, 1000].forEach(function (g) { s += '<text class="t" x="' + x(g).toFixed(1) + '" y="' + (H - 16) + '" text-anchor="middle">' + g + '</text>'; });
-    s += '<text class="t" x="' + (W - PR) + '" y="' + (H - 2) + '" text-anchor="end">sugárzás (W/m²)</text><text class="t" x="' + PL + '" y="9">W (1 kWp-re)</text><path class="betz" d="' + curve(25) + '"/><path class="out" id="lpCurve" d=""/><g id="lpCur"><line y1="' + PT + '" y2="' + (H - PB) + '"/><circle r="4.5"/></g></svg><ul class="lab-leg"><li><i class="betz"></i>25 °C-os levegőn</li><li><i class="out"></i>a kiválasztott hőmérsékleten</li></ul>';
-    fig.innerHTML = s;
-    function upd() {
-      var g = +el.querySelector("#lpGr").value, t = +el.querySelector("#lpTr").value, p = X.pvFrac(g, t) * 1000, tc = X.cellTemp(g, t), loss = g > 0 ? (1 - X.PV.tc * (tc - 25)) : 1;
-      fig.querySelector("#lpCurve").setAttribute("d", curve(t)); var c = fig.querySelector("#lpCur"); c.querySelector("line").setAttribute("x1", x(g).toFixed(1)); c.querySelector("line").setAttribute("x2", x(g).toFixed(1)); c.querySelector("circle").setAttribute("cx", x(g).toFixed(1)); c.querySelector("circle").setAttribute("cy", y(p).toFixed(1));
-      el.querySelector("#lpG").textContent = f(g, 0) + " W/m²"; el.querySelector("#lpT").textContent = f(t, 0) + " °C";
-      el.querySelector("#lpOut").innerHTML = '<div><dt>Kimenet</dt><dd>' + f(p, 0) + ' W <small>(1 kWp-re)</small></dd></div><div><dt>Cellahőmérséklet</dt><dd>' + f(tc, 0) + ' °C</dd></div><div class="wide"><dt>Hőmérséklet hatása</dt><dd class="txt">' + (g > 0 ? (loss >= 1 ? "nincs veszteség: a cella hidegebb 25 °C-nál, a kimenet kicsit nő (" + f((loss - 1) * 100, 1) + " %)" : f((1 - loss) * 100, 1) + " % veszteség a cella melegedése miatt") : "sugárzás nélkül nincs termelés") + '</dd></div>';
-    }
-    el.querySelectorAll("input").forEach(function (i) { i.addEventListener("input", upd); });
-    el.querySelector("#lpNow").addEventListener("click", function () { var c = cur(); if (c && num(c.g)) { el.querySelector("#lpGr").value = Math.round(Math.max(0, c.g) / 10) * 10; if (num(c.t)) el.querySelector("#lpTr").value = Math.round(c.t); upd(); } });
-    upd();
   }
 
   root.GFWx3 = X;

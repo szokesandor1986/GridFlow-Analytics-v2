@@ -215,7 +215,7 @@
       };
     },
     intro: "A technológiai nézet a közegek útját mutatja (gáz, levegő, füstgáz, gőz, víz, hűtővíz, távhő), a villamos nézet az egyvonalas kapcsolást a generátoroktól a hálózatig és a segédüzemig. Az elemek jellemző értékei nagyságrendek, nem egy konkrét erőmű adatai.",
-    note: "Elvi séma: nem egy konkrét erőmű pontos rajza. Az adatlapok jellemző értékei nagyságrendek; a csúszkás számítás szemléltető. A konkrét blokk adatai (típus, teljesítmény, nyomás- és hőmérsékletszintek) a gyártói és az üzemeltetői dokumentációból származnak, ezeket ide nem vettük át."
+    note: "Elvi séma: nem egy konkrét erőmű pontos rajza. Az adatlapok jellemző értékei nagyságrendek; a konkrét blokk adatai (típus, teljesítmény, nyomás- és hőmérsékletszintek) a gyártói és az üzemeltetői dokumentációból származnak, ezeket ide nem vettük át."
   };
 
   // ============================================================ 2. VÍZERŐMŰ (kis esésű, folyami, Kaplan-turbinás)
@@ -486,7 +486,7 @@
       };
     },
     intro: "Három nézet: a primer kör és a hermetikus tér, a szekunder kör a folyóvizes hűtéssel, és a villamos séma a generátortól a biztonsági ellátásig. A felső chipekkel közeg szerint szűrhetsz. Az elemek jellemző értékei nagyságrendek, nem egy konkrét blokk adatai.",
-    note: "Elvi séma, nem egy konkrét erőmű pontos rajza. A VVER-440 típusú blokknak hat hurka és két turbógenerátora van, az ábrán mindkettőből egy látható. A biztonsági rendszerek (zónahűtés, villamos ellátás) részletei egyszerűsítettek. A jellemző értékek nagyságrendek, a csúszkás számítás szemléltető."
+    note: "Elvi séma, nem egy konkrét erőmű pontos rajza. A VVER-440 típusú blokknak hat hurka és két turbógenerátora van, az ábrán mindkettőből egy látható. A biztonsági rendszerek (zónahűtés, villamos ellátás) részletei egyszerűsítettek. A jellemző értékek nagyságrendek."
   };
 
   SC.order = ["ccgt", "hydro", "nuclear"];

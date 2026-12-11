@@ -184,7 +184,7 @@
     } else if (L.basis === "kind") {
       h += '<span><b>Típus szintű adat:</b> a hazai ' + esc(kl.l.toLowerCase()) + "-típus együtt most " + mwTxt(L.mw) + " MW (ENTSO-E). Ehhez az erőműhöz önálló mérés nincs, ezért a séma mozgása a típus terheléséhez igazodik, nem ennek az erőműnek a mért értékéhez.</span>";
     } else if (p.kind === "storage") {
-      h += "<span><b>Töltés és kisütés:</b> az egyes tárolókról nincs nyilvános, erőművenkénti mérés, ezért a séma áll. A csúszkák a teljesítményt és az irányt (töltés vagy betáplálás) szemléltetik, nem mért értéket.</span>";
+      h += "<span><b>Töltés és kisütés:</b> az egyes tárolókról nincs nyilvános, erőművenkénti mérés, ezért a séma áll.</span>";
     } else {
       h += "<span><b>Nincs élő mérés</b> ehhez az erőműhöz és típusához sem, ezért a séma áll. Egységszintű adatot az ENTSO-E csak a 100 MW feletti egységekről közöl.</span>";
     }
@@ -221,21 +221,19 @@
     }
     spec.live = function () { return sceneLive(p, st, L, bl, kindBy[p.kind], kl); };
     sceneBox.hidden = false; sceneBox.innerHTML = "";
-    var tourHost = null, wakeHost = null;
+    var tourHost = null;
     if (id === "wind" && root.GFTour) {
-      sceneBox.innerHTML = '<div class="tr-host"></div><div class="wk-host"></div><h4 class="tr-det">Részletek: kattintható rajz az elemek adatlapjaival</h4><div class="tr-scene"></div>';
-      tourHost = sceneBox.querySelector(".tr-host"); wakeHost = sceneBox.querySelector(".wk-host"); sceneBox = sceneBox.querySelector(".tr-scene");
+      sceneBox.innerHTML = '<div class="tr-host"></div><h4 class="tr-det">Részletek: kattintható rajz az elemek adatlapjaival</h4><div class="tr-scene"></div>';
+      tourHost = sceneBox.querySelector(".tr-host"); sceneBox = sceneBox.querySelector(".tr-scene");
     }
     var inst = root.GFPlant.mount(sceneBox, spec);
     if (tourHost) {
       var tour = root.GFTour.mount(tourHost, { v: 9, src: "Szemléltető példagép: 2 MW, 90 m rotor; nem egy konkrét erőmű adata." });
-      var wake = wakeHost && root.GFWake ? root.GFWake.mount(wakeHost, { v: 9 }) : null;
       var demoW = /[?&]demo\b/.test(location.search);
       GF.getJson(demoW ? "demo-weather.json" : "weather.json").then(function (W) {
         var w = P3.windNow(W, p.lat, p.lon, ctx.nowMs != null ? ctx.nowMs : Date.now());
         if (!w) return;
         tour.set(Math.max(0, Math.min(30, Math.round(w.v * 2) / 2)));
-        if (wake) { wake.set(Math.max(0, Math.min(30, Math.round(w.v * 2) / 2))); wake.setLive("a legközelebbi időjárási pont (" + esc(w.place) + ") előrejelzése 120 m magasságban, Open-Meteo, CC BY 4.0, modellérték"); }
         tourHost.querySelector("#trSrc").innerHTML = "Szemléltető példagép: 2 MW, 90 m rotor. A szélsebesség a legközelebbi időjárási pont (" + esc(w.place) + ", kb. " + Math.round(w.km) + " km) <b>előrejelzett</b> értéke 120 m magasságban: " + nf(w.v, 1) + " m/s (Open-Meteo, CC BY 4.0). Modellérték, nem az erőmű mérése.";
       }).catch(function () {});
     }

@@ -200,7 +200,7 @@
       };
     },
     intro: "A gázturbinák kipufogóhőjéből a hő-hasznosító kazán gőzt állít elő; a gőz részben a gőzturbinát hajtja, részben a távfűtést látja el. A feliratos nyomás-, hőmérséklet- és transzformátoradatok az erőmű rajzairól valók.",
-    note: "A séma az erőmű szerkezetét és a rajzain olvasható adatokat szemlélteti; a gépek teljesítményét és a belső gépkódokat nem közöljük. A csúszkákkal kiszámolt értékek szemléltetők, nem egy konkrét üzemállapot vagy egy konkrét blokk mérései (nem egy konkrét gép adatai)."
+    note: "A séma az erőmű szerkezetét és a rajzain olvasható adatokat szemlélteti; a gépek teljesítményét és a belső gépkódokat nem közöljük."
   };
   if (typeof module !== "undefined" && module.exports) module.exports = SC;
 })(typeof window !== "undefined" ? window : globalThis);
