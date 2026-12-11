@@ -891,9 +891,9 @@ def test_index_page(browser, base):
     pg.click("#sgSteps button >> nth=0")
     check(pg.evaluate("document.querySelectorAll('#stage .tview table').length") == 1, "Kezdőlap: táblázatos nézet van")
     # --- a Kezdőlap a Részletes rendszerállapot első része: mutatók, a nap alakja, ár. A határtérkép, az inverteres arány és a trendek más szakaszban vannak.
-    check(pg.evaluate("document.querySelectorAll('main section.band').length") >= 2, "Kezdőlap: a nap alakja és az ár sávja megvan")
+    check(pg.evaluate("document.querySelectorAll('main section.band').length") >= 1, "Kezdőlap: a nap alakja (az ár sávjával) megvan")
     check(pg.evaluate("document.querySelectorAll('#flows, #trends, #invBig').length") == 0, "Kezdőlap: az áramlástérkép, az inverteres arány és a trendek nem ismétlődnek (Térképek, Forgó tömeg, Historikus adatok)")
-    check(pg.evaluate("document.querySelectorAll('#priceC svg').length") == 1, "Kezdőlap: az ár ábrája kirajzolódik")
+    check(pg.evaluate("document.querySelectorAll('#priceC').length") == 0, "Kezdőlap: az árat a nap alakja mutatja, külön, ismétlődő ár-ábra nincs")
     txt = pg.evaluate("document.body.innerText")
     check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Kezdőlap: nincs NaN/undefined a szövegben")
     check(not errs, "Kezdőlap: nincs JS-hiba %s" % errs[:2])

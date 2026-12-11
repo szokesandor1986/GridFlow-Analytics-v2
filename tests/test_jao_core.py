@@ -28,6 +28,12 @@ class H:
         if st:
             e = RuntimeError(f"HTTP {st}"); e.status_code = st; e.retry_after = 1; raise e
         if k == "netPos":
+            if getattr(s, "max_ahead", None) is not None:
+                end = datetime.strptime(params["ToUtc"], "%Y-%m-%dT%H:%M:%S.000Z").replace(tzinfo=timezone.utc)
+                if (end - NOW).total_seconds() / 3600 > s.max_ahead:
+                    e = RuntimeError("HTTP 400"); e.status_code = 400; raise e
+            if getattr(s, "np_rows", None) is not None:
+                return {"data": s.np_rows, "rejected": False}
             return {"data": [{"dateTimeUtc": "2026-12-11T19:00:00Z", "hub_HU": -900.5, "hub_AT": 100, "hub_DE_NO2_BigHub": 5},
                              {"dateTimeUtc": "2026-12-11T18:00:00Z", "hub_HU": -1000, "hub_AT": 200}], "rejected": False}
         if k == "maxExchanges":
@@ -65,7 +71,7 @@ res, err = jao.collect(h, now=NOW, sleep=ns)
 assert res is None and any("nincs adat" in e for e in err) and sum(1 for c in h.calls if c[0] == "finalComputation") == 4
 print("3 OK  négy üres óra után nem ír felül")
 
-prev = {"mtu": "2026-12-11T18:00:00Z", "cnec": [{"x": 1}]}
+prev = {"mtu": "2026-12-11T18:00:00Z", "cnec": [{"x": 1}], "net_pos": {"hours": ["2026-12-11T18:00:00Z"], "hubs": {"HU": [-1]}}}
 h = H()
 res, err = jao.collect(h, now=NOW, prev=prev, sleep=ns)
 assert res is None and h.calls == []
@@ -91,4 +97,30 @@ r = row(9, "MAVIR", "Levice - God", True, 1503, 959)
 r.update(frm=150, fcore=571, amr=181, fltn=4, cva=0, iva=0)
 assert r["fmax"] - r["frm"] - r["fcore"] + r["amr"] - r["fltn"] - r["cva"] - r["iva"] == r["ram"]
 print("8 OK  a RAM-azonosság a valódi mintasoron")
+# a JAO netPos adata 15 perces: az óra értéke a negyedórák átlaga; a hiányzó negyedóra nem nulla
+h = H()
+h.np_rows = [{"dateTimeUtc": "2026-12-11T18:00:00Z", "hub_HU": -1000}, {"dateTimeUtc": "2026-12-11T18:15:00Z", "hub_HU": -1200},
+             {"dateTimeUtc": "2026-12-11T18:30:00Z", "hub_HU": None}, {"dateTimeUtc": "2026-12-11T18:45:00Z", "hub_HU": -800},
+             {"dateTimeUtc": "2026-12-11T19:00:00Z", "hub_AT": 5}]
+res, err = jao.collect(h, now=NOW, sleep=ns)
+assert res["net_pos"]["hours"] == ["2026-12-11T18:00:00Z", "2026-12-11T19:00:00Z"], res["net_pos"]["hours"]
+assert res["net_pos"]["hubs"]["HU"] == [-1000.0, None] and res["net_pos"]["hubs"]["AT"] == [None, 5.0], res["net_pos"]["hubs"]
+print("9 OK  15 perces netPos: óránkénti átlag, a hiányzó érték nem nulla")
+
+# a JAO 400-zal válaszol, ha a ToUtc túl messze van előre: szűkülő ablakkal újrapróbálja, és nem jelent hibát, ha az egyik sikerül
+h = H(); h.max_ahead = 12
+res, err = jao.collect(h, now=NOW, sleep=ns)
+assert res and res["net_pos"] and err == [], err
+asks = [c[1]["ToUtc"] for c in h.calls if c[0] == "netPos"]
+assert len(asks) == 2 and asks[0] > asks[1], asks
+print("10 OK  a túl távoli ToUtc 400-át szűkülő ablak követi")
+# a CNEC-rész megvan, a nettó pozíció hiányzik: csak a netPos-t kérjük, a finalComputation-t nem
+prev2 = {"mtu": "2026-12-11T18:00:00Z", "cnec": [{"x": 1}], "net_pos": None, "bex": {"AT>HU": 1}, "errors": ["netPos: HTTP 400"]}
+h = H()
+res, err = jao.collect(h, now=NOW, prev=prev2, sleep=ns)
+assert [c[0] for c in h.calls] == ["netPos"] and res and res["net_pos"] and res["cnec"] == [{"x": 1}] and res["bex"] == {"AT>HU": 1} and res["errors"] == [], (h.calls, res)
+h = H(fail={"netPos": 404})
+res, err = jao.collect(h, now=NOW, prev=prev2, sleep=ns)
+assert res is None and [c[0] for c in h.calls] == ["netPos", "netPos", "netPos"] and err
+print("11 OK  hiányzó nettó pozíciónál csak a netPos-t kéri újra")
 print("MINDEN TESZT ÁTMENT")
