@@ -46,17 +46,68 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Gyűjtő tesztje (kitalált klienssel, hálózat nélkül)
-        run: bash scripts/run_tests.sh
+        run: |
+          python -I tests/test_collector.py
+          python -I tests/test_freq.py
+          python -I tests/test_energycharts.py
+          python -I tests/test_hupx.py
+          python -I tests/test_ovf.py
+          node tests/test_gfovf.js
+          node tests/test_gfscheme.js
+          node tests/test_gfexplain.js
+          node tests/test_gfplant.js
+          python -I tests/test_jao.py
+          python -I tests/test_jao_core.py
+          python -I tests/test_weather.py
+          python -I tests/test_publish.py
+          python -I tests/test_site.py
+          python -I tests/test_plants.py
+          python -I tests/test_tokens.py
+          node tests/test_gfplants.js
+          node tests/test_gfhome.js
+          node tests/test_gfquality.js
+          node tests/test_gfday.js
+          node tests/test_gfwx.js
+          python -I tests/test_wxhist.py
+          python -I tests/test_status.py
+          python -I tests/test_collector_errors.py
+          python -I tests/test_inertia.py
+          python -I tests/test_fingrid.py
+          node tests/test_gfinertia.js
+          node tests/test_gfhist.js
+          node tests/test_gfhomefb.js
+          node tests/test_gfan.js
+          node tests/test_gfmap.js
+          node tests/test_gfplants3.js
+          node tests/test_gfnow.js
+          node tests/test_gfsystem.js
+          node tests/test_gfalert.js
 
-      # A gáz-, a rácsos időjárási (wxgrid.json), a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
+      # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.
       - name: Tárolt adatok betöltése (data ág)
-        run: bash scripts/load_data.sh history.json gas.json wxgrid.json hist wx aszaly.json aszaly-oras.json aszaly-hist.json
+        run: bash scripts/load_data.sh history.json gas.json hist wx aszaly.json aszaly-oras.json aszaly-hist.json
 
       # Az oldalak másolása az adatgyűjtés ELŐTT történik, és a gyűjtés hibája nem állítja meg a közzétételt:
       # ha az ENTSO-E átmenetileg nem ad adatot, az élő oldal előző data.json fájlja marad.
       - name: Oldalak előkészítése
-        run: bash scripts/build_dist.sh
+        run: |
+          mkdir -p dist
+          # oldalak: a hét főmenüpont és a Rendszerkép részletes nézetei (hatarok, muszaki, europa, idojaras, foldgaz)
+          cp index.html fooldal.html elemzesek.html rendszerkep.html historikus.html nemzetkozi.html modszertan.html rolunk.html eromuvek.html stilus.html adatok.html dist/
+          cp figyelo.html hatarok.html muszaki.html europa.html foldgaz.html idojaras.html aszaly.html forgotomeg.html stresszradar.html magyarazo.html europe-geo.json hu-geo.json plants.json plants3.json dist/
+          cp demo-data.json demo-engineer.json demo-europe.json demo-countries.json demo-history.json demo-gas.json demo-frequency.json demo-hupx.json demo-weather.json demo-installed.json demo-aszaly.json demo-aszaly-oras.json demo-aszaly-hist.json demo-jao-core.json dist/
+          cp -r assets dist/assets
+          cp -r adatelemzesek dist/                   # adatvezérelt elemzések (statikus HTML, az ábrák böngészőben rajzolódnak)
+          cp -r demo-elemzesek dist/ 2>/dev/null || true
+          cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
+          cp history.json gas.json dist/ 2>/dev/null || true
+          cp aszaly.json aszaly-oras.json aszaly-hist.json dist/ 2>/dev/null || true   # OVF aszály- és talajadatok (az ovf-update.yml gyűjti, a data ágról jön)
+          cp -r hist dist/hist 2>/dev/null || true
+          # a nagy óránkénti forgó tömeg partíciókból csak a HU, a CE és a NORD kerül ki (a többi zónának a napi és a durvább összesítő elég)
+          if [ -d dist/hist ]; then python scripts/prune_hist.py dist/hist; fi
+          cp -r wx dist/wx 2>/dev/null || true               # időjárási múlt-adattár (az Időjárás oldal összefüggés-ábráihoz)
+          cp -r demo-wx dist/ 2>/dev/null || true
 
       # GYORS mód (push): a legutóbbi élő adatfájlok átmásolása az éppen közzétett oldalról. Ami még nincs kint, azt kihagyja.
       - name: Élő adatfájlok átvétele (csak push)
@@ -65,7 +116,7 @@ jobs:
         run: |
           mkdir -p dist
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json hupx_probe.json jao_probe.json status.json; do
+          for f in data.json engineer.json engineer-status.json europe.json countries.json frequency.json weather.json hupx.json hupx_probe.json jao_probe.json jao_core.json status.json; do
             curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
           done
 
@@ -158,6 +209,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python jao.py --out dist/jao_probe.json
+
+      # JAO Core: a korlátozó hálózati elemek (CNEC), a nettó pozíciók és a MaxBex egy órára (jao_core.json). Óránként legfeljebb egyszer kérdez
+      # (ha az előző élő fájl már erre az órára vonatkozik, nem hív), és nem ír felül semmit, ha a CNEC-rész nem érkezik meg.
+      - name: JAO Core (korlátozó hálózati elemek)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          curl -fsS --max-time 30 "$base/jao_core.json" -o dist/jao_core.json || rm -f dist/jao_core.json
+          python jao.py --core --out dist/jao_core.json --prev dist/jao_core.json
 
       # Adatfrissesség-napló (status.json): melyik adatkör utolsó értéke mikorra vonatkozik, és mennyi a késése. Az előző élő példányból
       # folytatódik a rövid napló (nincs commit). Csak a már összegyűjtött fájlokat olvassa; hiba esetén a közzététel megtörténik.
