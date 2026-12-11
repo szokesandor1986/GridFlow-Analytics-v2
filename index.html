@@ -55,6 +55,7 @@
 <script src="assets/gfpano.js"></script>
 <script src="assets/gfmyth.js"></script>
 <script src="assets/gfoutage.js"></script>
+<script src="assets/gfcnec.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -125,6 +126,8 @@
   <section id="halozat" class="spa-sec" aria-labelledby="h-halozat">
     <header class="sec-head"><h2 id="h-halozat">Hálózat</h2><p class="sec-sub">Hogyan tartja egyensúlyban a rendszer a termelést és a fogyasztást, és mi történik, ha ez megbillen.</p></header>
     <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
+    <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként.</p></header>
+    <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
     <details class="mod-fold"><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
     <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-src="forgotomeg.html"></div></details>
     <details class="mod-fold"><summary>Stresszradar</summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
@@ -261,6 +264,12 @@
       GFOutage.mount(host, { E: S.E, X: S.X, nowMs: S.nowMs, onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
       GFOutage.mountGas(gh, { E: S.E, X: S.X, nowMs: S.nowMs });
     }).catch(function () { host.innerHTML = '<p class="nodata" role="alert">A kiesések most nem érhetők el.</p>'; gh.innerHTML = ""; });
+  });
+  run("cnHost", function () {
+    var host = $("#cnHost"), demo = /[?&]demo\b/.test(location.search);
+    GF.getJson(demo ? "demo-jao-core.json" : "jao_core.json").then(function (J) {
+      GFCnec.mount(host, { J: J, nowMs: demo && J && J.generated_utc ? Date.parse(J.generated_utc) : Date.now(), demo: demo });
+    }).catch(function () { GFCnec.mount(host, { J: null }); });
   });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();

@@ -131,7 +131,7 @@ A gyűjtők tesztjei (`test_collector.py`, `test_freq.py`, `test_hupx.py`, `test
 - **Nem minden zóna ugyanazt közli.** Ukrajna ENTSO-E-közlése 2022 óta hiányos; Szerbia day-ahead ára gyakran hiányzik. A hiány üres marad, nem nulla.
 - **Aszály és talaj (OVF):** az élő működés az első workflow-futásig nem ellenőrzött (a sandbox nem éri el az OVF-et); az adatok tájékoztatók; az aszályindex és a vízhiány skálája és előjele nincs meghatározva; a saját napi sor a visszatöltésig rövid.
 - **Erőművi térkép:** a nyilvántartás 22 erőművet tartalmaz (szél és a legtöbb nap- és kiserőmű nélkül); a blokkszintű termelés csak a 100 MW feletti egységekre van, az ENTSO-E egységneveinek valódi alakja az első éles futáson derül ki (a párosítás tévedés helyett „nem párosított” listára teszi, ami nem illeszkedik egyértelműen).
-- **A JAO CNEC fül** még nincs meg: a `jao.py` felderítő lépése a mezőneveket a workflow logjába írja (`JAO <adatkészlet>: mezők = …`); ezek ismeretében készül el.
+- **JAO Core**: a Hálózat fejezet „Korlátozó hálózati elemek” része a `jao.py --core` kimenetére (`jao_core.json`) épül. Az óránkénti gyűjtés a korlátozó elemeket (presolved CNEC), a Core zónák nettó pozícióját és a magyar határok MaxBex-ét tartalmazza; a MAVIR-elemek mellett a magyar pozíciót érdemben befolyásoló külföldi elemek is szűrhetők (|PTDF(HU)| ≥ 0,05).
 - **Licenc:** a saját szövegekre és számításokra nincs licenc megadva (a Rólunk oldal ezt kimondja); a külső adatok forrásainak feltételei érvényesek. Az Open-Meteo ingyenes API-ja csak nem kereskedelmi célra használható.
 - A régi (Határok, Rendszerállapot, Európai piac, Időjárás, Földgáz) oldalak működése változatlan; az alábbi szakaszok a korábbi dokumentációjuk.
 
@@ -300,7 +300,7 @@ A `freq.py` az Energy-Charts API (Fraunhofer ISE) `/v2/frequency` végpontját h
 
 ## JAO (6. kör, felderítő lépés)
 
-A `jao.py` az első futáskor egy órányi `finalComputation`, `netPos` és `maxExchanges` mintát kér le (kulcs nélkül), és a mezőneveket a workflow logjába ("JAO …: mezők = …") és a `jao_probe.json`-ba írja. A kiesés/terhelés (CNEC) fület ebből építjük a valódi szerkezetre.
+A `jao.py --core` óránként legfeljebb egyszer három kérést küld a JAO Publication Toolnak (kulcs nélkül): `netPos` (−24…+24 óra), `maxExchanges` (a magyar határok) és egyetlen óra `finalComputation`-je (≈19 000 sor, 35 MB; ebből csak a végleges tartományt meghatározó, „presolved” sorok maradnak, ≈150). Az eredmény `jao_core.json`; ha a CNEC-rész nem érkezik meg, a meglévő fájl érintetlen marad. A RAM-azonosságot (RAM = Fmax − FRM − F₀ + AMR − Fltn − CVA − IVA) a valódi JAO-adat mind a 19 278 során ellenőriztük, az oldal ezt mutatja lépcsős ábrán. A régi felderítő `jao_probe.json` mellette még készül.
 
 ## Térképek (7. kör)
 
@@ -397,6 +397,7 @@ Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerüln
 | Modul | Hol jelenik meg | Mit csinál | Teszt |
 |---|---|---|---|
 | `assets/gftour.js`, `assets/gftour.css` | Erőművek: szélerőmű | vezetett, lépéses jelenet; a szélfizika tiszta függvény (`GFTour.windPhysics`) | `tests/test_gftour.js` |
+| `assets/gfcnec.js` | Hálózat: „Korlátozó hálózati elemek” | a JAO Core napi előre számított kapacitása (jao_core.json): a legszűkebb magyar és a magyar pozíciót érintő külföldi elemek RAM/Fmax szerint, lépcsős ábra (Fmax → RAM), PTDF(HU), a Core-zónák nettó pozíciója, a magyar nettó pozíció 48 órája, MaxBex; nem mért terhelés | `tests/test_gfcnec.js`, `tests/test_jao_core.py` |
 | `assets/gfoutage.js` | Most: „Kiesések és korlátozások”; Földgáz: gázrendszeri kiesések; térképjelek | az ENTSO-E (15.1, 10.1) és a HUPX REMIT közölt kiesései: összevonás, tervezett/nem tervezett bontás, forrásonkénti összeg (a két forrás nincs összeadva), idővonal, erőműhöz rendelés (pulzáló gyűrű a térképen); a hiányzó MW nem nulla | `tests/test_gfoutage.js` |
 | `assets/gfpano.js` | fejléc | élő panoráma: az elemek mozgása a pillanatkép órájának valós termeléséhez igazodik | `tests/test_gfpano.js` |
 | `assets/gfspa.js` (adatminőség-sor) | minden fejezet eleje | a fejezet adatainak minősége (MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT / NINCS ADAT) | `tests/test_gfsecdata.js` |
