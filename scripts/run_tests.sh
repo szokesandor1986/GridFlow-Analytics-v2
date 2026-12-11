@@ -47,6 +47,7 @@ node tests/test_gfscale.js
 node tests/test_gfmotion.js
 node tests/test_gfmyth.js
 node tests/test_gfmerit.js
+node tests/test_gffreq.js
 python -I tests/test_entsoe_pdf.py
 node tests/test_gfnow.js
 node tests/test_gfsystem.js
