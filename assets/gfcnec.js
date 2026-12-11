@@ -228,7 +228,7 @@
         "</ul>" + (list.length > 40 ? '<p class="cn-hint">A legszűkebb 40 elem látszik a(z) ' + list.length + "-ből.</p>" : "") + '</div><div class="cn-dw" id="cnDetail" aria-live="polite">' + (list[selI] ? detail(list[selI]) : "") + "</div></div>";
       h += '<h4 class="cn-h4">Nettó pozíciók a Core-régióban</h4><div class="cn-two"><div>' + (netChart(J) || '<p class="hint">A nettó pozíciók nem érhetők el.</p>') +
         '<p class="cn-hint">Pozitív: nettó export, negatív: nettó import. A kiválasztott óra: ' + esc(DH.format(new Date(sm.mtuMs))) + ".</p></div>" +
-        "<div><h5 class=\"cn-h5\">A magyar nettó pozíció −24 és +24 óra között</h5>" + (huSeries(J) || '<p class="hint">Az órás sor nem érhető el.</p>') + '<p class="cn-hint">A függőleges vonal a kiválasztott óra; az órák a day-ahead piaci eredményből valók, nem mérések.</p></div></div>';
+        "<div><h5 class=\"cn-h5\">A magyar nettó pozíció −24 és +24 óra között</h5>" + (huSeries(J) || '<p class="hint">Az órás sor nem érhető el.</p>') + '<p class="cn-hint">A függőleges vonal a kiválasztott óra; az órák a day-ahead piaci eredményből valók (a 15 perces értékek órás átlaga), nem mérések.</p></div></div>';
       var bx = bexTable(J);
       if (bx) h += '<h4 class="cn-h4">A magyar határok legnagyobb kétoldalú cseréje (MaxBex)</h4>' + bx +
         '<p class="cn-hint">A flow-based tartományból számolt elméleti felső érték egy határpárra; nem garantált kapacitás, és a határok nem egyszerre használhatók.</p>';
