@@ -113,7 +113,7 @@
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
     <header class="sec-head"><h2 id="h-eromuvek">Erőművek</h2><p class="sec-sub">Minden erőműtípus egy térképen: ki termel most, mennyit, és mit tudunk az egységeiről.</p></header>
     <div id="pvHost"><p class="hint">Az erőművek betöltése…</p></div>
-    <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Mely erőművek nem termelnek most, mennyi kapacitás hiányzik, és mikor áll vissza. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
+    <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Bejelentett erőművi kapacitáskiesések, korlátozások és várható visszatérési időpontok. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
     <div class="net" id="net">
       <aside class="net-side" id="netSide">
         <div class="net-ctl" id="netCtl" role="group" aria-label="A térkép rétegei">
@@ -134,7 +134,7 @@
       </aside>
       <div class="net-main">
         <div id="outHost" class="ou"><p class="hint">A kiesések betöltése…</p></div>
-        <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként. A térképen a színes vonalak a terheltséget mutatják.</p></header>
+        <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként. A térképen a színes vonalak a RAM/Fmax arányt jelzik, nem a mért fizikai terheltséget.</p></header>
         <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
       </div>
     </div>
@@ -167,14 +167,14 @@
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
-    <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás dönti el, mennyi szél- és napenergia lesz, és mennyit fogyasztunk. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
+    <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás befolyásolja a szél- és napenergia-termelést, valamint a villamosenergia-fogyasztást. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
     <div id="wxHost"><p class="hint">Az időjárás-térkép betöltése…</p></div>
     <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás együtt<small>hőmérséklet, napsugárzás, szél a mért termeléssel</small></summary><div class="mod" data-notitle data-nav data-src="idojaras.html"></div></details>
     <div id="aszaly"><details class="mod-fold"><summary>Aszály és talajnedvesség<small>OVF állomások</small></summary><div class="mod" data-notitle data-nav data-src="aszaly.html"></div></details></div>
   </section>
 
   <section id="gaz" class="spa-sec" aria-labelledby="h-gaz">
-    <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A gáz a villamosenergia-rendszer tartaléka és a fűtés alapja: tározók, határpontok és a hazai vezetékrendszer.</p></header>
+    <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A földgáz a szabályozható villamosenergia-termelés és a fűtés fontos energiahordozója: tározók, határpontok és a hazai vezetékrendszer.</p></header>
     <div id="gzHost"><p class="hint">A gázadatok betöltése…</p></div>
     <header class="sub-head"><h3>Kiesések a gázrendszerben</h3><p class="sec-sub">Tárolók, besajtolási és kitermelési kapacitások: mi nem elérhető a HUPX REMIT-közlései szerint.</p></header>
     <div id="gzOutHost" class="ou"><p class="hint">A gázrendszeri kiesések betöltése…</p></div>
