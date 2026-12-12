@@ -409,3 +409,31 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
   .dt-fs,.dt-fv{transition:color .6s,text-shadow .6s}
 }
 .pl-line.pl-faint{opacity:.35;stroke-width:.8}
+
+/* Szélerőmű-séma: oldalnézeti rotor (a rotor síkja merőleges a képernyőre) */
+.pl-disc{fill:var(--ink2);fill-opacity:.07;stroke:var(--ink2);stroke-opacity:.35;stroke-width:1;stroke-dasharray:3 4}
+.pl-svg .pl-bs{transform-box:view-box;animation:pl-side 5s linear infinite}
+@keyframes pl-side{0%{transform:scaleY(1)}6.25%{transform:scaleY(.9239)}12.5%{transform:scaleY(.7071)}18.75%{transform:scaleY(.3827)}25%{transform:scaleY(0)}31.25%{transform:scaleY(-.3827)}37.5%{transform:scaleY(-.7071)}43.75%{transform:scaleY(-.9239)}50%{transform:scaleY(-1)}56.25%{transform:scaleY(-.9239)}62.5%{transform:scaleY(-.7071)}68.75%{transform:scaleY(-.3827)}75%{transform:scaleY(0)}81.25%{transform:scaleY(.3827)}87.5%{transform:scaleY(.7071)}93.75%{transform:scaleY(.9239)}100%{transform:scaleY(1)}}
+.pl-paused .pl-bs{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.pl-svg .pl-bs{animation:none!important}}
+
+/* Erőművi sémák: a villamos közeg nem zöld (borostyán), és az elemek térhatást kapnak (árnyék, átmenet) */
+:root{--pl-el:#b25f00}
+:root[data-theme="dark"]{--pl-el:#e8a33a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-el:#e8a33a}}
+.pl-wire,.pl-bus{stroke:var(--pl-el)}
+.pl-arr{fill:var(--pl-el)}
+.pl-k-el{stroke:var(--pl-el)}
+.pl-svg .pl-eq,.pl-svg .pl-eq2{filter:drop-shadow(0 1.6px 1.4px rgba(0,0,0,.22))}
+.pl-svg .pl-sym{filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-svg .pl-eq,:root:not([data-theme="light"]) .pl-svg .pl-eq2{filter:drop-shadow(0 1.6px 1.6px rgba(0,0,0,.55))}}
+:root[data-theme="dark"] .pl-svg .pl-eq,:root[data-theme="dark"] .pl-svg .pl-eq2{filter:drop-shadow(0 1.6px 1.6px rgba(0,0,0,.55))}
+
+/* Ránagyítás és végigvezetés (gfplant.js) */
+.pl-zoombar{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.pl-zoombar .ex-btn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.pl-tourbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--grid);border-radius:10px;background:var(--neutral)}
+.pl-tourbar[hidden]{display:none}
+.pl-tpos{font-variant-numeric:tabular-nums;font-weight:600;min-width:56px;text-align:center;color:var(--ink)}
+.pl-svg{transition:none}
+.pl-zoomed .pl-fig{outline:2px solid color-mix(in srgb,var(--c1) 55%,transparent);outline-offset:-2px}

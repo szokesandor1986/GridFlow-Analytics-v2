@@ -181,8 +181,9 @@
     lead: "A fény útja a modulokig, a modulon belüli bypass-diódák, a stringek, az egyenáramú elosztó és az inverter belseje (MPPT, közbenső kör, híd, szűrő), a transzformátor és a hálózati csatlakozás a mérővel, valamint a szabályozás. Kattints egy elemre az adatlapjáért; a csúszkákkal a besugárzást, a modulhőmérsékletet és a névleges teljesítményt állíthatod, az I–V görbe és a munkapont vele mozog.",
     viewBox: "0 0 1000 560",
     alt: "Naperőmű rajza kattintható elemekkel: napelem-modulok és tartószerkezet oldalnézetben, stringek, bypass-diódák a modulban, egyenáramú elosztó, az inverter belseje (MPPT, egyenfeszültségű közbenső kör, IGBT-híd, LCL-szűrő), megszakító, transzformátor, középfeszültségű kapcsolóberendezés, elszámolási mérő, hálózati csatlakozás, meteorológiai állomás, erőmű-szabályozó, I–V és P–V görbe, földelés",
-    layers: [{ id: "sun", label: "Napsugárzás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Mérés, szabályozás, védelem", color: "var(--ink2)" }],
+    layers: [{ id: "sun", label: "Napsugárzás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Mérés, szabályozás, védelem", color: "var(--ink2)" }],
     parts: PV_PARTS,
+    tour: ["modules","structure","bypass","iv","dccable","combiner","inverter","mppt","dclink","bridge","lcl","acsw","mvtrafo","mvswitch","meter","grid","ppc","met","earth"],
     controls: [{ id: "G", label: "Besugárzás a modulok síkjában", min: 0, max: 1100, step: 50, value: 800, unit: "W/m²" }, { id: "Tm", label: "Modulhőmérséklet", min: 0, max: 70, step: 5, value: 35, unit: "°C" }, { id: "Pn", label: "Névleges (csúcs-) teljesítmény", min: 5, max: 250, step: 5, value: 20, unit: "MWp" }],
     scene: function (vals) { return pvScene(vals); },
     calc: function (vals) {
@@ -224,21 +225,23 @@
   WIND_PARTS.tower.links = ["yaw", "converter"]; WIND_PARTS.yaw.links = ["tower", "sensor", "ctrl"]; WIND_PARTS.sensor.links = ["ctrl", "yaw", "curve"];
 
   function windScene(v) {
-    var c = SC.physics.wind(v.v, v.Pn, v.D), spin = c.rpm > 0, secs = spin ? Math.max(1.2, Math.min(9, 60 / c.rpm)) : 0, s = "", cx = 200, cy = 240, i;
+    var c = SC.physics.wind(v.v, v.Pn, v.D), spin = c.rpm > 0, secs = spin ? Math.max(1.2, Math.min(9, 60 / c.rpm)) : 0, s = "", cx = 205, cy = 240, i;
     var FR = function (x, y, w, h) { return LN([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], "pl-thin"); };
     var ws = secsOf(v.v, 0, 30, 3.4, 1.2), still = v.v < 1;
     s += R(0, 520, 1000, 40, "pl-earth");
-    [150, 240, 330].forEach(function (y) { s += PIPE([[10, y], [90, y]], "wind", { secs: ws, still: still }); });
+    [150, 240, 330].forEach(function (y) { s += PIPE([[10, y], [150, y]], "wind", { secs: ws, still: still }); });
     s += T(10, 132, "szél: " + nf(v.v, 0) + " m/s", "v", "start");
     // ---- torony és azimutállítás
     s += PART("tower", [338, 297, 84, 223], POLY([[350, 297], [410, 297], [422, 520], [338, 520]], "pl-eq2") + T(432, 400, "torony", "b xs", "start") + T(432, 414, "(nem méretarányos)", "mu xs", "start"));
     s += R(215, 195, 330, 90, "pl-eq", 8);
     s += PART("yaw", [330, 283, 110, 16], R(335, 285, 100, 10, "pl-eq2", 2) + T(450, 294, "azimutállítás", "mu xs", "start"));
-    // ---- rotor
-    var blade = function (a) { return '<path class="pl-eq2" d="M' + (cx - 6) + " " + cy + " L" + cx + " " + (cy - 120) + " L" + (cx + 6) + " " + cy + ' Z" transform="rotate(' + a + " " + cx + " " + cy + ')"/>'; };
-    var rot = blade(0) + blade(120) + blade(240) + P.circle(cx, cy, 18, "pl-eq");
-    s += PART("rotor", [cx - 122, cy - 122, 244, 244], spin ? '<g class="ex-spin" style="transform-box:view-box;transform-origin:' + cx + "px " + cy + "px;animation-duration:" + secs.toFixed(2) + 's">' + rot + "</g>" : "<g>" + rot + "</g>");
-    s += PART("pitch", [cx - 20, cy - 20, 40, 40], T(cx, cy + 3, "pitch", "mu xs"));
+    // ---- rotor: oldalnézet, a rotor síkja merőleges a képernyőre; a lapát látszó hossza a forgásszög koszinuszával változik
+    var bl = '<path class="pl-eq2" d="M' + (cx - 5) + " " + (cy - 12) + " C" + (cx - 4) + " " + (cy - 45) + " " + (cx - 3) + " " + (cy - 90) + " " + cx + " " + (cy - 122) + " C" + (cx + 3) + " " + (cy - 90) + " " + (cx + 4) + " " + (cy - 45) + " " + (cx + 5) + " " + (cy - 12) + ' Z"/>';
+    var rot = [0, -1 / 3, -2 / 3].map(function (ph) { return '<g class="pl-bs" data-ph="' + ph.toFixed(4) + '" style="transform-origin:' + cx + "px " + cy + "px;animation-duration:" + (spin ? secs.toFixed(2) : "6") + "s;animation-delay:" + (ph * (spin ? secs : 6)).toFixed(2) + "s" + (spin ? "" : ";animation-play-state:paused") + '">' + bl + "</g>"; }).join("");
+    s += R(cx - 4, cy - 122, 8, 244, "pl-disc", 4);
+    s += PART("rotor", [cx - 22, cy - 126, 44, 252], rot);
+    s += R(cx - 17, cy - 24, 34, 48, "pl-eq", 8) + '<path class="pl-eq" d="M' + (cx - 17) + " " + (cy - 18) + " Q" + (cx - 38) + " " + (cy - 10) + " " + (cx - 42) + " " + cy + " Q" + (cx - 38) + " " + (cy + 10) + " " + (cx - 17) + " " + (cy + 18) + ' Z"/>';
+    s += PART("pitch", [cx - 20, cy - 26, 40, 52], T(cx, cy + 3, "pitch", "mu xs"));
     var tip = Math.PI * v.D * c.rpm / 60;
     s += T(cx, 378, "n = " + nf(c.rpm, 1) + " 1/min", "v") + T(cx, 394, "lapátcsúcs: " + nf(tip, 0) + " m/s (λ = 7)", "mu xs");
     // ---- hajtáslánc a gondolában
@@ -281,8 +284,9 @@
     lead: "A szél útja a rotorig, a mechanikai lánc a gondolában (főtengely, hajtómű, fék, generátor, hűtés), a villamos kivezetés a toronyban a frekvenciaváltón és a transzformátoron át a hálózatig, a szabályozás érzékelője és vezérlője, valamint a teljesítménygörbe. Kattints egy elemre az adatlapjáért; a csúszkákkal a szélsebességet, a névleges teljesítményt és a rotorátmérőt állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Szélturbina rajza kattintható elemekkel: rotor, lapátszög-állítás, főtengely és főcsapágy, hajtómű, mechanikus fék, generátor, hűtő, frekvenciaváltó, transzformátor, megszakító, mérő, torony, azimutállítás, szélsebesség- és irányérzékelő, turbinavezérlő és teljesítménygörbe",
-    layers: [{ id: "wind", label: "Szél", color: "var(--c3)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
+    layers: [{ id: "wind", label: "Szél", color: "var(--c3)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
     parts: WIND_PARTS,
+    tour: ["rotor","pitch","shaft","gearbox","brake","generator","cooling","converter","trafo","acsw","meter","tower","yaw","sensor","ctrl","curve"],
     controls: [{ id: "v", label: "Szélsebesség az agymagasságban", min: 0, max: 30, step: 1, value: 9, unit: "m/s" }, { id: "Pn", label: "Névleges teljesítmény", min: 0.5, max: 6, step: 0.5, value: 2, unit: "MW", dec: 1 }, { id: "D", label: "Rotorátmérő", min: 40, max: 150, step: 5, value: 90, unit: "m" }],
     scene: function (vals) { return windScene(vals); },
     calc: function (vals) {
@@ -374,7 +378,7 @@
     var E = Math.abs(P_) * v.t, eta = v.eta / 100, Emax = 400, W = 480, wE = W * Math.min(1, E / Emax), wB = wE * eta;
     s += FR(440, 340, 550, 200) + T(450, 358, "Energiamérleg az időtartam alatt (számított)", "b", "start");
     s += LN([[470, 410], [470 + W, 410]], "pl-thin") + LN([[470, 404], [470, 416]], "pl-thin") + LN([[470 + W, 404], [470 + W, 416]], "pl-thin") + T(470, 428, "0", "mu xs") + T(470 + W, 428, "400 MWh", "mu xs", "end");
-    if (E > 0) s += '<rect class="pl-eq" x="470" y="376" width="' + wB.toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c6) 55%,var(--surface))"/><rect class="pl-eq" x="' + (470 + wB).toFixed(1) + '" y="376" width="' + (wE - wB).toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
+    if (E > 0) s += '<rect class="pl-eq" x="470" y="376" width="' + wB.toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--pl-el) 55%,var(--surface))"/><rect class="pl-eq" x="' + (470 + wB).toFixed(1) + '" y="376" width="' + (wE - wB).toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
     s += PART("balance", [440, 340, 550, 200], T(470, 452, dir ? (still ? "készenlét: nincs energiaáramlás" : "kisütés: a tároló a hálózatba táplál") : "töltés: a tároló a hálózatból vesz fel", "v", "start") + T(470, 474, "átvitt energia: " + nf(E, 0) + " MWh", "v", "start") + T(470, 492, "visszanyerhető: " + nf(E * eta, 0) + " MWh (zöld)", "mu", "start") + T(470, 510, "veszteség hő formájában: " + nf(E * (1 - eta), 0) + " MWh (narancs)", "mu", "start") + T(470, 528, "forrásai: akkumulátor, inverter, transzformátor, hűtés és segédüzem", "mu xs", "start"));
     return s;
   }
@@ -384,8 +388,9 @@
     lead: "A konténer metszete (rackek, hűtés, tűzjelzés, szellőzőpanel), a cellától a rackig vezető felépítés és a háromszintű felügyelet, az egyenáramú kör, a kétirányú inverter, a transzformátor, a mérő és a hálózati kapcsolat, az EMS a külső jelekkel, valamint a számított energiamérleg. A mozgás iránya a töltést vagy a kisütést mutatja. Kattints egy elemre az adatlapjáért; a csúszkákkal a teljesítményt, az időtartamot és a hatásfokot állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Akkumulátoros energiatároló rajza kattintható elemekkel: konténer metszete rackekkel, hűtés, tűzjelzés és szellőztetés, cella–modul–rack hierarchia, háromszintű felügyelet (BMS), egyenáramú védelem, kétirányú inverter, megszakító, transzformátor, mérő, kapcsolóberendezés, energiagazdálkodó rendszer, rendszerirányítói jelek, energiamérleg",
-    layers: [{ id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Felügyelet és szabályozás", color: "var(--ink2)" }, { id: "therm", label: "Hűtés", color: "var(--c3)" }],
+    layers: [{ id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Felügyelet és szabályozás", color: "var(--ink2)" }, { id: "therm", label: "Hűtés", color: "var(--c3)" }],
     parts: ST_PARTS,
+    tour: ["racks","cells","bms","thermal","vent","fire","dcbus","pcs","acsw","mvtrafo","meter","mvswitch","ems","signal","balance"],
     controls: [{ id: "P", label: "Teljesítmény (pozitív: betáplál, negatív: tölt)", min: -100, max: 100, step: 10, value: 50, unit: "MW" }, { id: "t", label: "Időtartam", min: 1, max: 4, step: 1, value: 2, unit: "óra" }, { id: "eta", label: "Körfolyamat-hatásfok (hálózat – akkumulátor – hálózat)", min: 80, max: 92, step: 1, value: 86, unit: "%" }],
     scene: function (vals) { return storageScene(vals); },
     calc: function (vals) {
@@ -489,8 +494,8 @@
     viewBox: "0 20 1000 480",
     alt: "Biomassza- és biogázerőmű rajza kattintható elemekkel: tüzelőanyag-adagoló, rostély, kazán, füstgáztisztítás, gőzturbina, generátor, kondenzátor, hőkiadás, fermentor, gáztároló, gázmotor, transzformátor",
     layers: function (v) {
-      return v === "gas" ? [{ id: "biomass", label: "Alapanyag", color: "var(--s-bio)" }, { id: "biogas", label: "Biogáz", color: "var(--c4)" }, { id: "dhs", label: "Hő (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Hő (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Mechanikus (tengely, keverő)", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }]
-        : [{ id: "biomass", label: "Tüzelőanyag", color: "var(--s-bio)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "dhs", label: "Távfűtés (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Távfűtés (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }];
+      return v === "gas" ? [{ id: "biomass", label: "Alapanyag", color: "var(--s-bio)" }, { id: "biogas", label: "Biogáz", color: "var(--c4)" }, { id: "dhs", label: "Hő (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Hő (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Mechanikus (tengely, keverő)", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }]
+        : [{ id: "biomass", label: "Tüzelőanyag", color: "var(--s-bio)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "dhs", label: "Távfűtés (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Távfűtés (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
     },
     parts: BIO_PARTS,
     controls: [{ id: "F", view: "steam", label: "Tüzelőhő-teljesítmény", min: 10, max: 150, step: 5, value: 60, unit: "MW" }, { id: "eta", view: "steam", label: "Villamos hatásfok", min: 20, max: 32, step: 1, value: 26, unit: "%" }, { id: "h", view: "steam", label: "Hőkiadás a tüzelőhő százalékában", min: 0, max: 50, step: 5, value: 30, unit: "%" }, { id: "V", view: "gas", label: "Biogáz-termelés", min: 100, max: 1000, step: 50, value: 500, unit: "m³/h" }, { id: "ch4", view: "gas", label: "Metántartalom", min: 50, max: 65, step: 1, value: 55, unit: "%" }, { id: "etg", view: "gas", label: "A gázmotor villamos hatásfoka", min: 35, max: 42, step: 1, value: 39, unit: "%" }],

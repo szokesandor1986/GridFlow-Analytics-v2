@@ -90,7 +90,7 @@
     lead: "A lignit útja a bunkertől a kéményig, a gőz–víz kör a kazántól a kondenzátorig, a hűtés és a villamos kivezetés. Kattints egy elemre az adatlapjáért; a csúszkákkal a tüzelőhő-teljesítményt, a hatásfokot és a lignit fűtőértékét állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Lignittüzelésű gőzerőmű blokkvázlata kattintható elemekkel: lignitbunker, szénmalom, kazán, túlhevítő, elektrofilter, kéntelenítő, kémény, gőzturbina, generátor, kondenzátor, tápvíztartály, blokktranszformátor, hűtőtorony",
-    layers: [{ id: "fuel", label: "Lignit", color: "var(--ink)" }, { id: "air", label: "Levegő", color: "var(--muted)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }],
+    layers: [{ id: "fuel", label: "Lignit", color: "var(--ink)" }, { id: "air", label: "Levegő", color: "var(--muted)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }],
     parts: COAL_PARTS,
     controls: [{ id: "fuel", label: "Tüzelőhő-teljesítmény", min: 200, max: 1000, step: 20, value: 600, unit: "MW" }, { id: "eta", label: "Bruttó hatásfok (villamos / tüzelőhő)", min: 30, max: 40, step: 1, value: 34, unit: "%" }, { id: "hu", label: "A lignit alsó fűtőértéke", min: 5, max: 9, step: 0.5, value: 7, unit: "MJ/kg", dec: 1 }],
     scene: function (vals) { return coalScene(vals); },
@@ -147,7 +147,7 @@
     lead: "A levegő útja a szűrőtől a kéményig: kompresszor, égőtér, turbina, generátor és a villamos kivezetés. A kipufogógáz hője ebben a kialakításban elvész, ezért gyors, de kisebb hatásfokú az erőmű. Kattints egy elemre az adatlapjáért.",
     viewBox: "0 0 1000 480",
     alt: "Egyszerű gázturbinás erőmű rajza kattintható elemekkel: levegőszűrő, kompresszor, égőtér, gázállomás, gázturbina, generátor, indítóberendezés, kipufogó és blokktranszformátor",
-    layers: [{ id: "air", label: "Levegő", color: "var(--muted)" }, { id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "flue", label: "Égéstermék, füstgáz", color: "var(--c8)" }, { id: "mech", label: "Közös tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }],
+    layers: [{ id: "air", label: "Levegő", color: "var(--muted)" }, { id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "flue", label: "Égéstermék, füstgáz", color: "var(--c8)" }, { id: "mech", label: "Közös tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }],
     parts: GT_PARTS,
     controls: [{ id: "fuel", label: "Tüzelőanyag-teljesítmény", min: 50, max: 450, step: 10, value: 300, unit: "MW" }, { id: "eta", label: "Villamos hatásfok", min: 28, max: 40, step: 1, value: 35, unit: "%" }],
     scene: function (vals) { return gtScene(vals); },
@@ -253,7 +253,7 @@
     var TH = 50, W = 280, wTh = W * Math.min(1, r.th / TH), wEl = wTh * r.eta;
     s += FR(660, 380, 330, 170) + T(670, 398, "Hőmérleg (számított)", "b", "start");
     s += LN([[690, 450], [690 + W, 450]], "pl-thin") + LN([[690, 444], [690, 456]], "pl-thin") + LN([[690 + W, 444], [690 + W, 456]], "pl-thin") + T(690, 468, "0", "mu xs") + T(690 + W, 468, "50 MW", "mu xs", "end");
-    if (wTh > 0) s += '<rect class="pl-eq" x="690" y="418" width="' + wEl.toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--c6) 55%,var(--surface))"/><rect class="pl-eq" x="' + (690 + wEl).toFixed(1) + '" y="418" width="' + (wTh - wEl).toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
+    if (wTh > 0) s += '<rect class="pl-eq" x="690" y="418" width="' + wEl.toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--pl-el) 55%,var(--surface))"/><rect class="pl-eq" x="' + (690 + wEl).toFixed(1) + '" y="418" width="' + (wTh - wEl).toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
     s += PART("balance", [660, 380, 330, 170], T(690, 488, "bruttó villamos teljesítmény: " + nf(r.el, 2) + " MW (zöld)", "v", "start") + T(690, 506, "léghűtésnek leadott hő: " + nf(r.waste, 1) + " MW (narancs)", "mu", "start") + T(690, 524, "hatásfok: " + nf(100 * r.eta, 1) + " %", "mu", "start") + T(690, 540, "a kútszivattyú és a ventilátorok fogyasztása nincs levonva", "mu xs", "start"));
     return s;
   }
@@ -263,8 +263,9 @@
     lead: "A termálvíz útja a mélyből a kútfejen és a hőcserélőn át vissza a rétegbe, a zárt ORC-kör (elpárologtató, turbina, kondenzátor, tartály, szivattyú), a T–s diagram, a villamos kivezetés és a számított hőmérleg. Kattints egy elemre az adatlapjáért; a csúszkákkal a vízhozamot, a hőmérsékletet és a környezeti hőmérsékletet állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Geotermikus (ORC-s) erőmű rajza kattintható elemekkel: termelőkút szivattyúval, kútfej és szűrő, visszasajtoló kút, előmelegítő és elpárologtató, ORC-turbina, generátor, léghűtéses kondenzátor, közegtartály, közegszivattyú, megszakító, transzformátor, mérő, folyamatirányítás, T–s diagram és hőmérleg",
-    layers: [{ id: "brine", label: "Termálvíz", color: "var(--c2)" }, { id: "steam", label: "Munkaközeg (gőz)", color: "var(--c2)" }, { id: "water", label: "Munkaközeg (folyadék)", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Mérés és szabályozás", color: "var(--ink2)" }],
+    layers: [{ id: "brine", label: "Termálvíz", color: "var(--c2)" }, { id: "steam", label: "Munkaközeg (gőz)", color: "var(--c2)" }, { id: "water", label: "Munkaközeg (folyadék)", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Mérés és szabályozás", color: "var(--ink2)" }],
     parts: GEO_PARTS,
+    tour: ["prod","pump","wellhead","evap","ts","turbine","generator","acsw","trafo","meter","cond","tank","fpump","inject","dcs","balance"],
     controls: [{ id: "m", label: "Termálvíz hozama", min: 10, max: 120, step: 5, value: 50, unit: "kg/s" }, { id: "Tin", label: "Termálvíz hőmérséklete a felszínen", min: 90, max: 160, step: 5, value: 120, unit: "°C" }, { id: "Tamb", label: "Környezeti hőmérséklet", min: -10, max: 35, step: 1, value: 10, unit: "°C" }],
     scene: function (vals) { return geoScene(vals); },
     calc: function (vals) {

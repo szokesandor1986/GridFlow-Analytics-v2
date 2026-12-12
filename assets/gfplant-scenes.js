@@ -200,8 +200,8 @@
     alt: "Kombinált ciklusú fűtőerőmű részletes kapcsolási rajza kattintható elemekkel: gázturbina, hőhasznosító kazán, gőzturbina, kondenzátor, távfűtési hőcserélők, hűtőtorony, villamos egyvonalas séma",
     variants: [{ id: "tech", label: "Technológiai séma" }, { id: "el", label: "Villamos egyvonalas séma" }],
     layers: function (v) {
-      return v === "el" ? [{ id: "hv", label: "Nagyfeszültség", color: "var(--c6)" }, { id: "gen", label: "Generátorkör", color: "var(--c6)" }, { id: "mv", label: "Segédüzem (középfeszültség)", color: "var(--c7)" }, { id: "lv", label: "Kisfeszültség", color: "var(--c4)" }, { id: "prot", label: "Védelem", color: "var(--ink2)" }] :
-        [{ id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "air", label: "Levegő", color: "var(--muted)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "dh", label: "Távfűtés", color: "var(--c5)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }];
+      return v === "el" ? [{ id: "hv", label: "Nagyfeszültség", color: "var(--pl-el)" }, { id: "gen", label: "Generátorkör", color: "var(--pl-el)" }, { id: "mv", label: "Segédüzem (középfeszültség)", color: "var(--c7)" }, { id: "lv", label: "Kisfeszültség", color: "var(--c4)" }, { id: "prot", label: "Védelem", color: "var(--ink2)" }] :
+        [{ id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "air", label: "Levegő", color: "var(--muted)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "dh", label: "Távfűtés", color: "var(--c5)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
     },
     parts: CCGT_PARTS,
     controls: [{ id: "fuel", label: "Tüzelőanyag-teljesítmény", min: 100, max: 800, step: 10, value: 400, unit: "MW" }, { id: "heat", label: "Hőkiadás a tüzelőanyag-teljesítmény százalékában", min: 0, max: 36, step: 1, value: 18, unit: "%" }],
@@ -287,7 +287,7 @@
     lead: "Metszet a felvíztől az alvízig: gereb, zsilip, spirálház, vezetőlapátok, Kaplan-forgórész, függőleges generátor, szívócső, szabályozás és villamos kivezetés. A csúszkákkal az esést és a vízhozamot állíthatod, és látod a teljesítményt.",
     viewBox: "0 44 1000 556",
     alt: "Kis esésű folyami vízerőmű metszeti rajza kattintható elemekkel: felvíz, gereb, zsilip, spirálház, vezetőlapátok, Kaplan-forgórész, generátor, szívócső, alvíz, szabályozó, villamos kivezetés, átbocsátó mező, hallépcső",
-    layers: [{ id: "water", label: "Víz", color: "var(--c1)" }, { id: "mech", label: "Mechanikus (tengely, forgórész)", color: "var(--ink2)" }, { id: "el", label: "Villamos", color: "var(--c6)" }, { id: "ctl", label: "Szabályozás (hidraulika)", color: "var(--c4)" }],
+    layers: [{ id: "water", label: "Víz", color: "var(--c1)" }, { id: "mech", label: "Mechanikus (tengely, forgórész)", color: "var(--ink2)" }, { id: "el", label: "Villamos", color: "var(--pl-el)" }, { id: "ctl", label: "Szabályozás (hidraulika)", color: "var(--c4)" }],
     parts: HYDRO_PARTS,
     controls: [{ id: "H", label: "Esés (a felvíz és az alvíz szintkülönbsége)", min: 3, max: 20, step: 1, value: 9, unit: "m" }, { id: "Q", label: "Vízhozam a turbinákon", min: 50, max: 600, step: 10, value: 250, unit: "m³/s" }, { id: "eta", label: "Összhatásfok (turbina, generátor, transzformátor)", min: 80, max: 95, step: 1, value: 90, unit: "%" }],
     scene: function (vals) { return hydroScene(vals); },
@@ -470,8 +470,8 @@
     alt: "Nyomottvizes atomerőművi blokk részletes rajza kattintható elemekkel: reaktor, szabályozó kazetták, forró és hideg ág, gőzfejlesztő, főkeringtető szivattyú, térfogatkiegyenlítő, buborékoltató kondenzátor, turbina, kondenzátor, hűtővíz, folyó, villamos kivezetés, dízelgenerátor",
     variants: [{ id: "prim", label: "Primer kör és hermetikus tér" }, { id: "sec", label: "Szekunder kör és hűtés" }, { id: "el", label: "Villamos séma" }],
     layers: function (v) {
-      if (v === "sec") return [{ id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Kondenzátum és tápvíz", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "river", label: "Folyó", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }];
-      if (v === "el") return [{ id: "hv", label: "Nagyfeszültség", color: "var(--c6)" }, { id: "gen", label: "Generátorfeszültség", color: "var(--c6)" }, { id: "mv", label: "6 kV üzemi segédüzem", color: "var(--c7)" }, { id: "safety", label: "Biztonsági ellátás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú ellátás", color: "var(--c5)" }, { id: "prot", label: "Védelem", color: "var(--ink2)" }];
+      if (v === "sec") return [{ id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Kondenzátum és tápvíz", color: "var(--c1)" }, { id: "cool", label: "Hűtővíz", color: "var(--c3)" }, { id: "river", label: "Folyó", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
+      if (v === "el") return [{ id: "hv", label: "Nagyfeszültség", color: "var(--pl-el)" }, { id: "gen", label: "Generátorfeszültség", color: "var(--pl-el)" }, { id: "mv", label: "6 kV üzemi segédüzem", color: "var(--c7)" }, { id: "safety", label: "Biztonsági ellátás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú ellátás", color: "var(--c5)" }, { id: "prot", label: "Védelem", color: "var(--ink2)" }];
       return [{ id: "prim", label: "Primer kör (hűtőközeg)", color: "var(--c8)" }, { id: "sec", label: "Gőz és tápvíz", color: "var(--c2)" }, { id: "safety", label: "Biztonsági rendszerek", color: "var(--c4)" }, { id: "bound", label: "Hermetikus határ", color: "var(--ink2)" }];
     },
     parts: NUC_PARTS,

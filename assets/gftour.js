@@ -21,16 +21,24 @@
   T.curvePath = function (Pn, D, x0, y0, w, h) { var d = "", k; for (k = 0; k <= 60; k++) { var v = k * 0.5, e = T.windPhysics(v, Pn, D).el; d += (k ? "L" : "M") + (x0 + w * v / 30).toFixed(1) + " " + (y0 + h - h * e / Pn).toFixed(1) + " "; } return d; };
 
   // ---------------------------------------------------------------- a szélerőmű rajza (viewBox 1000 × 620, a szél balról jön)
-  var HUB = [360, 250];
-  function blade() { return '<path class="w" d="M-8 -20 C-13 -50 -14 -95 -10 -135 C-7 -168 -3 -190 0 -196 C3 -190 7 -165 8 -125 C10 -85 9 -48 7 -20 Z"/><path class="ln thin" d="M0 -26 L0 -176"/>'; }
+  var HUB = [322, 250];
+  // A rotor síkja merőleges a képernyőre (oldalnézet): a lapát függőleges, a látszó hossza a forgás szögének koszinuszával változik.
+  function blade() { return '<path class="w bw" d="M-8 -16 C-7 -50 -5 -110 -1 -150 C0 -170 0 -186 0 -196 C1 -186 1 -170 2 -150 C5 -110 8 -50 9 -16 Z"/><path class="ln thin" d="M0 -22 L0 -170"/>'; }
   function windSvg() {
     var s = "", i, y;
+    s += '<defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa9bf" stop-opacity=".34"/><stop offset="1" stop-color="#1b2a35" stop-opacity=".5"/></linearGradient>' +
+      '<linearGradient id="trGm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8a9ff" stop-opacity=".32"/><stop offset="1" stop-color="#241f45" stop-opacity=".55"/></linearGradient>' +
+      '<linearGradient id="trGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f4d"/><stop offset=".5" stop-color="#18262f"/><stop offset="1" stop-color="#0e171d"/></linearGradient>' +
+      '<linearGradient id="trGt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16222a"/><stop offset=".32" stop-color="#3a5262"/><stop offset=".7" stop-color="#1a2832"/><stop offset="1" stop-color="#0e171d"/></linearGradient>' +
+      '<linearGradient id="trGb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d90a3"/><stop offset=".45" stop-color="#eef3f8"/><stop offset="1" stop-color="#8da0b3"/></linearGradient>' +
+      '<linearGradient id="trGg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22343e"/><stop offset="1" stop-color="#0a1318"/></linearGradient>' +
+      '<linearGradient id="trGd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f8294" stop-opacity=".0"/><stop offset=".5" stop-color="#9fb4c8" stop-opacity=".22"/><stop offset="1" stop-color="#6f8294" stop-opacity=".0"/></linearGradient></defs>';
     s += '<rect class="ground" x="-400" y="585" width="1800" height="400"/><path class="ln thin" d="M-400 585 H1400"/>';
     // szél: a rotor előtt gyors, mögötte lassabb (a rotor energiát vesz ki a szélből)
     for (y = 30; y <= 570; y += 30) {
       var inRotor = y > 40 && y < 460;
-      s += '<path class="air" d="M-40 ' + y + ' H' + (inRotor ? 318 : 1040) + '"/>';
-      if (inRotor) s += '<path class="air slow" d="M' + (y > 206 && y < 294 ? 612 : 396) + ' ' + y + ' H1040"/>';
+      s += '<path class="air" d="M-40 ' + y + ' H' + (inRotor ? 292 : 1040) + '"/>';
+      if (inRotor) s += '<path class="air slow" d="M' + (y > 206 && y < 294 ? 612 : 352) + ' ' + y + ' H1040"/>';
     }
     // torony és kábel
     s += '<g data-p="tower"><path class="w o" d="M526 294 H554 L570 585 H510 Z"/><path class="ln thin" d="M540 300 V585"/></g>';
@@ -40,7 +48,7 @@
     // gondola
     s += '<g data-p="nacelle"><rect class="w o" x="336" y="206" width="270" height="88" rx="14"/></g>';
     // főtengely és csapágy
-    s += '<g data-p="shaft"><rect class="w m" x="388" y="232" width="24" height="36" rx="3"/><path class="ln m" d="M374 250 H448"/><text x="400" y="224" class="mu" text-anchor="middle">főcsapágy</text></g>';
+    s += '<g data-p="shaft"><rect class="w m" x="388" y="232" width="24" height="36" rx="3"/><path class="ln m" d="M338 250 H448"/><text x="400" y="224" class="mu" text-anchor="middle">főcsapágy</text></g>';
     // hajtómű, fék, gyors tengely, generátor (hajtóműves)
     s += '<g data-p="gear" class="gear-only"><rect class="w m" x="448" y="224" width="62" height="52" rx="5"/><circle class="w m t" cx="468" cy="250" r="14"/><circle class="w m t" cx="494" cy="250" r="9"/><text x="479" y="289" class="mu" text-anchor="middle">hajtómű 1 : 100</text>' +
       '<path class="ln m" d="M510 250 H544"/><rect class="w t" x="522" y="228" width="6" height="44"/><rect class="w t" x="518" y="224" width="14" height="6" rx="1"/><text x="525" y="221" class="mu" text-anchor="middle">fék</text></g>';
@@ -58,17 +66,17 @@
     s += '<path class="elb" d="M768 548 H850 V474 H900"/><path class="el" d="M768 548 H850 V474 H900"/>';
     s += '<g data-p="grid"><path class="w t" d="M888 585 L898 440 H902 L912 585"/><path class="ln" d="M870 462 H930 M876 484 H924 M892 520 L908 480 M908 520 L892 480"/><path class="ln thin" d="M870 462 Q820 470 760 458 M930 462 Q990 470 1060 458"/><text x="900" y="428" class="mu" text-anchor="middle">20 kV gyűjtőhálózat</text></g>';
     // forgórész: három lapát; a lapátszög a lapát látszó szélességét változtatja
-    s += '<g data-p="blades"><g class="spin" id="trRot" style="transform-origin:' + HUB[0] + 'px ' + HUB[1] + 'px"><g transform="translate(' + HUB[0] + " " + HUB[1] + ')">' +
-      '<g class="bl" transform="rotate(0)"><g class="pi">' + blade() + '</g></g><g class="bl" transform="rotate(120)"><g class="pi">' + blade() + '</g></g><g class="bl" transform="rotate(240)"><g class="pi">' + blade() + '</g></g></g></g></g>';
-    s += '<g data-p="hub"><path class="w" d="M338 232 Q316 238 312 250 Q316 262 338 268 Z"/><circle class="w" cx="360" cy="250" r="20"/><circle class="w t" cx="360" cy="250" r="7"/>' +
-      '<path class="pitch-arrow" d="M334 214 A 40 40 0 0 1 386 214 M386 214 l-8 -1 M386 214 l-2 8"/><path class="pitch-arrow" d="M334 286 A 40 40 0 0 0 386 286 M386 286 l-8 1 M386 286 l-2 -8"/></g>';
+    s += '<g data-p="blades"><ellipse class="disc" cx="' + HUB[0] + '" cy="' + HUB[1] + '" rx="9" ry="196"/><g class="rot" id="trRot" style="--rs:5s">' +
+      [0, -0.3333, -0.6667].map(function (ph) { return '<g class="bs" style="--ph:' + ph + ';transform-origin:' + HUB[0] + 'px ' + HUB[1] + 'px"><g transform="translate(' + HUB[0] + " " + HUB[1] + ')"><g class="pi">' + blade() + '</g></g></g>'; }).join("") + '</g></g>';
+    s += '<g data-p="hub"><path class="w" d="M306 230 Q284 236 278 250 Q284 264 306 270 Z"/><rect class="w" x="304" y="226" width="36" height="48" rx="9"/><path class="ln thin" d="M322 228 V272"/>' +
+      '<path class="pitch-arrow" d="M304 212 q18 -12 36 0 M340 212 l-8 -3 M340 212 l-5 7"/><path class="pitch-arrow" d="M304 288 q18 12 36 0 M340 288 l-8 3 M340 288 l-5 -7"/></g>';
     // méretvonal
     s += '<g data-p="dim"><path class="ln thin" d="M150 54 V446 M142 54 H158 M142 446 H158"/><text x="140" y="250" text-anchor="middle" transform="rotate(-90 140 250)">rotorátmérő ≈ 90 m</text>' +
       '<path class="ln thin" d="M960 250 V585 M952 250 H968 M952 585 H968"/><text x="950" y="420" text-anchor="middle" transform="rotate(-90 950 420)">agymagasság ≈ 100 m</text><text x="500" y="604" text-anchor="middle" class="mu">A rajz nem méretarányos: a gondola a láthatóság miatt nagyított.</text></g>';
     return s;
   }
   var CAM = {
-    all: [60, 0, 880, 546], blades: [110, 20, 700, 434], hub: [196, 160, 330, 205], shaft: [300, 172, 270, 167], gear: [380, 168, 260, 161], gen: [420, 168, 250, 155], gend: [350, 168, 250, 155],
+    all: [60, 0, 880, 546], blades: [110, 20, 700, 434], hub: [170, 150, 330, 205], shaft: [300, 172, 270, 167], gear: [380, 168, 260, 161], gen: [420, 168, 250, 155], gend: [350, 168, 250, 155],
     conv: [500, 452, 300, 186], trafo: [620, 400, 400, 248], ctl: [400, 128, 320, 198]
   };
 
@@ -117,7 +125,7 @@
       '<div class="tr-main"><div class="tr-seg" role="group" aria-label="Kivitel"><button type="button" data-d="0" aria-pressed="true">Hajtóműves</button><button type="button" data-d="1" aria-pressed="false">Direkt hajtású</button></div>' +
       '<svg class="tr-svg" id="trSvg" viewBox="60 0 880 546" role="img" aria-label="Szélturbina animált rajza, lépésenként nagyítva">' + windSvg() + '</svg>' +
       '<div class="tr-dots" id="trDots" role="group" aria-label="Lépések"></div>' +
-      '<div class="tr-inset" id="trFoil"><h4>A lapát keresztmetszete</h4><svg viewBox="0 0 230 110"><path d="M20 66 C60 40 110 36 160 48 C190 55 205 62 214 66 C150 78 70 80 20 66 Z" fill="rgba(107,214,176,.1)" stroke="#6bd6b0" stroke-width="1.3"/><path d="M8 40 H60 M8 56 H44 M14 86 H70 M30 96 H120" stroke="#7fc4e6" stroke-width="1" stroke-dasharray="8 6" opacity=".6"/><path d="M100 44 V12" stroke="#f2b84b" stroke-width="1.8"/><path d="M100 12 l-4 8 h8 z" fill="#f2b84b"/><text x="108" y="22" fill="#f2b84b" font-size="11" font-family="inherit">felhajtóerő</text><text x="8" y="106" fill="#a3b6b1" font-size="10.5" font-family="inherit">szél →   a felső oldalon gyorsabb az áramlás</text></svg></div>' +
+      '<div class="tr-inset" id="trFoil"><h4>A lapát keresztmetszete</h4><svg viewBox="0 0 230 110"><path d="M20 66 C60 40 110 36 160 48 C190 55 205 62 214 66 C150 78 70 80 20 66 Z" fill="rgba(138,180,255,.14)" stroke="#8ab4ff" stroke-width="1.3"/><path d="M8 40 H60 M8 56 H44 M14 86 H70 M30 96 H120" stroke="#7fc4e6" stroke-width="1" stroke-dasharray="8 6" opacity=".6"/><path d="M100 44 V12" stroke="#f2b84b" stroke-width="1.8"/><path d="M100 12 l-4 8 h8 z" fill="#f2b84b"/><text x="108" y="22" fill="#f2b84b" font-size="11" font-family="inherit">felhajtóerő</text><text x="8" y="106" fill="#a3b6b1" font-size="10.5" font-family="inherit">szél →   a felső oldalon gyorsabb az áramlás</text></svg></div>' +
       '<div class="tr-inset l" id="trCurve" style="width:250px"><h4>Teljesítménygörbe (szemléltető)</h4><svg viewBox="0 0 250 130" id="trCurveSvg"></svg></div>' +
       '<div class="tr-ctl"><label for="trV">Szélsebesség</label><input id="trV" type="range" min="0" max="30" step="0.5"><b id="trVv"></b></div>' +
       '<button class="tr-pause" id="trPause" type="button" aria-label="Mozgás szüneteltetése">❚❚</button></div></div>';
@@ -138,7 +146,7 @@
     function physicsUpdate() {
       var p = T.windPhysics(st.v);
       var secs = p.rpm > 0 ? clamp(60 / p.rpm, 1.4, 9) : 0;
-      if (p.rpm > 0) { rot.style.setProperty("--rs", secs.toFixed(2) + "s"); rot.classList.remove("still"); rot.style.animationPlayState = ""; } else { rot.classList.add("still"); rot.style.animationPlayState = "paused"; }
+      if (p.rpm > 0) { rot.style.setProperty("--rs", secs.toFixed(2) + "s"); rot.classList.remove("still"); } else { rot.classList.add("still"); ; }
       var ad = st.v < 0.5 ? 0 : clamp(7 / Math.max(st.v, 1) * 1.6, 0.6, 5);
       svg.style.setProperty("--ad", ad.toFixed(2) + "s");
       svg.querySelectorAll(".air").forEach(function (e) { e.style.animationPlayState = st.v < 0.5 || st.paused ? "paused" : ""; });
@@ -149,7 +157,7 @@
     function curve() {
       var p = T.windPhysics(st.v), x0 = 28, y0 = 10, w = 206, h = 96, px = x0 + w * clamp(st.v, 0, 30) / 30, py = y0 + h - h * p.el / 2, s = "";
       s += '<path d="M' + x0 + " " + y0 + " V" + (y0 + h) + " H" + (x0 + w) + '" fill="none" stroke="#2a3d45"/>';
-      s += '<path d="' + T.curvePath(2, 90, x0, y0, w, h) + '" fill="none" stroke="#6bd6b0" stroke-width="2"/>';
+      s += '<path d="' + T.curvePath(2, 90, x0, y0, w, h) + '" fill="none" stroke="#8ab4ff" stroke-width="2"/>';
       [[VCI, "3"], [p.vr, nf(p.vr, 1)], [VCO, "25"]].forEach(function (q) { var x = x0 + w * q[0] / 30; s += '<path d="M' + x + " " + y0 + " V" + (y0 + h) + '" stroke="#2a3d45" stroke-dasharray="3 3"/><text x="' + x + '" y="' + (y0 + h + 12) + '" text-anchor="middle" fill="#6f8680" font-size="10" font-family="inherit">' + q[1] + "</text>"; });
       s += '<text x="' + (x0 + w) + '" y="' + (y0 + h + 24) + '" text-anchor="end" fill="#6f8680" font-size="10" font-family="inherit">szélsebesség (m/s)</text><text x="' + (x0 - 4) + '" y="' + (y0 + 8) + '" text-anchor="end" fill="#6f8680" font-size="10" font-family="inherit">2 MW</text>';
       s += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5" fill="#f2b84b" stroke="#090f14" stroke-width="2"/>';

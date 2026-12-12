@@ -86,6 +86,9 @@ for (const k of SC.order.concat(SC.order2 || [])) {
   const cc = d.calc(defaults(d), vs[0]);
   ok(cc.rows.length >= 4 && cc.formula && cc.assume && /nem egy konkrét|nagyságrend|jellemző|szemléltet/i.test(cc.assume) && !BAD.test(JSON.stringify(cc)) && !BADJS.test(JSON.stringify(cc)), k + ": a számításnak van képlete és feltevése, nincs benne NaN/„áram”");
 }
+// végigvezetés: a megadott sorrend minden elemet pontosan egyszer tartalmaz, és csak létező adatlapokra mutat
+for (const k of Object.keys(SC)) { const d = SC[k]; if (!d || !d.parts || !d.tour) continue;
+  ok(d.tour.length === new Set(d.tour).size && d.tour.every(id => d.parts[id]) && Object.keys(d.parts).every(id => d.tour.indexOf(id) >= 0), k + ": a végigvezetés sorrendje teljes és ismétlés nélküli (" + d.tour.length + " elem)"); }
 // a jelenetek tiszta függvények: azonos bemenetre azonos kimenet
 ok(SC.hydro.scene({ H: 9, Q: 250, eta: 90 }) === SC.hydro.scene({ H: 9, Q: 250, eta: 90 }) && SC.hydro.scene({ H: 4, Q: 250, eta: 90 }) !== SC.hydro.scene({ H: 12, Q: 250, eta: 90 }), "vízerőmű: a rajz az esésre reagál, azonos bemenetre azonos");
 ok(SC.hydro.scene({ H: 9, Q: 60, eta: 90 }) !== SC.hydro.scene({ H: 9, Q: 600, eta: 90 }), "vízerőmű: az áramlás animációja a vízhozamra reagál");
