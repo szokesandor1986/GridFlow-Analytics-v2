@@ -84,6 +84,7 @@
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '</div>' +
+      '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowDayPower"></div><div id="nowDayPrice"></div></section>' +
       '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><h3>Termelés technológiánként</h3><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></section>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
@@ -146,6 +147,33 @@
       var share = m.genComplete && m.genTotal > 0 && num(g.mw) ? 100*g.mw/m.genTotal : null;
       return '<article class="now-mix-item" style="--tech:var(--s-' + esc(g.key) + ',var(--brass))"><h4>' + esc(g.label) + '</h4><dl><div><dt>Termelés</dt><dd>' + (num(g.mw) ? f0(g.mw)+' MW' : 'nincs adat') + '</dd></div><div><dt>Beépített</dt><dd>' + (cap != null ? f0(cap)+' MW' : 'nincs adat') + '</dd></div><div><dt>Kihasználtság</dt><dd>' + (ratio != null ? pct.format(ratio)+' %' : 'nincs adat') + '</dd></div><div><dt>Termelési részarány</dt><dd>' + (share != null ? pct.format(share)+' %' : 'nincs adat') + '</dd></div></dl>' + (ratio != null ? '<div class="now-mix-track" aria-hidden="true"><i style="width:' + Math.max(0,Math.min(100,ratio)) + '%"></i></div>' : '') + (ratio != null && (ratio > 100 || ratio < 0) ? '<p>Az érték kívül esik a 0–100%-os tartományon; ellenőrizendő adatlefedettség.</p>' : '') + '</article>';
     }).join("") : "<p>Termelési adatok nem érhetők el.</p>";
+
+    // ---- napi diagramok a meglévő GFDay és GFChart motorral
+    var sel = host.querySelector("#nowDaySelect"), note = host.querySelector("#nowDayNote");
+    if (root.GFDay && root.GFChart && E && E.hourly_ts && E.hourly_ts.length) {
+      var days = root.GFDay.days(E.hourly_ts);
+      days.forEach(function(day) { var opt = document.createElement("option"); opt.value = day.day; opt.textContent = day.day; sel.appendChild(opt); });
+      sel.value = root.GFDay.localDate(m ? m.ts : new Date(nowMs).toISOString());
+      if (!sel.value) sel.selectedIndex = days.length-1;
+      function drawDay() {
+        var day = root.GFDay.build(E,D,sel.value);
+        var labels = day.ts.map(function(t) { return hm.format(new Date(t)); });
+        var longLabel = function(i) { return dhm.format(new Date(day.ts[i])) + " / " + day.ts[i]; };
+        var total = day.ts.map(function(_,i) { return root.GFDay.GROUPS.every(function(k){return num(day.gen[k][i]);}) ? day.genTotal[i] : null; });
+        var series = [
+          {id:"load",label:"Fogyasztás",values:day.load.actual,color:"#64748b"},
+          {id:"forecast",label:"Fogyasztási előrejelzés",values:day.load.forecast,color:"#94a3b8",dash:"5 4"},
+          {id:"gen",label:"Közölt termelés (8/8)",values:total,color:"#168779"},
+          {id:"solar",label:"Napenergia",values:day.gen.solar,color:"#D8B15F"},
+          {id:"wind",label:"Szélenergia",values:day.gen.wind,color:"#76B9CA"},
+          {id:"net",label:"Nettó import (+) / export (−)",values:day.netImport,color:"#CE9069"}
+        ];
+        note.textContent = "Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag" + (S.demo ? " • DEMO" : "");
+        root.GFChart.line(host.querySelector("#nowDayPower"),{labels:labels,longLabel:longLabel,series:series,unit:"MW",title:"Teljesítmény",height:300,zero:true});
+        root.GFChart.line(host.querySelector("#nowDayPrice"),{labels:labels,longLabel:longLabel,series:[{id:"price",label:"Day-ahead ár (HU)",values:day.price,color:"#8170B0"}],unit:"€/MWh",title:"Villamosenergia-ár",height:190,zero:true,dec:2});
+      }
+      sel.addEventListener("change",drawDay); drawDay();
+    } else { sel.disabled=true; note.textContent="A napi idősor nem érhető el."; }
 
     // ---- fejléc élő sora
     var hl = document.getElementById("hdrLive");
