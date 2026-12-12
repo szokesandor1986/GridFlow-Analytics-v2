@@ -402,7 +402,6 @@ Az alábbi kis modulok az egyoldalas felület (`index.html`) fejezeteibe kerüln
 | `assets/gfpano.js` | fejléc | élő panoráma: az elemek mozgása a pillanatkép órájának valós termeléséhez igazodik | `tests/test_gfpano.js` |
 | `assets/gfspa.js` (adatminőség-sor) | minden fejezet eleje | a fejezet adatainak minősége (MÉRT / SZÁMÍTOTT / BECSÜLT / ELŐREJELZETT / NINCS ADAT) | `tests/test_gfsecdata.js` |
 | `assets/gfmotion.js` | fejléc (Mozgás: be/ki) | az animációk kézi ki-/bekapcsolása (`localStorage gf-motion`), a rendszerbeállítást nem írja felül | `tests/test_gfmotion.js` |
-| `assets/gfmyth.js` | fejezetek vége | „Tévhit vagy tény?” kártyák; a tartalom állandó szakmai ismeret, nem élő adat | `tests/test_gfmyth.js` |
 
 **Közös elvek.** Mértékegységek pontosan (MW, MWh, €/MWh); a villamos energia „villamos energia” (a szóhasználatot a `tests/test_site.py` és a modulok tesztjei ellenőrzik); minden ábrának van szöveges alternatívája vagy táblázatnézete; a színnel kódolt jelentés mellett mindig szó is áll.
 

@@ -53,7 +53,6 @@
 <script src="assets/gfmarket3.js"></script>
 <script src="assets/gfplants3.js"></script>
 <script src="assets/gfpano.js"></script>
-<script src="assets/gfmyth.js"></script>
 <script src="assets/gfoutage.js"></script>
 <script src="assets/gfcnec.js"></script>
 <script src="assets/gfnow.js"></script>
@@ -70,12 +69,12 @@
     <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="gf-menu">Menü</button>
     <nav class="mainnav" id="gf-menu" aria-label="Fejezetek">
       <ul>
-        <li><a href="#most">Most</a></li>
+        <li><a href="#most">Áttekintés</a></li>
         <li><a href="#eromuvek">Erőművek</a></li>
         <li><a href="#piac">Piac és határok</a></li>
         <li><a href="#halozat">Hálózat</a></li>
         <li><a href="#idojaras">Időjárás</a></li>
-        <li><a href="#gaz">Gáz</a></li>
+        <li><a href="#gaz">Földgáz</a></li>
         <li><a href="#elemzesek">Elemzések</a></li>
         <li><a href="#adattar">Adattár</a></li>
         <li><a href="#modszertan">Módszertan</a></li>
@@ -140,7 +139,7 @@
     <details class="mod-fold" open><summary>Európa: árak, termelés és trendek<small>55 zóna, havi trendek, napenergia, kacsagörbe</small></summary>
       <div class="mod" data-notitle data-hide="#cFmap" data-nav data-src="europa.html"></div></details>
     <details class="mod-fold" open><summary>Határkeresztező áramlások részletesen<small>határonként, egyvonalas séma</small></summary>
-      <div class="mod" data-notitle data-hide="#heroCard,#cHuPrice" data-src="hatarok.html"></div></details>
+      <div class="mod" data-notitle data-hide="#heroCard,#cHuPrice,#schCard" data-src="hatarok.html"></div></details>
     <details class="mod-fold"><summary>Nemzetközi összehasonlítás<small>országok táblázata és rangsora</small></summary><div class="mod" data-notitle data-src="nemzetkozi.html"></div></details>
   </section>
 
@@ -238,7 +237,6 @@
   // modulok betöltése; fejezetre ugrásnál a cél moduljai azonnal betöltődnek
   GFSpa.lazy(document);
   GFSpa.tagSections(document);
-  if (window.GFMyth) GFMyth.tag(document);
   // a fejezetek tartalma betöltés közben nő: amíg az olvasó nem görget, a célfejezet a helyén marad
   var holdT = 0, holdRO = null;
   function hold(el) {
