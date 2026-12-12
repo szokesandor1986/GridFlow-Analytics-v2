@@ -141,7 +141,7 @@
   function fmtNum(v) { return nfd.format(v).replace(/^-/, "−"); }
   var tz = "Europe/Budapest";
   var fStamp = new Intl.DateTimeFormat("hu-HU", { timeZone: tz, year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-  GF.nf = function (v, d) { if (v == null || Number.isNaN(v)) return "–"; return new Intl.NumberFormat("hu-HU", { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 2 : d }).format(v).replace(/^-/, "−"); };
+  GF.nf = function (v, d) { if (v == null || Number.isNaN(v)) return "–"; return new Intl.NumberFormat(window.GFI18n?.locale() || "hu-HU", { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 2 : d }).format(v).replace(/^-/, "−"); };
   // Adatminőségi címke. Egyetlen nyelv van (assets/gfquality.js): mért, számított, becsült, előrejelzett, hiányzik.
   // A régi „végleges / előzetes” nem külön minőségi osztály, hanem az ENTSO-E mért adat revíziós állapota: a MÉRT címke mellett
   // kis szóként jelenik meg („MÉRT · végleges”). A régi kulcsok (final, prelim, calc, est, miss) továbbra is használhatók.
@@ -262,16 +262,17 @@
   }
   function xText(x) { return x instanceof Date ? GF.stamp(x) : String(x == null ? "" : x); }
   GF.a11y = function (host, o) {
+    const tr = (hu,en) => window.GFI18n?.language === "en" ? en : hu;
     var S = (o.series || []).filter(function (s) { return s.values && s.values.some(function (v) { return v != null && !Number.isNaN(v); }); });
     if (!host.hasAttribute("data-gf-title")) host.setAttribute("data-gf-title", host.getAttribute("aria-label") || "");
     var f = o.fmt || fmtNum, u = o.unit ? " " + o.unit : "", title = o.title || host.getAttribute("data-gf-title") || cardTitle(host) || "Ábra";
     var parts = S.slice(0, 6).map(function (s) {
       var lo = null, hi = null, last = null, li = -1, n = 0;
       s.values.forEach(function (v, i) { if (v == null || Number.isNaN(v)) return; n++; if (lo == null || v < lo) lo = v; if (hi == null || v > hi) hi = v; last = v; li = i; });
-      return s.label + ": utolsó érték " + f(last) + u + " (" + xText(o.xs[li]) + "), legkisebb " + f(lo) + u + ", legnagyobb " + f(hi) + u;
+      return s.label + tr(": utolsó érték ", ": last value ") + f(last) + u + " (" + xText(o.xs[li]) + tr("), legkisebb ", "), minimum ") + f(lo) + u + tr(", legnagyobb ", ", maximum ") + f(hi) + u;
     });
-    host.setAttribute("role", "img");
-    host.setAttribute("aria-label", title + ". " + (parts.length ? parts.join(". ") + "." : "Nincs közölt adat.") + (S.length > 6 ? " További sorozatok a táblázatnézetben." : "") + " Minden érték az „Adatok táblázatban” részben olvasható.");
+    host.setAttribute("role", host.querySelector("button") ? "group" : "img");
+    host.setAttribute("aria-label", title + ". " + (parts.length ? parts.join(". ") + "." : tr("Nincs közölt adat.","No reported data.")) + (S.length > 6 ? tr(" További sorozatok a táblázatnézetben."," More series are available in the table.") : "") + tr(" Az értékek az „Adatok táblázatban” részben olvashatók."," Values are available in the data table."));
     var tv = host._tv;
     if (!tv) {
       tv = document.createElement("details"); tv.className = "tview";

@@ -4,9 +4,9 @@
    - Ha a hist/ még nincs a kiszolgálón, a havi history.json-ból épít azonos alakú havi/éves adatot (mode "monthly").
    - Nem interpolál, nem tölt ki hiányt: a hiányzó érték null.
    Az időszak határai helyi (Europe/Budapest) naptári napok: "YYYY-MM-DD". */
-(function () {
+window.GFHist = (function createReader() {
   "use strict";
-  var H = (window.GFHist = {}), TZ = "Europe/Budapest", cache = {}, M = null, CAT = null, mode = "none", fallback = null, root = "hist/";
+  var H = { createReader: createReader }, TZ = "Europe/Budapest", cache = {}, M = null, CAT = null, mode = "none", fallback = null, root = "hist/";
   var MIN_COV = 0.7;
 
   // ------------------------------------------------------------ idő (helyi, DST-helyes)
@@ -108,7 +108,8 @@
         else if (stat === "max") v = s.max.slice(i0, i1);
         else if (stat === "neg") v = (s.neg || []).slice(i0, i1);
         else if (stat === "energy") v = avg.map(function (x, i) { return x == null ? null : Math.round(x * out.h[i]) / 1000; });     // MW × h = MWh -> GWh
-        out.series[id] = v; out.n[id] = s.n.slice(i0, i1);
+        out.series[id] = v; // Fallback hours are aggregation weights, not reported samples.
+        out.n[id] = t.estimatedCounts ? keys.map(function () { return null; }) : s.n.slice(i0, i1);
       });
       out.unit = stat === "energy" ? "GWh" : stat === "neg" ? "óra" : meta.unit;
       return out;
@@ -245,7 +246,9 @@
       return den > 0 ? { avg: num / den } : null;
     });
     var t = { schema: 1, zone: zone, cat: cat, tier: "m", unit: CAT.cats[cat].unit, keys: keys, h: hrs, series: series, last: null, per: "h" };
-    return tier === "y" ? fbYear(t) : t;
+    var result = tier === "y" ? fbYear(t) : t;
+    result.estimatedCounts = true;
+    return result;
   }
   function fbYear(t) {      // az éves érték csak teljes (12 érvényes hónapos) évre, a hónapok órákkal súlyozott átlaga
     var byY = {};
@@ -266,4 +269,5 @@
     });
     return out;
   }
+  return H;
 })();

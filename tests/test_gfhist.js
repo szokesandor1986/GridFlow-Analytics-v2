@@ -121,6 +121,11 @@ const rd = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
   const hrs = g.h[6];                                       // július: 744 óra
   assert.strictEqual(hrs, 744);
   assert.ok(Math.abs(g.series.solar[6] - hist.months["2025-07"].gen.solar * 1000 / 744) < 0.06);
+  const prices = await H.query({ zone: "HU", cat: "price_da", res: "m", from: "2025-01-01", to: "2025-12-31" });
+  const priceId = Object.keys(prices.series)[0];
+  assert.strictEqual(prices.h[0], 744);
+  assert.ok(prices.series[priceId].some(Number.isFinite));
+  same(prices.n[priceId], Array(12).fill(null));
   const y = await H.query({ zone: "HU", cat: "load", res: "y", from: "2024-01-01", to: "2025-12-31" });
   same(y.keys, ["2024", "2025"]); assert.ok(y.series.load[0] > 3000 && y.series.load[0] < 8000);
   const cur = await H.query({ zone: "HU", cat: "load", res: "y", from: "2026-01-01", to: "2026-12-31" });

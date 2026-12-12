@@ -145,4 +145,10 @@ ok(dmods.every((m) => m.n === m.ts.length && m.nl.values.length === m.n && m.pri
 const nums = JSON.stringify(dmods.map((m) => [m.nl.values, m.price, m.genTotal]));
 ok(!/NaN|Infinity|undefined/.test(nums), "a modellekben nincs NaN vagy végtelen érték");
 ok(dmods.some((m) => m.ramp), "legalább egy demo napon van esti rámpa");
+const slots = [0,15,30,45,60].map(i=>new Date(Date.UTC(2026,1,1,0,i)).toISOString());
+const prices = {ts:slots, zones:{HU:[0,-2,2,4,900]}};
+eq(G.hourlyPrice({prices},[slots[0],slots[4]]),[1,null],"a magányos negyedóra nem órás ár");
+eq(G.flips({n:3,netImport:[1,null,-1]}),[],"hiányon keresztül nincs irányváltás");
+eq(G.flips({n:2,ts:[slots[0],slots[2]],netImport:[1,-1]}),[],"csak szomszédos órák");
+eq(G.eveningRamp({n:4,hour:[14,15,16,17],ts:[0,1,2,3].map(i=>new Date(Date.UTC(2026,1,1,i)).toISOString()),nl:{values:[1,null,3,4],src:[]}}),null,"belső adathiány esetén nincs rámpa");
 console.log("\n%d ellenőrzés rendben", n);

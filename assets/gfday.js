@@ -39,13 +39,23 @@
   function hourlyPrice(D, hourTs) {
     var P = D && D.prices && D.prices.zones && D.prices.zones.HU, T = D && D.prices && D.prices.ts;
     if (!P || !T) return hourTs.map(function () { return null; });
-    var map = {};
-    for (var i = 0; i < T.length; i++) map[T[i]] = P[i];
-    return hourTs.map(function (t) {
-      var q = [0, 15, 30, 45].map(function (m) { var v = map[m ? isoAdd(t, m * 60000) : t]; return isNum(v) ? v : null; });
-      if (q.every(function (v) { return v !== null; })) return q.reduce(function (a, b) { return a + b; }, 0) / 4;
-      var hasQ = [15, 30, 45].some(function (m) { return (isoAdd(t, m * 60000)) in map; });
-      return !hasQ && isNum(map[t]) ? map[t] : null;       // óránkénti rács esetén az óra értéke; hiányos negyedórák esetén nincs érték
+    // Detect the cadence across the series, including slots without a price.
+    var slots = new Map(), quarter = false;
+    T.forEach(function (ts, i) {
+      var t = Date.parse(ts);
+      if (!Number.isFinite(t)) return;
+      if (t % H) quarter = true;
+      slots.set(t, slots.has(t) ? null : P[i]);
+    });
+    return hourTs.map(function (ts) {
+      var t = Date.parse(ts), sum = 0, count = quarter ? 4 : 1;
+      if (!Number.isFinite(t) || t % H) return null;
+      for (var j = 0; j < count; j++) {
+        var v = slots.get(t + j * H / 4);
+        if (!isNum(v)) return null;
+        sum += v;
+      }
+      return sum / count;
     });
   }
 
@@ -91,15 +101,19 @@
       var e = s + 3;
       if (e >= m.n || m.hour[e] > 22 || +new Date(m.ts[e]) - +new Date(m.ts[s]) !== 3 * H) continue;
       var a = m.nl.values[s], b = m.nl.values[e];
-      if (a === null || b === null) continue;
-      var d = b - a, q = (m.nl.src[s] === "forecast" || m.nl.src[e] === "forecast") ? "forecast" : "calculated";
+      var valid = true;
+      for (var j = s; j <= e; j++) {
+        if (!isNum(m.nl.values[j]) || Date.parse(m.ts[j]) !== Date.parse(m.ts[s]) + (j - s) * H) valid = false;
+      }
+      if (!valid) continue;
+      var d = b - a, q = m.nl.src.slice(s, e + 1).includes("forecast") ? "forecast" : "calculated";
       if (best === null || d > best.delta) best = { from: s, to: e, delta: d, avg: d / 3, quality: q };
     }
     if (!best) return null;
     for (var i = 0; i < m.n - 1; i++) {                                 // legnagyobb egyórás emelkedés ugyanabban az ablakban
       if (m.hour[i] < 14 || m.hour[i + 1] > 22) continue;
       var x = m.nl.values[i], y = m.nl.values[i + 1];
-      if (x !== null && y !== null && (maxH === null || y - x > maxH)) maxH = y - x;
+      if (Date.parse(m.ts[i + 1]) - Date.parse(m.ts[i]) === H && isNum(x) && isNum(y) && (maxH === null || y - x > maxH)) maxH = y - x;
     }
     best.maxHourly = maxH;
     return best;
@@ -134,7 +148,9 @@
   function flips(m) {
     var out = [], prev = null;
     for (var k = 0; k < m.n; k++) {
-      var v = m.netImport[k]; if (v === null || v === 0) continue;
+      var v = m.netImport[k];
+      if (!isNum(v) || (k && m.ts && Date.parse(m.ts[k]) - Date.parse(m.ts[k - 1]) !== H)) prev = null;
+      if (!isNum(v) || v === 0) continue;
       var s = v > 0 ? 1 : -1;
       if (prev !== null && s !== prev) out.push({ k: k, toImport: s > 0 });
       prev = s;
