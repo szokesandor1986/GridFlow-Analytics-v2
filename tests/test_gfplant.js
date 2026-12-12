@@ -27,6 +27,14 @@ const n = SC.physics.nuclear(100, 25, 14, 1500), n2 = SC.physics.nuclear(50, 25,
 ok(near(n.el, 448, 1e-9) && near(n.th - n.el, n.waste, 1e-9) && near(n.tOut, 14 + n.dTc, 1e-12) && n.dTr < n.dTc, "atom: a villamos teljesítmény a hatásfokból jön, a folyó felmelegedése kisebb, mint a hűtővízé");
 ok(near(n2.waste * 2, n.waste, 1e-9) && SC.physics.nuclear(100, 40, 14, 1500).dTc < n.dTc, "atom: a hulladékhő a teljesítménnyel arányos; több hűtővíz kisebb felmelegedést ad");
 
+// ---- napelem I–V görbe (szemléltető, egységértékes): a maximális teljesítménypontot számoljuk
+const pv1 = SC.physics.pvcurve(1000, 25), pv2 = SC.physics.pvcurve(500, 25), pv3 = SC.physics.pvcurve(1000, 60), pv0 = SC.physics.pvcurve(0, 25);
+ok(pv1.mpp.p > 0.7 && pv1.mpp.p < 0.9 && pv1.mpp.v > 0.7 && pv1.mpp.v < 0.95, "I–V: a szabványos munkapont a görbe térdénél van (kitöltési tényező 0,7–0,9 közt)");
+ok(Math.abs(pv1.pts[0][1] - pv1.isc) < 1e-9 && pv1.pts[pv1.pts.length - 1][1] < 1e-9, "I–V: rövidzárnál I = I_sc, szakadásnál nulla");
+ok(pv2.isc < pv1.isc * 0.55 && pv2.mpp.p < pv1.mpp.p * 0.55 && pv2.voc < pv1.voc, "I–V: fele besugárzásnál az áramerősség és a teljesítmény nagyjából feleződik, a feszültség kicsit csökken");
+ok(pv3.mpp.v < pv1.mpp.v && pv3.mpp.p < pv1.mpp.p, "I–V: melegebb modulnál kisebb a munkaponti feszültség és a teljesítmény");
+ok(pv0.mpp.p === 0 && pv0.pts.every(q => isFinite(q[0]) && isFinite(q[1])), "I–V: éjszaka nincs teljesítmény, és nincs NaN");
+
 // ---- jelenetek
 ok(SC.order.join() === "ccgt,hydro,nuclear", "három részletes séma (gázerőmű, vízerőmű, atomerőmű), rögzített sorrendben");
 ok(SC.order2.join() === "coal,gt,geo,solar,wind,storage,bio,kelenfold", "nyolc további séma (szén, gázturbina, geotermikus, nap, szél, tároló, biomassza és biogáz, kelenföldi erőmű), rögzített sorrendben");

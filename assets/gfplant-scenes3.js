@@ -60,56 +60,142 @@
     met: { name: "Meteorológiai állomás és felügyelet", group: "Szabályozás", role: "A piranométer a besugárzást, a hőmérséklet-érzékelő a modulhőmérsékletet méri. Az adatokból számolt várható teljesítményt összevetik a ténylegesen mért teljesítménnyel, így kiderül a hibás string, a szennyeződés vagy az árnyék. A felügyeleti rendszer az üzemzavarokat jelzi.", params: [["Mérési időköz", "kb. 1 s és 1 min között", J]], links: ["inverter"] }
   };
 
+
+  // Új adatlapok (a részletes séma elemei): modulon belüli bypass-diódák, az inverter belseje, mérés, szabályozás, földelés, munkapont-görbe.
+  PV_PARTS.bypass = { name: "Bypass-diódák és alsztringek (a modulon belül)", group: "Napelemmező", role: "A modul celláit általában három, sorba kötött alsztringre osztják, és mindegyikkel egy dióda áll antiparallel. Ha egy cellát árnyék vagy szennyeződés takar, az alsztring árama az egész stringet korlátozná; a bypass-dióda ilyenkor kinyit, és a takart részt kikerüli, így csak annak a harmadnak a teljesítménye esik ki. A takart cella helyi felmelegedése (hot spot) ettől még károsíthatja a modult.", params: [["Alsztringek száma modulonként", "kb. 3 (félcellás modulnál gyakran 6)", J], ["Cellák száma modulonként", "kb. 60 és 144 között", J]], links: ["modules", "dccable", "iv"] };
+  PV_PARTS.iv = { name: "I–V és P–V görbe, munkapont", group: "Napelemmező", role: "A modul vagy a mező áramerőssége a feszültség függvényében görbe: rövidzárnál a legnagyobb, szakadásnál nulla. A teljesítmény (feszültség × áramerősség) egy pontban a legnagyobb, ez a maximális teljesítménypont. Nagyobb besugárzás nagyobb áramerősséget ad, magasabb hőmérséklet kisebb feszültséget, ezért az MPPT folyamatosan keresi az új csúcspontot. A rajzon szemléltető, egységértékes modell látszik, nem egy konkrét modul mérése.", params: [["Kitöltési tényező (fill factor)", "kb. 0,75 és 0,83 között", J], ["Feszültség-hőmérsékleti tényező", "kb. −0,27 %/K", J]], links: ["modules", "mppt"] };
+  PV_PARTS.mppt = { name: "MPPT (munkapont-követés)", group: "Inverter", role: "A munkapont-követő az egyenfeszültséget úgy állítja, hogy a mező a pillanatnyi besugárzás és hőmérséklet mellett a lehető legtöbb teljesítményt adja. Néhány tizedmásodpercenként kissé változtatja a feszültséget, és a teljesítmény változásából dönt a következő lépés irányáról. A több, külön követővel rendelkező inverter a különbözőképp tájolt vagy árnyékolt stringeket külön hangolja.", params: [["Működési feszültségtartomány", "kb. 600 és 1500 V között", J], ["Követési időköz", "kb. 0,1 és 1 s között", J]], links: ["iv", "dclink", "inverter"] };
+  PV_PARTS.dclink = { name: "Egyenfeszültségű közbenső kör (kondenzátor)", group: "Inverter", role: "A kondenzátorbank a DC/DC fokozat és az inverterhíd között puffereli a rövid idejű energiakülönbséget, és simítja az egyenfeszültséget. Felfogja a hálózati frekvenciás teljesítményingadozást és a kapcsolási hullámosságot is. Élettartamát főleg a hőmérséklet szabja meg, ezért a hűtés kiemelt tervezési szempont.", params: [["Közbenső kör feszültsége", "kb. 1000 és 1500 V között", J]], links: ["mppt", "bridge"] };
+  PV_PARTS.bridge = { name: "Inverterhíd (IGBT-k)", group: "Inverter", role: "A félvezető kapcsolók (IGBT vagy SiC-MOSFET) impulzusszélesség-modulációval hozzák létre a háromfázisú váltakozó feszültséget az egyenfeszültségű közbenső körből. A vezérlés a hálózati feszültséghez szinkronizál (PLL), és a hatásos és a meddő teljesítményt is szabályozza. Hálózati zavar esetén a szabályzat szerint az erőmű a hibát átvészeli (fault ride through), ahelyett hogy lekapcsolna. Az inverter nem forgó gép: nem ad forgó tömeget a rendszernek.", params: [["Kapcsolási frekvencia", "kb. 2 és 16 kHz között", J]], links: ["dclink", "lcl", "ppc"] };
+  PV_PARTS.lcl = { name: "LCL-szűrő", group: "Inverter", role: "Az induktivitás–kondenzátor–induktivitás szűrő kisimítja a híd kapcsolási harmonikusait, hogy a hálózatra csak közel szinuszos hullámalak kerüljön. A hálózati szabályzat harmonikus- és villogáshatárokat ír elő; a szűrő méretezése kompromisszum a veszteség, a méret és a határértékek között.", params: [["Kimeneti harmonikus torzítás (THD)", "jellemzően 3 % alatt", J]], links: ["bridge", "acsw"] };
+  PV_PARTS.acsw = { name: "Váltakozó áramú megszakító (inverter kimenet)", group: "Váltakozó áramú oldal", role: "Az inverter kimenetét védi, és leválasztja a transzformátor kisfeszültségű oldaláról. Zárlatnál vagy hibánál leold, karbantartásnál lehetővé teszi a biztonságos szakaszolást. Az inverter saját védelme külön figyeli a hálózat hibáit (például a szigetüzemet), de a külső megszakító a hálózati és a zárlati védelem része.", params: [["Névleges feszültség", "kb. 0,4 és 0,8 kV között", J]], links: ["lcl", "mvtrafo"] };
+  PV_PARTS.meter = { name: "Elszámolási mérő", group: "Villamos kivezetés", role: "A csatlakozási pontnál mérik a hálózatba betáplált (és a segédüzemi felhasználásra vételezett) villamos energiát. Ez a mérés az elszámolás alapja; a mérőt a hálózati szabályzat előírásai szerint hitelesítik, és gyakran negyedórás profillal olvassák le.", params: [["Mérési időköz", "általában 15 perc", J]], links: ["mvswitch", "grid"] };
+  PV_PARTS.ppc = { name: "Erőmű-szabályozó (PPC)", group: "Szabályozás", role: "Az erőmű egészét irányító számítógép: a csatlakozási pontnál mért teljesítményt és feszültséget a hálózatüzemeltető előírásához igazítja, és ennek megfelelő parancsot ad az invertereknek. Itt valósul meg a betáplálási korlát (hatásos teljesítmény), a meddőteljesítmény–feszültség szabályozás és a túlfrekvencia esetén a teljesítménycsökkentés. A meteorológiai állomás adatából előrejelzést is számolhat.", params: [["Szabályozási ciklus", "kb. 1 és 10 s között", J]], links: ["inverter", "grid", "met"] };
+  PV_PARTS.earth = { name: "Földelés, villámvédelem, potenciálkiegyenlítés", group: "Védelem", role: "A tartószerkezeteket, a kerítést és az épületeket a földelőrendszerhez kötik, hogy zárlatnál vagy villámcsapásnál ne alakuljon ki veszélyes érintési feszültség. A string-dobozokban és az invertereknél túlfeszültség-védelem van, a modulok kerete és a kábelek védővezetője azonos potenciálon tartja a fémrészeket. Az egyenáramú ívek miatt kiemelt a szigetelési ellenállás mérése.", params: [["Földelési ellenállás (célérték)", "kb. 10 ohm alatt", J]], links: ["structure", "combiner"] };
+  // a meglévő adatlapok kapcsolatai az új elemekkel bővülnek
+  PV_PARTS.modules.links = ["structure", "dccable", "bypass", "iv"];
+  PV_PARTS.structure.links = ["modules", "earth"];
+  PV_PARTS.combiner.links = ["dccable", "inverter", "earth"];
+  PV_PARTS.inverter.links = ["combiner", "mppt", "bridge", "acsw", "ppc"];
+  PV_PARTS.mvtrafo.links = ["acsw", "mvswitch"];
+  PV_PARTS.mvswitch.links = ["mvtrafo", "meter", "grid"];
+  PV_PARTS.grid.links = ["mvswitch", "meter", "ppc"];
+  PV_PARTS.met.links = ["ppc", "inverter"];
+
+  // Szemléltető I–V és P–V görbe egységértékben (nem egy konkrét modul adata): U_oc = 1 + 0,055·ln(G/1000) − 0,0027·(T − 25), I_sc = G/1000·(1 + 0,0005·(T − 25)),
+  // I(U) = I_sc · (1 − e^((U − U_oc)/(k·U_oc))) / (1 − e^(−1/k)), k = 0,07. A maximális teljesítménypontot számoljuk, nem találjuk ki.
+  SC.physics.pvcurve = function (Gi, Tm) {
+    var g = Math.max(0, +Gi), n = 48, i, pts = [], pw = [], best = { v: 0, i: 0, p: 0 };
+    if (!(g >= 5)) return { pts: [[0, 0], [1, 0]], pw: [[0, 0], [1, 0]], mpp: best, voc: 1, isc: 0 };
+    var voc = Math.max(0.3, 1 + 0.055 * Math.log(g / 1000) - 0.0027 * (Tm - 25)), isc = g / 1000 * (1 + 0.0005 * (Tm - 25)), k = 0.07, den = 1 - Math.exp(-1 / k);
+    for (i = 0; i <= n; i++) {
+      var v = voc * i / n, c = isc * (1 - Math.exp((v - voc) / (k * voc))) / den, pp = v * c;
+      pts.push([v, c]); pw.push([v, pp]);
+      if (pp > best.p) best = { v: v, i: c, p: pp };
+    }
+    return { pts: pts, pw: pw, mpp: best, voc: voc, isc: isc };
+  };
+
   function pvScene(v) {
-    var day = v.G >= 20, sp = secsOf(v.G, 0, 1100, 3.4, 1.2), s = "";
-    s += R(0, 430, 1000, 50, "pl-earth");
-    // nap és sugarak
-    s += P.circle(90, 70, 26, "pl-eq2") + LN([[90, 28], [90, 18]], "pl-thin") + LN([[90, 112], [90, 122]], "pl-thin") + LN([[48, 70], [38, 70]], "pl-thin") + LN([[132, 70], [142, 70]], "pl-thin");
-    s += PIPE([[120, 90], [200, 175]], "sun", { secs: sp, still: !day }) + PIPE([[140, 70], [280, 175]], "sun", { secs: sp, still: !day }) + PIPE([[150, 55], [360, 175]], "sun", { secs: sp, still: !day });
-    s += T(180, 40, "besugárzás: " + nf(v.G, 0) + " W/m²", "v", "start");
-    // tartószerkezet (a modulok mögött), majd a modulok
-    s += PART("structure", [150, 250, 330, 80], LN([[200, 250], [200, 320], [280, 250], [280, 320], [360, 250], [360, 320], [440, 250], [440, 320]], "pl-thick"));
-    s += T(490, 292, "tartószerkezet", "mu xs", "start");
-    s += PART("modules", [150, 180, 330, 80], POLY([[160, 250], [230, 190], [290, 190], [220, 250]], "pl-eq2") + POLY([[240, 250], [310, 190], [370, 190], [300, 250]], "pl-eq2") + POLY([[320, 250], [390, 190], [450, 190], [380, 250]], "pl-eq2"));
-    s += T(490, 226, "napelem-modulok", "b", "start");
-    // egyenáramú oldal
-    s += PART("dccable", [290, 330, 250, 70], T(415, 392, "egyenáramú kábelezés (stringek)", "mu xs"));
-    s += PIPE([[240, 320], [240, 360], [540, 360]], "dc", { secs: sp, still: !day });
-    s += B("combiner", 540, 330, 100, 60, "DC-elosztó", "string box");
-    s += PIPE([[640, 360], [690, 360]], "dc", { secs: sp, still: !day });
-    s += B("inverter", 690, 320, 110, 80, "Inverter", "DC → AC");
-    s += WIRE([[800, 360], [850, 360]], "", "el");
-    s += B("mvtrafo", 850, 320, 100, 80, "Transzformátor", "0,4–0,8 / 20 kV", SYM.trafo(900, 346, 10), "el");
-    s += WIRE([[900, 320], [900, 260]], "", "el");
-    s += B("mvswitch", 835, 190, 140, 70, "Kapcsolóberendezés", "20 kV, védelem", SYM.breaker(905, 210), "el");
-    s += WIRE([[905, 190], [905, 130]], "", "el");
-    s += B("grid", 835, 70, 140, 60, "Hálózat", "csatlakozási pont", "", "el");
-    s += WIRE([[975, 100], [990, 100]], "", "el") + arrow(998, 100);
-    // meteorológiai állomás
-    s += PART("met", [560, 40, 200, 70], R(570, 56, 180, 44, "pl-eq", 4) + T(660, 74, "meteorológiai állomás", "b") + T(660, 90, "piranométer, hőmérséklet", "mu xs"), "ctl");
-    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M660 100 V130 H745 V320"/>';
+    var day = v.G >= 20, sp = secsOf(v.G, 0, 1100, 3.4, 1.2), s = "", r = SC.physics.pv(v.Pn, v.G, v.Tm), cv = SC.physics.pvcurve(v.G, v.Tm), ref = SC.physics.pvcurve(1000, 25);
+    var FR = function (x, y, w, h) { return LN([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], "pl-thin"); };
+    // ---- 1. napelemmező, oldalnézet
+    s += FR(10, 20, 420, 242) + T(20, 38, "Napelemmező (oldalnézet, elvi)", "b", "start");
+    s += R(10, 232, 420, 22, "pl-earth");
+    s += P.circle(58, 82, 20, "pl-eq2") + LN([[58, 52], [58, 44]], "pl-thin") + LN([[28, 82], [20, 82]], "pl-thin") + LN([[88, 82], [96, 82]], "pl-thin") + LN([[58, 112], [58, 120]], "pl-thin");
+    var rays = [[[78, 92], [165, 196]], [[88, 80], [200, 170]], [[96, 70], [318, 194]], [[100, 64], [352, 170]]];
+    rays.forEach(function (q) { s += PIPE(q, "sun", { secs: sp, still: !day }); });
+    s += T(112, 54, "besugárzás G = " + nf(v.G, 0) + " W/m²", "v", "start");
+    [0, 150].forEach(function (dx) {
+      s += LN([[165 + dx, 209], [165 + dx, 232]], "pl-thick") + LN([[212 + dx, 175], [212 + dx, 232]], "pl-thick");
+    });
+    s += PART("structure", [150, 160, 280, 76], "");
+    s += PART("modules", [125, 140, 270, 90], POLY([[135, 218], [232, 148], [238, 156], [141, 226]], "pl-eq2") + POLY([[285, 218], [382, 148], [388, 156], [291, 226]], "pl-eq2"));
+    s += T(128, 222, "β ≈ 30°", "mu xs", "end") + T(232, 128, "modul: " + nf(v.Tm, 0) + " °C", "v", "start");
+    s += LN([[135, 245], [285, 245]], "pl-thin") + LN([[135, 241], [135, 249]], "pl-thin") + LN([[285, 241], [285, 249]], "pl-thin") + T(210, 259, "sortávolság (nem árnyékolják egymást)", "mu xs");
+    // ---- 2. stringek
+    s += FR(10, 272, 420, 126) + T(20, 288, "Stringek: sorba kötött modulok (egyvonalas rajz)", "b", "start");
+    [316, 366].forEach(function (cy, k) {
+      [30, 86, 142].forEach(function (x) { s += R(x, cy - 14, 48, 28, "pl-eq2", 2) + LN([[x + 24, cy - 14], [x + 24, cy + 14]], "pl-thin"); });
+      s += T(211, cy + 4, "···", "b") + R(240, cy - 14, 48, 28, "pl-eq2", 2) + LN([[264, cy - 14], [264, cy + 14]], "pl-thin");
+      s += LN([[78, cy], [86, cy]], "pl-thin") + LN([[134, cy], [142, cy]], "pl-thin") + LN([[190, cy], [198, cy]], "pl-thin") + LN([[224, cy], [240, cy]], "pl-thin");
+      s += T(296, cy - 6, "+", "b", "start");
+    });
+    s += T(30, 392, "egy string kb. 24–30 modul sorban; több string párhuzamosan", "mu xs", "start");
+    s += PART("dccable", [286, 300, 160, 80], "");
+    s += PIPE([[288, 316], [400, 316], [400, 338], [450, 338]], "dc", { secs: sp, still: !day }) + PIPE([[288, 366], [400, 366], [400, 362], [450, 362]], "dc", { secs: sp, still: !day });
+    // ---- 3. a modul belseje
+    s += FR(10, 406, 420, 140) + T(20, 422, "Modul belseje: alsztringek és bypass-diódák", "b", "start");
+    var mx = 40, sw = 100, my = 436, mh = 56, k2;
+    s += PART("bypass", [28, 428, 340, 112], R(mx, my, 3 * sw, mh, "pl-eq2", 2));
+    for (k2 = 1; k2 < 3; k2++) s += LN([[mx + k2 * sw, my], [mx + k2 * sw, my + mh]], "pl-thin");
+    for (k2 = 0; k2 < 3 * 10; k2++) s += LN([[mx + 5 + k2 * 10, my + 6], [mx + 5 + k2 * 10, my + mh - 6]], "pl-thin pl-faint");
+    for (k2 = 0; k2 < 3; k2++) {
+      var x0 = mx + k2 * sw, x1 = x0 + sw, xm = (x0 + x1) / 2;
+      s += T(xm, my + mh / 2 + 4, "20 cella", "mu xs");
+      s += LN([[x0, my + mh], [x0, 508], [xm - 9, 508]], "pl-thin") + LN([[xm + 9, 508], [x1, 508]], "pl-thin") + '<polygon class="pl-sym" points="' + (xm - 9) + ",500 " + (xm - 9) + ",516 " + (xm + 7) + ',508"/>' + LN([[xm + 7, 500], [xm + 7, 516]], "pl-thin");
+    }
+    s += LN([[mx + 3 * sw, my + mh], [mx + 3 * sw, 508]], "pl-thin") + LN([[mx - 12, my + mh / 2], [mx, my + mh / 2]], "pl-thin") + LN([[mx + 3 * sw, my + mh / 2], [mx + 3 * sw + 12, my + mh / 2]], "pl-thin");
+    s += T(mx - 16, my + mh / 2 + 4, "−", "b", "end") + T(mx + 3 * sw + 16, my + mh / 2 + 4, "+", "b", "start") + T(190, 536, "bypass-dióda: árnyékolt alsztring kikerülése", "mu xs");
+    // ---- 4. egyenáramú elosztó, inverter
+    s += B("combiner", 450, 300, 100, 100, "DC-elosztó", "string box", R(462, 312, 16, 8, "pl-eq2", 1) + R(462, 332, 16, 8, "pl-eq2", 1) + SYM.breaker(520, 322, true) + LN([[478, 316], [506, 316]], "pl-thin") + LN([[478, 336], [506, 336]], "pl-thin") + T(522, 346, "SPD", "mu xs"), "dc");
+    s += PIPE([[550, 350], [595, 350]], "dc", { secs: sp, still: !day });
+    s += R(585, 280, 216, 130, "pl-eq", 6);
+    s += PART("inverter", [585, 280, 216, 44], T(693, 298, "Inverter", "b") + T(693, 314, "DC → AC, hálózatkövető", "mu xs"));
+    var ibox = function (id, x, a, b) { return PART(id, [x, 330, 40, 40], R(x, 332, 40, 36, "pl-eq2", 3) + T(x + 20, 347, a, "b xs") + T(x + 20, 360, b, "mu xs")); };
+    s += ibox("mppt", 595, "MPPT", "DC/DC") + ibox("dclink", 647, "DC-kör", "kond.") + ibox("bridge", 699, "IGBT", "híd") + ibox("lcl", 751, "LCL", "szűrő");
+    s += PIPE([[635, 350], [647, 350]], "dc", { still: true }) + PIPE([[687, 350], [699, 350]], "dc", { still: true }) + WIRE([[739, 350], [751, 350]], "", "el") + T(693, 400, "hatásfok kb. 98 %", "mu xs");
+    // ---- 5. váltakozó áramú oldal és csatlakozás
+    s += WIRE([[791, 350], [815, 350]], "", "el") + WIRE([[829, 350], [850, 350]], "", "el");
+    s += PART("acsw", [808, 336, 28, 28], SYM.breaker(822, 350, true), "el") + T(822, 378, "megszakító", "mu xs");
+    s += B("mvtrafo", 850, 310, 100, 80, "Transzformátor", "0,6 / 20 kV", SYM.trafo(900, 336, 10), "el");
+    s += WIRE([[900, 310], [900, 250]], "", "el");
+    s += B("mvswitch", 835, 180, 130, 70, "Kapcsolóberendezés", "20 kV, védelem", SYM.breaker(900, 200, true), "el");
+    s += WIRE([[900, 180], [900, 130]], "", "el");
+    s += PART("meter", [880, 140, 36, 30], P.circle(900, 155, 9, "pl-eq2") + T(900, 158, "Wh", "b xs"), "el") + T(884, 159, "elszámolási mérő", "mu xs", "end");
+    s += B("grid", 835, 70, 130, 60, "Hálózat", "csatlakozási pont", "", "el");
+    s += WIRE([[965, 100], [990, 100]], "", "el") + arrow(998, 100);
+    // ---- 6. mérés és szabályozás
+    s += PART("met", [450, 50, 170, 60], R(455, 56, 160, 48, "pl-eq", 4) + T(535, 74, "meteorológiai állomás", "b") + T(535, 90, "piranométer, modulhőmérséklet", "mu xs"), "ctl");
+    s += PART("ppc", [645, 50, 160, 60], R(650, 56, 150, 48, "pl-eq", 4) + T(725, 74, "erőmű-szabályozó (PPC)", "b") + T(725, 90, "P-korlát, Q(U) szabályozás", "mu xs"), "ctl");
+    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M615 80 H650"/><path class="pl-wire pl-dash" data-l="ctl" d="M725 104 V280"/><path class="pl-wire pl-dash" data-l="ctl" d="M800 80 H816 V215 H835"/>';
+    s += T(725, 42, "előírás a hálózatüzemeltetőtől", "mu xs");
+    // ---- 7. pillanatnyi teljesítmény (számított)
+    s += T(450, 158, "számított teljesítmény", "b", "start") + T(450, 176, "egyenáramú: " + nf(r.dc, 2) + " MW", "v", "start") + T(450, 194, "váltakozó áramú: " + nf(r.ac, 2) + " MW", "v", "start") + T(450, 212, "hőmérséklet hatása: " + nf(r.tempPct, 1) + " %", "mu xs", "start");
+    // ---- 8. I–V és P–V görbe
+    var X = function (u) { return (480 + u * 280 / 1.2).toFixed(1); }, Y = function (w) { return (524 - Math.min(1.2, w) * 70 / 1.2).toFixed(1); };
+    var path = function (pts) { return pts.map(function (q, i) { return (i ? "L" : "M") + X(q[0]) + " " + Y(q[1]); }).join(" "); };
+    var ivInner = FR(450, 420, 340, 126) + T(460, 436, "I–V és P–V görbe (szemléltető)", "b", "start") + LN([[480, 450], [480, 524], [768, 524]], "pl-thin") + T(772, 528, "U", "mu xs", "start") + T(476, 450, "I, P", "mu xs", "end");
+    ivInner += '<path class="pl-line pl-thin" style="stroke-dasharray:2 3;opacity:.55" d="' + path(ref.pts) + '"/><path class="pl-line pl-thin" style="stroke-dasharray:2 3;opacity:.55" d="' + path(ref.pw) + '"/>';
+    ivInner += '<path class="pl-line" d="' + path(cv.pts) + '"/><path class="pl-line" style="stroke-dasharray:6 4" d="' + path(cv.pw) + '"/>';
+    if (cv.mpp.p > 0) ivInner += P.circle(+X(cv.mpp.v), +Y(cv.mpp.p), 4, "pl-eq2") + T(+X(cv.mpp.v) + 7, +Y(cv.mpp.p) - 5, "MPP", "b xs", "start");
+    ivInner += T(620, 541, "folytonos: I · szaggatott: P · pontozott: 1000 W/m², 25 °C", "mu xs");
+    s += PART("iv", [450, 420, 340, 126], ivInner, "dc");
+    // ---- 9. földelés
+    s += PART("earth", [812, 424, 176, 112], T(900, 440, "földelés és villámvédelem", "b") + LN([[900, 450], [900, 484]], "pl-thick") + LN([[876, 484], [924, 484]], "pl-thick") + LN([[884, 494], [916, 494]], "pl-thick") + LN([[892, 504], [908, 504]], "pl-thick") + T(900, 524, "potenciálkiegyenlítés, SPD", "mu xs"), "ctl");
     return s;
   }
 
   SC.solar = {
     id: "solar", title: "Naperőmű – részletes séma (földre telepített, inverteres erőmű)",
-    lead: "A fény útja a modulokig, az egyenáramú kör az inverterig, a váltakozó áramú oldal a transzformátorig és a hálózatig, valamint a meteorológiai állomás. Kattints egy elemre az adatlapjáért; a csúszkákkal a besugárzást, a modulhőmérsékletet és a névleges teljesítményt állíthatod.",
-    viewBox: "0 0 1000 480",
-    alt: "Naperőmű rajza kattintható elemekkel: napelem-modulok, tartószerkezet, egyenáramú kábelezés, DC-elosztó, inverter, transzformátor, középfeszültségű kapcsolóberendezés, hálózati csatlakozás, meteorológiai állomás",
-    layers: [{ id: "sun", label: "Napsugárzás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Mérés és felügyelet", color: "var(--ink2)" }],
+    lead: "A fény útja a modulokig, a modulon belüli bypass-diódák, a stringek, az egyenáramú elosztó és az inverter belseje (MPPT, közbenső kör, híd, szűrő), a transzformátor és a hálózati csatlakozás a mérővel, valamint a szabályozás. Kattints egy elemre az adatlapjáért; a csúszkákkal a besugárzást, a modulhőmérsékletet és a névleges teljesítményt állíthatod, az I–V görbe és a munkapont vele mozog.",
+    viewBox: "0 0 1000 560",
+    alt: "Naperőmű rajza kattintható elemekkel: napelem-modulok és tartószerkezet oldalnézetben, stringek, bypass-diódák a modulban, egyenáramú elosztó, az inverter belseje (MPPT, egyenfeszültségű közbenső kör, IGBT-híd, LCL-szűrő), megszakító, transzformátor, középfeszültségű kapcsolóberendezés, elszámolási mérő, hálózati csatlakozás, meteorológiai állomás, erőmű-szabályozó, I–V és P–V görbe, földelés",
+    layers: [{ id: "sun", label: "Napsugárzás", color: "var(--c4)" }, { id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Mérés, szabályozás, védelem", color: "var(--ink2)" }],
     parts: PV_PARTS,
     controls: [{ id: "G", label: "Besugárzás a modulok síkjában", min: 0, max: 1100, step: 50, value: 800, unit: "W/m²" }, { id: "Tm", label: "Modulhőmérséklet", min: 0, max: 70, step: 5, value: 35, unit: "°C" }, { id: "Pn", label: "Névleges (csúcs-) teljesítmény", min: 5, max: 250, step: 5, value: 20, unit: "MWp" }],
     scene: function (vals) { return pvScene(vals); },
     calc: function (vals) {
-      var r = SC.physics.pv(vals.Pn, vals.G, vals.Tm);
+      var r = SC.physics.pv(vals.Pn, vals.G, vals.Tm), c = SC.physics.pvcurve(vals.G, vals.Tm), c0 = SC.physics.pvcurve(1000, 25);
+      var vr = c.mpp.v > 0 ? 100 * c.mpp.v / c0.mpp.v : 0, ir = c.mpp.i > 0 ? 100 * c.mpp.i / c0.mpp.i : 0;
       return {
-        rows: [["Egyenáramú teljesítmény (DC)", nf(r.dc, 2) + " MW"], ["Váltakozó áramú teljesítmény (AC)", nf(r.ac, 2) + " MW"], ["A névleges teljesítmény hányada", nf(r.relAC, 0) + " %"], ["A hőmérséklet hatása a teljesítményre", nf(r.tempPct, 1) + " %"], ["Termelt villamos energia egy óra alatt", nf(r.ac, 2) + " MWh"]],
-        formula: "P<sub>DC</sub> = P<sub>n</sub> · (G / 1000) · (1 − 0,0035 · (T − 25)) · 0,96;  P<sub>AC</sub> = 0,98 · P<sub>DC</sub>",
-        assume: "Feltevések (nagyságrendek, nem egy konkrét erőmű adatai): a hőmérsékleti tényező −0,35 %/K, az egyéb veszteségek (kábelezés, szennyeződés, eltérés) együtt 4 %, az inverter hatásfoka 98 %. A névleges teljesítményt egyenáramú csúcsteljesítménynek (MWp) tekintjük; egy konkrét erőműnél az adatbázis nem mindig mondja meg, hogy egyen- vagy váltakozó áramú értéket ad meg."
+        rows: [["Egyenáramú teljesítmény (DC)", nf(r.dc, 2) + " MW"], ["Váltakozó áramú teljesítmény (AC)", nf(r.ac, 2) + " MW"], ["A névleges teljesítmény hányada", nf(r.relAC, 0) + " %"], ["A hőmérséklet hatása a teljesítményre", nf(r.tempPct, 1) + " %"], ["Termelt villamos energia egy óra alatt", nf(r.ac, 2) + " MWh"], ["Munkaponti feszültség a szabványoshoz képest", nf(vr, 0) + " %"], ["Munkaponti áramerősség a szabványoshoz képest", nf(ir, 0) + " %"]],
+        formula: "P<sub>DC</sub> = P<sub>n</sub> · (G / 1000) · (1 − 0,0035 · (T − 25)) · 0,96;  P<sub>AC</sub> = 0,98 · P<sub>DC</sub>;  a görbe: I(U) = I<sub>sc</sub> · (1 − e<sup>(U − U<sub>oc</sub>)/(k·U<sub>oc</sub>)</sup>) / (1 − e<sup>−1/k</sup>), k = 0,07",
+        assume: "Feltevések (nagyságrendek, nem egy konkrét erőmű adatai): a hőmérsékleti tényező −0,35 %/K, az egyéb veszteségek (kábelezés, szennyeződés, eltérés) együtt 4 %, az inverter hatásfoka 98 %. Az I–V és P–V görbe egyszerűsített, egységértékes szemléltető modell (a nyitott kapocsfeszültség a besugárzás logaritmusával nő, a hőmérséklettel csökken), nem egy konkrét modul mérése; a munkapontot a görbéből számoljuk. A névleges teljesítményt egyenáramú csúcsteljesítménynek (MWp) tekintjük; egy konkrét erőműnél az adatbázis nem mindig mondja meg, hogy egyen- vagy váltakozó áramú értéket ad meg."
       };
     },
     intro: "A naperőmű egyenfeszültséget termel, amelyet az inverter alakít hálózati váltakozó feszültséggé. A felső chipekkel szűrhetsz. Az elemek jellemző értékei nagyságrendek, nem egy konkrét erőmű adatai.",
-    note: "Elvi séma, nem egy konkrét erőmű pontos rajza. A számított értékek szemléltetők. A konkrét erőmű adatait (moduláris elrendezés, inverterek száma, csatlakozási pont) az üzemeltető közli, ezeket ide nem vettük át."
+    note: "Elvi séma, nem egy konkrét erőmű pontos rajza. A számított értékek és a görbe szemléltetők. A konkrét erőmű adatait (moduláris elrendezés, inverterek száma, csatlakozási pont) az üzemeltető közli, ezeket ide nem vettük át."
   };
 
   // ============================================================ 2. SZÉLERŐMŰ
