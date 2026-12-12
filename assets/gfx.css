@@ -437,3 +437,12 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
 .pl-tpos{font-variant-numeric:tabular-nums;font-weight:600;min-width:56px;text-align:center;color:var(--ink)}
 .pl-svg{transition:none}
 .pl-zoomed .pl-fig{outline:2px solid color-mix(in srgb,var(--c1) 55%,transparent);outline-offset:-2px}
+.pl-svg .pl-pipe,.pl-svg .pl-run{pointer-events:none}
+/* hűtővíz és szél: kékeszöld helyett ciánkék; a feliratok kontúrt kapnak, hogy a vezetékek fölött is olvashatók maradjanak */
+:root{--pl-cy:#0a8fb4}
+:root[data-theme="dark"]{--pl-cy:#3cc3e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-cy:#3cc3e0}}
+.pl-k-cool,.pl-k-wind{stroke:var(--pl-cy)}
+.pl-svg .pl-t{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;stroke-opacity:.85}
+.pl-k-oil{stroke:#8a5a2b}
+.pl-svg .pl-k-biomass{stroke:#9a6b2f}.pl-svg .pl-k-dig{stroke:#6b4f33}

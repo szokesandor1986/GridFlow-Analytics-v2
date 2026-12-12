@@ -284,7 +284,7 @@
     lead: "A szél útja a rotorig, a mechanikai lánc a gondolában (főtengely, hajtómű, fék, generátor, hűtés), a villamos kivezetés a toronyban a frekvenciaváltón és a transzformátoron át a hálózatig, a szabályozás érzékelője és vezérlője, valamint a teljesítménygörbe. Kattints egy elemre az adatlapjáért; a csúszkákkal a szélsebességet, a névleges teljesítményt és a rotorátmérőt állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Szélturbina rajza kattintható elemekkel: rotor, lapátszög-állítás, főtengely és főcsapágy, hajtómű, mechanikus fék, generátor, hűtő, frekvenciaváltó, transzformátor, megszakító, mérő, torony, azimutállítás, szélsebesség- és irányérzékelő, turbinavezérlő és teljesítménygörbe",
-    layers: [{ id: "wind", label: "Szél", color: "var(--c3)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
+    layers: [{ id: "wind", label: "Szél", color: "var(--pl-cy)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
     parts: WIND_PARTS,
     tour: ["rotor","pitch","shaft","gearbox","brake","generator","cooling","converter","trafo","acsw","meter","tower","yaw","sensor","ctrl","curve"],
     controls: [{ id: "v", label: "Szélsebesség az agymagasságban", min: 0, max: 30, step: 1, value: 9, unit: "m/s" }, { id: "Pn", label: "Névleges teljesítmény", min: 0.5, max: 6, step: 0.5, value: 2, unit: "MW", dec: 1 }, { id: "D", label: "Rotorátmérő", min: 40, max: 150, step: 5, value: 90, unit: "m" }],
@@ -379,7 +379,7 @@
     s += FR(440, 340, 550, 200) + T(450, 358, "Energiamérleg az időtartam alatt (számított)", "b", "start");
     s += LN([[470, 410], [470 + W, 410]], "pl-thin") + LN([[470, 404], [470, 416]], "pl-thin") + LN([[470 + W, 404], [470 + W, 416]], "pl-thin") + T(470, 428, "0", "mu xs") + T(470 + W, 428, "400 MWh", "mu xs", "end");
     if (E > 0) s += '<rect class="pl-eq" x="470" y="376" width="' + wB.toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--pl-el) 55%,var(--surface))"/><rect class="pl-eq" x="' + (470 + wB).toFixed(1) + '" y="376" width="' + (wE - wB).toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
-    s += PART("balance", [440, 340, 550, 200], T(470, 452, dir ? (still ? "készenlét: nincs energiaáramlás" : "kisütés: a tároló a hálózatba táplál") : "töltés: a tároló a hálózatból vesz fel", "v", "start") + T(470, 474, "átvitt energia: " + nf(E, 0) + " MWh", "v", "start") + T(470, 492, "visszanyerhető: " + nf(E * eta, 0) + " MWh (zöld)", "mu", "start") + T(470, 510, "veszteség hő formájában: " + nf(E * (1 - eta), 0) + " MWh (narancs)", "mu", "start") + T(470, 528, "forrásai: akkumulátor, inverter, transzformátor, hűtés és segédüzem", "mu xs", "start"));
+    s += PART("balance", [440, 340, 550, 200], T(470, 452, dir ? (still ? "készenlét: nincs energiaáramlás" : "kisütés: a tároló a hálózatba táplál") : "töltés: a tároló a hálózatból vesz fel", "v", "start") + T(470, 474, "átvitt energia: " + nf(E, 0) + " MWh", "v", "start") + T(470, 492, "visszanyerhető: " + nf(E * eta, 0) + " MWh (borostyán)", "mu", "start") + T(470, 510, "veszteség hő formájában: " + nf(E * (1 - eta), 0) + " MWh (narancs)", "mu", "start") + T(470, 528, "forrásai: akkumulátor, inverter, transzformátor, hűtés és segédüzem", "mu xs", "start"));
     return s;
   }
 
@@ -388,7 +388,7 @@
     lead: "A konténer metszete (rackek, hűtés, tűzjelzés, szellőzőpanel), a cellától a rackig vezető felépítés és a háromszintű felügyelet, az egyenáramú kör, a kétirányú inverter, a transzformátor, a mérő és a hálózati kapcsolat, az EMS a külső jelekkel, valamint a számított energiamérleg. A mozgás iránya a töltést vagy a kisütést mutatja. Kattints egy elemre az adatlapjáért; a csúszkákkal a teljesítményt, az időtartamot és a hatásfokot állíthatod.",
     viewBox: "0 0 1000 560",
     alt: "Akkumulátoros energiatároló rajza kattintható elemekkel: konténer metszete rackekkel, hűtés, tűzjelzés és szellőztetés, cella–modul–rack hierarchia, háromszintű felügyelet (BMS), egyenáramú védelem, kétirányú inverter, megszakító, transzformátor, mérő, kapcsolóberendezés, energiagazdálkodó rendszer, rendszerirányítói jelek, energiamérleg",
-    layers: [{ id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Felügyelet és szabályozás", color: "var(--ink2)" }, { id: "therm", label: "Hűtés", color: "var(--c3)" }],
+    layers: [{ id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--pl-el)" }, { id: "ctl", label: "Felügyelet és szabályozás", color: "var(--ink2)" }, { id: "therm", label: "Hűtés", color: "var(--pl-cy)" }],
     parts: ST_PARTS,
     tour: ["racks","cells","bms","thermal","vent","fire","dcbus","pcs","acsw","mvtrafo","meter","mvswitch","ems","signal","balance"],
     controls: [{ id: "P", label: "Teljesítmény (pozitív: betáplál, negatív: tölt)", min: -100, max: 100, step: 10, value: 50, unit: "MW" }, { id: "t", label: "Időtartam", min: 1, max: 4, step: 1, value: 2, unit: "óra" }, { id: "eta", label: "Körfolyamat-hatásfok (hálózat – akkumulátor – hálózat)", min: 80, max: 92, step: 1, value: 86, unit: "%" }],
@@ -429,60 +429,131 @@
     bheat: { name: "Hőhasznosítás (fermentorfűtés és külső fogyasztó)", group: "Hőkiadás", role: "A hő egy része a fermentor fűtésére megy, a többi távfűtésre, szárításra vagy üvegház-fűtésre hasznosul. Nyáron a hő egy része gyakran elvész, ezért az erőmű gazdaságossága a hőértékesítésen is múlik.", params: [["Hasznosítható hő (becslés)", "a tüzelőteljesítmény kb. 45 %-a", J]], links: ["engine", "digester"] },
     btrafo: { name: "Transzformátor és hálózati csatlakozás", group: "Villamos oldal", role: "A generátor feszültségét a csatlakozási szintre (jellemzően 20 kV) emeli, és megszakítóval kapcsolja a középfeszültségű hálózatra. A mérés rögzíti a betáplált energiát.", params: [["Csatlakozási feszültség", "20 kV", J]], links: ["bgenerator"] }
   };
-  var BIO_STEAM_IDS = ["fuelstore", "grate", "boiler", "fluegas", "stack", "turbine", "generator", "condenser", "heat", "trafo"];
-  var BIO_GAS_IDS = ["substrate", "digester", "mixer", "gasholder", "gastreat", "engine", "bgenerator", "bheat", "btrafo"];
+  // ---- új adatlapok: kazános (gőzturbinás) nézet
+  BIO_PARTS.feeder = { name: "Adagoló (tolórúd vagy csiga)", group: "Tüzelés", role: "Az adagoló egyenletes mennyiségben juttatja a tüzelőanyagot a rostélyra. A tüzelőanyag-mennyiséget a kazán gőznyomása és a tűztér hőmérséklete alapján szabályozzák. Az adagolóban a tűz visszaégését megakadályozó elzáró és oltóvíz-bekötés van.", params: [["Adagolási teljesítmény", "kb. 1 és 20 t/h között", J]], links: ["fuelstore", "grate"] };
+  BIO_PARTS.airfan = { name: "Égési levegő ventilátora (elsődleges és másodlagos)", group: "Tüzelés", role: "Az elsődleges levegő a rostély alól áramlik a tüzelőanyagba, szárítja és elgázosítja; a másodlagos levegő a tűztér felső részén a kigázosodott éghető gázokat égeti el. A két levegőág aránya határozza meg az égés minőségét és a nitrogén-oxidok keletkezését.", params: [["Levegőtöbblet az égésnél", "kb. 1,3 és 1,8 között (lambda)", J]], links: ["grate", "boiler"] };
+  BIO_PARTS.ash = { name: "Salak- és hamueltávolítás", group: "Tüzelés", role: "A rostély végén kihulló salakot vizes vagy száraz salakeltávolító szállítja el, a pernyét (a füstgázból kiszűrt hamut) külön szállítják a szűrőtől. A biomassza hamuja trágyázásra is használható, a hulladékégetésből származó pernye veszélyes hulladékként kezelendő.", params: [["Hamutartalom (faapríték)", "kb. 1 és 3 % között", J]], links: ["grate", "fluegas"] };
+  BIO_PARTS.eco = { name: "Tápvíz-előmelegítő (economizer)", group: "Gőzkör", role: "A kazán után a füstgáz még forró, ezért csőkötegben a kazán tápvizét melegíti elő, így kevesebb tüzelőanyag kell a víz forráspontig való hevítéséhez. A füstgáz nem hűthető a harmatpont alá, mert a savas kondenzátum korrodálja a csöveket.", params: [["Füstgáz-hőmérséklet a kilépésnél", "kb. 130 és 180 °C között", J]], links: ["boiler", "bfeedpump", "fluegas"] };
+  BIO_PARTS.idfan = { name: "Füstgázventilátor (szívó)", group: "Füstgáztisztítás", role: "A füstgázt a kazánon és a szűrőn át a kéményhez szívja, így a tűztérben enyhe depresszió (légköri nyomás alatti nyomás) marad, és a füstgáz nem jut ki a kazánházba. Fordulatszám-szabályozással állítják, a tűztér nyomásszabályzója vezérli.", params: [["Tűztérnyomás", "kb. −20 és −50 Pa között", J]], links: ["fluegas", "stack"] };
+  BIO_PARTS.cems = { name: "Kibocsátásmérő (folyamatos mérés)", group: "Füstgáztisztítás", role: "A kéményben folyamatosan mérik a port, a szén-monoxidot, a nitrogén-oxidokat, a kén-dioxidot és az oxigéntartalmat, hulladéknál további összetevőket is. Az adatokat a hatósághoz továbbítják; a határérték-túllépés üzemzavar, amelyet jelenteni kell.", params: [["Mért összetevők", "por, CO, NOx, SO₂, O₂", J]], links: ["stack", "fluegas"] };
+  BIO_PARTS.bfeedpump = { name: "Tápszivattyú", group: "Gőzkör", role: "A kondenzátumot a kazán nyomására emeli, és az előmelegítőn át a gőzdobba nyomja. A kazán vízszintszabályzója a szivattyú mennyiségét vagy a szabályzószelepet állítja. A szivattyú leállása a kazán vízhiányához és gyors védelmi leállításához vezet.", params: [["Szállítási nyomás", "kb. 5 és 12 MPa között", J]], links: ["condenser", "eco", "boiler"] };
+  BIO_PARTS.bgcb = { name: "Generátor-megszakító", group: "Villamos oldal", role: "A generátort választja le a transzformátorról és a hálózatról. Zárt állapotban a gép a hálózatra termel; indításkor a szinkronizálás után zár, hiba esetén a védelem leoldja. A kisebb erőműveknél gyakran a generátor feszültségszintjén van, a transzformátor előtt.", params: [["Névleges feszültség", "kb. 0,4 és 10 kV között", J]], links: ["generator", "bgenerator", "trafo", "btrafo"] };
+  BIO_PARTS.bmeter = { name: "Elszámolási mérő", group: "Villamos oldal", role: "A hálózati csatlakozásnál méri a betáplált (és a segédüzemhez vételezett) villamos energiát Wh-ban. A mérés adja az értékesítés és a megújuló-támogatás elszámolásának alapját, ezért hitelesített mérőt és előírt mérési időközt használnak.", params: [["Mérési időköz", "általában 15 perc", J]], links: ["trafo", "btrafo"] };
+  BIO_PARTS.bbalance = { name: "Energiamérleg (kazános üzem)", group: "Mérleg", role: "A tüzelőanyaggal bevitt hőteljesítményből a hatásfoknak megfelelő rész villamos teljesítmény lesz, a távfűtésnek kiadott hő a hőkiadási aránytól függ, a többi veszteség (füstgáz, kondenzátor, sugárzás). A fűtőerőműben a tüzelőanyag-hasznosítás ezért sokkal nagyobb, mint a tisztán villamos termelésnél.", params: [["Tüzelőanyag-hasznosítás kapcsolt termelésnél", "kb. 70 és 90 % között", J]], links: ["boiler", "turbine", "heat"] };
+  // ---- új adatlapok: biogázüzem
+  BIO_PARTS.dryer = { name: "Gázszárító (hűtő)", group: "Biogázüzem", role: "A fermentorból kilépő biogáz nedvességgel telített. A gázt lehűtik (kb. 5 °C-ra), a víz kicsapódik, a kondenzátumot elvezetik, a gázt utána kissé felmelegítik. A száraz gáz kevésbé korrodál, és a gázmotor jobban működik vele.", params: [["Harmatpont a szárítás után", "kb. 5 °C", J]], links: ["gasholder", "gastreat"] };
+  BIO_PARTS.flare = { name: "Fáklya (biztonsági gázégetés)", group: "Biogázüzem", role: "Ha a motor áll, vagy a gáztároló megtelik, a felesleges biogázt a fáklyán égetik el, mert a metán erős üvegházhatású gáz, és a gáz nem engedhető a levegőbe. A fáklya a gázrendszer biztonsági eleme: túlnyomásnál a gáztároló szelepe is ide vezet.", params: [["Az égetés hőmérséklete", "kb. 900 és 1100 °C között", J]], links: ["gasholder", "gastreat", "engine"] };
+  BIO_PARTS.exhx = { name: "Kipufogógáz- és motorhűtő-hőcserélő", group: "Hőkiadás", role: "A gázmotor hőjének nagy része a kipufogógázban és a motor hűtővizében van. A hőcserélők a forró kipufogógázból és a hűtőközegből meleg vizet állítanak elő, amely a fermentort és a külső fogyasztót fűti. A kipufogógázt savas harmatpont fölött kell tartani.", params: [["Előremenő víz hőmérséklete", "kb. 80 és 95 °C között", J]], links: ["engine", "bheat"] };
+  BIO_PARTS.digestate = { name: "Digestátum-tároló", group: "Biogázüzem", role: "A kirothadt, folyékony anyag (digestátum) a végtárolóba kerül, ahonnan szerves trágyaként kiszállítják a földekre. A tároló fedett, mert a maradék gáz és az ammónia nem juthat a levegőbe; a maradékgáz a gáztárolóba vezethető.", params: [["Tárolási idő", "kb. 3 és 6 hónap között", J]], links: ["digester"] };
+  BIO_PARTS.gbalance = { name: "Energiamérleg (biogázüzem)", group: "Mérleg", role: "A biogáz tüzelőteljesítményének a gázmotor hatásfokának megfelelő része villamos teljesítmény, kb. 45 %-a hasznosítható hő, a többi veszteség. A hasznosítható hő egy része a fermentor fűtésére megy, a többit értékesíteni kell, hogy az üzem gazdaságos legyen.", params: [["Hasznosítható hő a tüzelőteljesítményből", "kb. 45 %", J]], links: ["engine", "bheat", "bgenerator"] };
+  BIO_PARTS.fuelstore.links = ["feeder", "grate"]; BIO_PARTS.grate.links = ["fuelstore", "feeder", "airfan", "boiler", "ash"]; BIO_PARTS.boiler.links = ["grate", "airfan", "eco", "fluegas", "turbine", "bbalance"];
+  BIO_PARTS.fluegas.links = ["eco", "idfan", "stack", "ash"]; BIO_PARTS.stack.links = ["idfan", "cems", "fluegas"]; BIO_PARTS.turbine.links = ["boiler", "generator", "condenser", "heat"];
+  BIO_PARTS.generator.links = ["turbine", "bgcb", "trafo"]; BIO_PARTS.condenser.links = ["turbine", "bfeedpump"]; BIO_PARTS.heat.links = ["turbine", "bbalance"]; BIO_PARTS.trafo.links = ["bgcb", "bmeter", "generator"];
+  BIO_PARTS.substrate.links = ["digester"]; BIO_PARTS.digester.links = ["substrate", "mixer", "gasholder", "digestate", "bheat"]; BIO_PARTS.gasholder.links = ["digester", "dryer", "flare"];
+  BIO_PARTS.gastreat.name = "Biológiai kéntelenítés"; BIO_PARTS.gastreat.links = ["dryer", "engine", "flare"]; BIO_PARTS.engine.links = ["gastreat", "bgenerator", "exhx", "flare", "gbalance"];
+  BIO_PARTS.bgenerator.links = ["engine", "bgcb", "btrafo"]; BIO_PARTS.bheat.links = ["exhx", "digester", "gbalance"]; BIO_PARTS.btrafo.links = ["bgcb", "bmeter", "bgenerator"];
+  var BIO_STEAM_IDS = ["fuelstore", "feeder", "grate", "airfan", "ash", "boiler", "eco", "fluegas", "idfan", "stack", "cems", "turbine", "generator", "condenser", "bfeedpump", "heat", "bgcb", "trafo", "bmeter", "bbalance"];
+  var BIO_GAS_IDS = ["substrate", "digester", "mixer", "gasholder", "dryer", "gastreat", "flare", "engine", "bgenerator", "exhx", "bheat", "digestate", "bgcb", "btrafo", "bmeter", "gbalance"];
   function pick(ids) { var o = {}; ids.forEach(function (i) { o[i] = BIO_PARTS[i]; }); return o; }
+  var BIO_FR = function (x0, y0, w, h) { return LN([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h], [x0, y0]], "pl-thin"); };
+  // három szakaszos energiamérleg-sáv (villamos, hő, veszteség)
+  function bioBar(fuel, el, heat, max, unit, x0, W) {
+    var k = W / max, wE = el * k, wH = heat * k, wL = Math.max(0, fuel - el - heat) * k;
+    return '<rect class="pl-eq" x="' + x0 + '" y="504" width="' + wE.toFixed(1) + '" height="22" style="fill:color-mix(in srgb,var(--pl-el) 55%,var(--surface))"/>' +
+      '<rect class="pl-eq" x="' + (x0 + wE).toFixed(1) + '" y="504" width="' + wH.toFixed(1) + '" height="22" style="fill:color-mix(in srgb,var(--c5) 55%,var(--surface))"/>' +
+      '<rect class="pl-eq" x="' + (x0 + wE + wH).toFixed(1) + '" y="504" width="' + wL.toFixed(1) + '" height="22" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>' +
+      LN([[x0, 531], [x0 + W, 531]], "pl-thin") + T(x0, 541, "0", "mu xs") + T(x0 + W, 541, nf(max, 0) + " " + unit + " tüzelőanyag", "mu xs", "end");
+  }
 
   function bioSteamScene(v) {
-    var sp = secsOf(v.F, 10, 150, 3.4, 1.4), s = "";
-    s += R(0, 470, 1000, 30, "pl-earth");
-    s += PIPE([[10, 110], [30, 110]], "biomass", { secs: sp, still: true });
-    s += B("fuelstore", 30, 60, 130, 100, "Tüzelőanyag", "tároló, adagoló", POLY([[44, 72], [146, 72], [132, 104], [58, 104]], "pl-eq2"));
-    s += PIPE([[160, 110], [210, 110]], "biomass", { secs: sp });
-    s += B("grate", 210, 60, 130, 100, "Mozgórostély", "tűztér", SYM.flame(275, 116, 1.3));
-    s += B("boiler", 370, 40, 150, 160, "Gőzkazán", null, LN([[385, 80], [505, 80]], "pl-thin") + LN([[385, 94], [505, 94]], "pl-thin") + LN([[385, 108], [505, 108]], "pl-thin"));
-    s += PIPE([[340, 120], [370, 120]], "flue", { secs: sp });
-    s += PIPE([[445, 200], [445, 250]], "steam", { secs: sp }) + T(458, 232, "túlhevített gőz", "mu xs", "start");
-    s += B("turbine", 380, 250, 150, 90, "Gőzturbina", "szabályozott vétel", SYM.rotor(445, 280, 17, sp * 1.1) + SYM.rotor(490, 280, 13, sp * 1.1));
-    s += PIPE([[520, 120], [600, 120]], "flue", { secs: sp }) + PIPE([[740, 120], [800, 120]], "flue", { secs: sp });
-    s += B("fluegas", 600, 60, 140, 100, "Füstgáztisztítás", "szűrő, gázmosó");
-    s += PART("stack", [800, 30, 60, 200], POLY([[812, 230], [848, 230], [842, 40], [818, 40]], "pl-eq2") + T(830, 252, "kémény", "b")) + PIPE([[830, 120], [830, 50]], "flue", { secs: sp });
-    s += G("mech", LN([[530, 295], [560, 295]], "pl-thick"));
-    s += B("generator", 560, 250, 110, 90, "Generátor", null, SYM.gen(615, 288, 24), "mech");
-    s += PIPE([[440, 340], [440, 380]], "steam", { secs: sp });
-    s += B("condenser", 380, 380, 150, 50, "Kondenzátor");
-    s += PIPE([[380, 405], [180, 405], [180, 190], [370, 190]], "water", { secs: sp });
-    s += PIPE([[500, 340], [500, 362], [620, 362], [620, 385]], "steam", { secs: sp }) + T(512, 356, "gőzvétel", "mu xs", "start");
-    s += B("heat", 580, 385, 150, 60, "Hőkiadás", "távfűtés", "", "dhs dhr");
-    s += PIPE([[730, 400], [800, 400]], "dhs", { secs: sp }) + PIPE([[800, 430], [730, 430]], "dhr", { secs: sp });
-    s += T(765, 392, "előremenő", "mu xs") + T(765, 447, "visszatérő", "mu xs");
-    s += WIRE([[670, 295], [880, 295], [880, 330]], "", "el");
-    s += B("trafo", 850, 330, 100, 80, "Transzformátor", null, SYM.trafo(900, 364, 11), "el");
-    s += WIRE([[900, 410], [900, 440], [990, 440]], "", "el") + arrow(998, 440);
+    var sp = secsOf(v.F, 10, 150, 3.4, 1.4), s = "", r = SC.physics.biosteam(v.F, v.eta, v.h), i;
+    s += BIO_FR(10, 20, 980, 255) + T(20, 38, "Tüzelés, kazán és füstgázút", "b", "start") + BIO_FR(10, 286, 640, 196) + T(20, 304, "Gőz–víz kör és hőkiadás", "b", "start") + BIO_FR(660, 286, 330, 196) + T(670, 304, "Villamos kivezetés", "b", "start") + BIO_FR(10, 492, 980, 56);
+    // tüzelőanyag, adagoló, rostély
+    s += PIPE([[10, 120], [34, 120]], "biomass", { secs: sp, still: true });
+    s += PART("fuelstore", [24, 60, 110, 140], POLY([[30, 70], [128, 70], [118, 190], [40, 190]], "pl-eq2") + [48, 72, 96].map(function (x) { return LN([[x, 80], [x, 182]], "pl-thin"); }).join("") + T(79, 212, "tüzelőanyag-tároló", "mu xs"));
+    s += PIPE([[128, 192], [138, 192]], "biomass", { secs: sp });
+    s += PART("feeder", [136, 176, 90, 40], R(138, 180, 84, 24, "pl-eq", 4) + [152, 166, 180, 194, 208].map(function (x) { return LN([[x, 182], [x + 8, 202]], "pl-thin"); }).join("") + T(180, 216, "adagoló", "mu xs"));
+    s += PIPE([[222, 192], [242, 192]], "biomass", { secs: sp });
+    s += PART("boiler", [236, 44, 205, 178], R(236, 56, 205, 166, "pl-eq", 8) + R(250, 32, 150, 14, "pl-eq2", 7) + LN([[352, 56], [352, 170]], "pl-line") + [370, 384, 398, 412, 426].map(function (x) { return LN([[x, 72], [x, 160]], "pl-thin"); }).join("") + T(300, 86, "tűztér", "mu xs") + T(398, 180, "túlhevítő, kazáncsövek", "mu xs") + T(325, 34 - 0, "gőzdob", "mu xs"));
+    s += PART("grate", [240, 160, 108, 60], [0, 1, 2, 3, 4].map(function (k) { return LN([[246 + k * 20, 196 - k * 2], [262 + k * 20, 200 - k * 2]], "pl-line"); }).join("") + SYM.flame(270, 168, 1.1) + SYM.flame(310, 172, 1.2) + T(294, 214, "mozgórostély", "b xs"));
+    s += PART("ash", [240, 224, 110, 40], POLY([[240, 224], [350, 224], [330, 258], [260, 258]], "pl-eq2") + T(295, 250, "salak, hamu", "mu xs"));
+    s += PART("airfan", [384, 234, 72, 34], P.circle(400, 250, 12, "pl-eq2") + SYM.rotor(400, 250, 9, sp * 0.8) + SYM.motor(434, 250, 10) + LN([[412, 250], [424, 250]], "pl-line") + T(420, 272, "levegő", "mu xs"));
+    s += PIPE([[388, 250], [372, 250], [372, 100], [354, 100]], "air", { secs: sp }) + PIPE([[372, 206], [350, 206]], "air", { secs: sp });
+    // füstgázút: kazán – economizer – szűrő – ventilátor – kémény
+    s += PIPE([[441, 170], [478, 170]], "flue", { secs: sp });
+    s += PART("eco", [478, 126, 62, 100], R(478, 130, 62, 90, "pl-eq", 4) + [492, 504, 516, 528].map(function (x) { return LN([[x, 138], [x - 8, 212]], "pl-thin"); }).join("") + T(509, 120, "előmelegítő", "mu xs"));
+    s += PIPE([[540, 170], [584, 170]], "flue", { secs: sp });
+    s += PART("fluegas", [584, 76, 108, 150], R(584, 84, 108, 140, "pl-eq", 4) + [598, 614, 630, 646, 662, 678].map(function (x) { return LN([[x, 100], [x, 200]], "pl-thin"); }).join("") + T(638, 70, "zsákos szűrő", "b xs"));
+    s += PIPE([[692, 170], [716, 170]], "flue", { secs: sp });
+    s += PART("idfan", [716, 146, 50, 50], P.circle(741, 171, 20, "pl-eq2") + SYM.rotor(741, 171, 14, sp * 0.8) + T(741, 208, "szívóventilátor", "mu xs"));
+    s += PIPE([[766, 171], [824, 171], [824, 54]], "flue", { secs: sp });
+    s += PART("stack", [800, 30, 48, 225], POLY([[806, 250], [842, 250], [836, 40], [812, 40]], "pl-eq2") + T(824, 266, "kémény", "b xs"));
+    s += PART("cems", [866, 110, 104, 64], R(866, 110, 104, 64, "pl-eq", 4) + LN([[848, 140], [866, 140]], "pl-line") + T(918, 136, "kibocsátás-", "mu xs") + T(918, 150, "mérés", "mu xs") + T(918, 166, "CO · NOx · por", "mu xs"));
+    // gőz–víz kör
+    s += PIPE([[400, 39], [458, 39], [458, 348]], "steam", { secs: sp }) + T(466, 300, "főgőz", "mu xs", "start");
+    s += PART("turbine", [340, 336, 150, 90], POLY([[346, 356], [486, 342], [486, 420], [346, 406]], "pl-eq2") + SYM.rotor(396, 381, 15, sp * 1.1) + SYM.rotor(446, 381, 12, sp * 1.1) + T(416, 438, "gőzturbina", "b xs"));
+    s += G("mech", LN([[490, 381], [520, 381]], "pl-thick"));
+    s += PART("generator", [520, 355, 64, 54], SYM.gen(552, 382, 24), "mech");
+    s += WIRE([[576, 382], [690, 382]], "", "el");
+    s += PIPE([[420, 410], [420, 446]], "steam", { secs: sp });
+    s += PART("condenser", [350, 446, 130, 32], R(350, 446, 130, 32, "pl-eq", 4) + T(415, 466, "kondenzátor", "b xs"));
+    s += PIPE([[360, 418], [360, 432], [240, 432], [240, 406]], "steam", { secs: sp }) + T(300, 428, "gőzvétel", "mu xs");
+    s += PART("heat", [156, 330, 130, 76], R(156, 330, 130, 76, "pl-eq", 6) + SYM.tubes(170, 340, 100, 40, 6) + T(221, 396, "távfűtési hőcserélő", "b xs"), "dhs dhr");
+    s += PIPE([[156, 350], [30, 350]], "dhs", { secs: sp }) + PIPE([[30, 386], [156, 386]], "dhr", { secs: sp }) + T(92, 344, "előremenő", "mu xs") + T(92, 402, "visszatérő", "mu xs");
+    // kondenzátum / tápvíz: kondenzátor → tápszivattyú → előmelegítő → kazán
+    s += PIPE([[480, 462], [520, 462]], "water", { secs: sp });
+    s += PART("bfeedpump", [520, 446, 40, 32], SYM.pump(540, 462, 11) + "");
+    s += PIPE([[552, 462], [590, 462], [590, 250], [509, 250], [509, 226]], "water", { secs: sp }) + T(600, 330, "tápvíz", "mu xs", "start");
+    s += PIPE([[478, 140], [441, 140]], "water", { secs: sp });
+    // villamos kivezetés
+    s += PART("bgcb", [696, 368, 28, 28], SYM.breaker(710, 382, true), "el") + T(710, 408, "megszakító", "mu xs");
+    s += WIRE([[690, 382], [696, 382]], "", "el") + WIRE([[724, 382], [756, 382]], "", "el");
+    s += B("trafo", 756, 342, 84, 82, "Transzf.", "20 kV", SYM.trafo(798, 372, 10), "el");
+    s += WIRE([[840, 382], [908, 382]], "", "el") + PART("bmeter", [908, 366, 32, 32], P.circle(924, 382, 10, "pl-eq2") + T(924, 386, "Wh", "b xs"), "el") + T(924, 412, "mérő", "mu xs");
+    s += WIRE([[940, 382], [966, 382]], "", "el") + arrow(974, 382) + T(960, 372, "hálózat", "mu xs", "end");
+    // energiamérleg
+    s += T(20, 514, "Energiamérleg", "b", "start") + T(20, 530, "(számított)", "mu xs", "start") + bioBar(v.F, r.el, r.heat, 150, "MW", 260, 460);
+    s += PART("bbalance", [10, 492, 980, 56], T(740, 516, "villamos: " + nf(r.el, 1) + " MW (borostyán)", "v", "start") + T(740, 532, "hő: " + nf(r.heat, 1) + " MW · veszteség: " + nf(r.loss, 1) + " MW", "mu xs", "start") + T(740, 544, "sávok: villamos, hő, veszteség", "mu xs", "start"));
     return s;
   }
   function bioGasScene(v) {
-    var sp = secsOf(v.V, 100, 1000, 3.4, 1.4), s = "";
-    s += R(0, 470, 1000, 30, "pl-earth");
-    s += PIPE([[10, 120], [60, 120]], "biomass", { secs: sp });
-    s += B("substrate", 60, 80, 120, 80, "Adagoló", "szerves alapanyag");
-    s += PIPE([[180, 130], [230, 130]], "biomass", { secs: sp });
-    s += PART("digester", [230, 130, 190, 220], R(230, 190, 190, 160, "pl-eq", 10) + '<path class="pl-eq2" d="M230 190 A95 70 0 0 1 420 190 Z"/>' + T(325, 300, "fermentor", "b") + T(325, 316, "kb. 40 °C", "mu xs"));
-    s += PART("mixer", [310, 200, 30, 120], LN([[325, 200], [325, 265]], "pl-thick") + SYM.rotor(325, 255, 14, sp * 2), "mech");
-    s += PART("gasholder", [230, 100, 190, 100], T(325, 160, "gáztároló", "b") + T(325, 175, "(membrántető)", "mu xs"));
-    s += PIPE([[420, 150], [480, 150], [480, 120], [540, 120]], "biogas", { secs: sp });
-    s += B("gastreat", 540, 80, 130, 80, "Gázkezelés", "szárítás, kéntelenítés");
-    s += PIPE([[670, 120], [720, 120], [720, 200]], "biogas", { secs: sp });
-    s += PART("engine", [660, 200, 150, 100], R(660, 200, 150, 100, "pl-eq", 6) + SYM.flame(710, 250, 1.1) + T(735, 285, "gázmotor", "b") + SYM.rotor(765, 250, 14, sp * 1.1));
-    s += G("mech", LN([[810, 250], [840, 250]], "pl-thick"));
-    s += PART("bgenerator", [840, 215, 90, 70], SYM.gen(885, 250, 26) + T(885, 296, "Generátor", "b"), "mech");
-    s += WIRE([[930, 250], [960, 250], [960, 290]], "", "el");
-    s += B("btrafo", 925, 290, 70, 80, "Transzf.", null, SYM.trafo(960, 322, 10), "el");
-    s += WIRE([[960, 370], [960, 440], [990, 440]], "", "el") + arrow(998, 440);
-    s += B("bheat", 430, 365, 200, 62, "Hőhasznosítás", "fermentorfűtés, külső fogyasztó", "", "dhs dhr");
-    s += PIPE([[735, 300], [735, 395], [630, 395]], "dhs", { secs: sp });
-    s += PIPE([[430, 385], [290, 385], [290, 350]], "dhs", { secs: sp });
-    s += PIPE([[360, 350], [360, 412], [430, 412]], "dhr", { secs: sp });
+    var sp = secsOf(v.V, 100, 1000, 3.4, 1.4), s = "", g = SC.physics.biogas(v.V, v.ch4, v.etg);
+    s += BIO_FR(10, 20, 560, 262) + T(20, 38, "Fermentáció", "b", "start") + BIO_FR(580, 20, 410, 262) + T(590, 38, "Gázkezelés és gázmotor", "b", "start") + BIO_FR(10, 294, 980, 188) + T(20, 312, "Hőhasznosítás és villamos kivezetés", "b", "start") + BIO_FR(10, 492, 980, 56);
+    // alapanyag
+    s += PIPE([[10, 214], [34, 214]], "biomass", { secs: sp, still: true });
+    s += PART("substrate", [24, 150, 104, 96], POLY([[30, 156], [120, 156], [108, 206], [42, 206]], "pl-eq2") + R(42, 206, 66, 28, "pl-eq", 3) + [52, 64, 76, 88, 100].map(function (x) { return LN([[x, 210], [x + 6, 230]], "pl-thin"); }).join("") + T(76, 250, "alapanyag-adagoló", "mu xs"));
+    s += PIPE([[108, 220], [170, 220]], "biomass", { secs: sp });
+    // fermentor
+    s += PART("digester", [170, 96, 200, 170], R(170, 112, 200, 150, "pl-eq", 10) + LN([[178, 246], [362, 246]], "pl-thin") + T(270, 232, "fermentor", "b xs") + T(270, 246 - 2, "", "mu xs") + T(270, 258, "kb. 40 °C", "mu xs"));
+    s += PART("mixer", [250, 140, 36, 96], LN([[268, 112], [268, 210]], "pl-thick") + SYM.rotor(268, 205, 14, sp * 2), "mech");
+    s += PART("gasholder", [170, 50, 200, 66], '<path class="pl-eq2" d="M170 116 A100 58 0 0 1 370 116 Z"/>' + T(270, 94, "gáztároló (membrántető)", "mu xs"));
+    s += PIPE([[370, 78], [600, 78]], "biogas", { secs: sp });
+    s += PIPE([[370, 238], [418, 238]], "dig", { secs: sp });
+    s += PART("digestate", [418, 188, 140, 76], R(418, 196, 140, 66, "pl-eq", 8) + '<path class="pl-eq2" d="M418 196 A70 24 0 0 1 558 196 Z"/>' + T(488, 246, "digestátum-tároló", "mu xs"));
+    // gázkezelés
+    s += PART("dryer", [600, 52, 76, 52], R(600, 52, 76, 52, "pl-eq", 6) + SYM.tubes(608, 60, 60, 24, 5) + T(638, 98, "szárító", "mu xs"));
+    s += PIPE([[676, 78], [698, 78]], "biogas", { secs: sp });
+    s += PART("gastreat", [698, 52, 76, 52], R(698, 52, 76, 52, "pl-eq", 6) + R(712, 60, 48, 20, "pl-eq2", 3) + T(736, 98, "kéntelenítő", "mu xs"));
+    s += PIPE([[774, 78], [790, 78], [790, 138]], "biogas", { secs: sp }) + PIPE([[790, 78], [938, 78]], "biogas", { secs: sp });
+    s += PART("flare", [908, 40, 60, 100], POLY([[932, 136], [944, 136], [942, 64], [934, 64]], "pl-eq2") + SYM.flame(938, 48, 0.9) + T(938, 152, "fáklya", "mu xs"));
+    // gázmotor és generátor
+    s += PART("engine", [650, 138, 150, 100], R(650, 138, 150, 100, "pl-eq", 6) + [672, 700, 728, 756].map(function (x) { return R(x - 9, 148, 18, 26, "pl-eq2", 2); }).join("") + SYM.flame(700, 195, 1.0) + SYM.rotor(764, 205, 13, sp * 1.1) + T(725, 230, "gázmotor", "b xs"));
+    s += G("mech", LN([[800, 190], [832, 190]], "pl-thick"));
+    s += PART("bgenerator", [832, 160, 64, 60], SYM.gen(864, 190, 24), "mech");
+    // hőhasznosítás
+    s += PIPE([[725, 238], [725, 262], [475, 262], [475, 332]], "flue", { secs: sp }) + T(600, 256, "kipufogógáz", "mu xs");
+    s += PART("exhx", [400, 332, 150, 78], R(400, 332, 150, 78, "pl-eq", 6) + SYM.tubes(412, 342, 126, 36, 6) + T(475, 400, "kipufogó- és motorhűtő-hőcserélő", "mu xs"), "dhs dhr");
+    s += PIPE([[400, 358], [330, 358]], "dhs", { secs: sp }) + PIPE([[330, 388], [400, 388]], "dhr", { secs: sp });
+    s += PART("bheat", [150, 332, 180, 78], R(150, 332, 180, 78, "pl-eq", 6) + T(240, 366, "hőelosztás", "b xs") + T(240, 382, "fermentorfűtés, külső fogyasztó", "mu xs") + T(240, 398, "", "mu xs"), "dhs dhr");
+    s += PIPE([[180, 332], [180, 266]], "dhs", { secs: sp }) + PIPE([[210, 266], [210, 332]], "dhr", { secs: sp });
+    s += PIPE([[150, 352], [30, 352]], "dhs", { secs: sp }) + PIPE([[30, 388], [150, 388]], "dhr", { secs: sp }) + T(90, 346, "előremenő", "mu xs") + T(90, 404, "visszatérő", "mu xs");
+    // villamos kivezetés
+    s += WIRE([[864, 214], [864, 330]], "", "el") + PART("bgcb", [850, 328, 28, 28], SYM.breaker(864, 342, true), "el") + T(826, 346, "megszakító", "mu xs", "end") + WIRE([[864, 356], [864, 376]], "", "el");
+    s += B("btrafo", 822, 376, 84, 84, "Transzf.", "20 kV", SYM.trafo(864, 406, 10), "el");
+    s += WIRE([[906, 418], [930, 418]], "", "el") + PART("bmeter", [930, 402, 32, 32], P.circle(946, 418, 10, "pl-eq2") + T(946, 422, "Wh", "b xs"), "el") + WIRE([[962, 418], [976, 418]], "", "el") + arrow(984, 418) + T(946, 448, "mérő", "mu xs");
+    // energiamérleg
+    s += T(20, 514, "Energiamérleg", "b", "start") + T(20, 530, "(számított)", "mu xs", "start") + bioBar(g.fuel, g.el, g.heat, 7000, "kW", 260, 460);
+    s += PART("gbalance", [10, 492, 980, 56], T(740, 516, "villamos: " + nf(g.el, 0) + " kW (borostyán)", "v", "start") + T(740, 532, "hő: " + nf(g.heat, 0) + " kW · veszteség: " + nf(g.fuel - g.el - g.heat, 0) + " kW", "mu xs", "start") + T(740, 544, "sávok: villamos, hő, veszteség", "mu xs", "start"));
     return s;
   }
 
@@ -491,11 +562,11 @@
     id: "bio", title: "Biomassza-, hulladék- és biogázerőmű – részletes séma",
     lead: "Két nézet: a szilárd biomassza vagy hulladék kazános, gőzturbinás erőműve, és a biogázüzem fermentorral és gázmotorral. Kattints egy elemre az adatlapjáért; a csúszkák az adott nézethez tartozó teljesítményt, hatásfokot és hőkiadást állítják.",
     variants: bioVariants, variant: "steam",
-    viewBox: "0 20 1000 480",
+    viewBox: "0 0 1000 556",
     alt: "Biomassza- és biogázerőmű rajza kattintható elemekkel: tüzelőanyag-adagoló, rostély, kazán, füstgáztisztítás, gőzturbina, generátor, kondenzátor, hőkiadás, fermentor, gáztároló, gázmotor, transzformátor",
     layers: function (v) {
-      return v === "gas" ? [{ id: "biomass", label: "Alapanyag", color: "var(--s-bio)" }, { id: "biogas", label: "Biogáz", color: "var(--c4)" }, { id: "dhs", label: "Hő (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Hő (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Mechanikus (tengely, keverő)", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }]
-        : [{ id: "biomass", label: "Tüzelőanyag", color: "var(--s-bio)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "dhs", label: "Távfűtés (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Távfűtés (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
+      return v === "gas" ? [{ id: "biomass", label: "Alapanyag", color: "#9a6b2f" }, { id: "dig", label: "Digestátum", color: "#6b4f33" }, { id: "biogas", label: "Biogáz", color: "var(--c4)" }, { id: "flue", label: "Kipufogógáz", color: "var(--c8)" }, { id: "dhs", label: "Hő (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Hő (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Mechanikus (tengely, keverő)", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }]
+        : [{ id: "biomass", label: "Tüzelőanyag", color: "#9a6b2f" }, { id: "air", label: "Égési levegő", color: "var(--muted)" }, { id: "flue", label: "Füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum, tápvíz)", color: "var(--c1)" }, { id: "dhs", label: "Távfűtés (előremenő)", color: "var(--c5)" }, { id: "dhr", label: "Távfűtés (visszatérő)", color: "var(--c7)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
     },
     parts: BIO_PARTS,
     controls: [{ id: "F", view: "steam", label: "Tüzelőhő-teljesítmény", min: 10, max: 150, step: 5, value: 60, unit: "MW" }, { id: "eta", view: "steam", label: "Villamos hatásfok", min: 20, max: 32, step: 1, value: 26, unit: "%" }, { id: "h", view: "steam", label: "Hőkiadás a tüzelőhő százalékában", min: 0, max: 50, step: 5, value: 30, unit: "%" }, { id: "V", view: "gas", label: "Biogáz-termelés", min: 100, max: 1000, step: 50, value: 500, unit: "m³/h" }, { id: "ch4", view: "gas", label: "Metántartalom", min: 50, max: 65, step: 1, value: 55, unit: "%" }, { id: "etg", view: "gas", label: "A gázmotor villamos hatásfoka", min: 35, max: 42, step: 1, value: 39, unit: "%" }],
@@ -521,6 +592,7 @@
   };
   // A két nézet elemei külön; a motor a nézet ábrájából veszi az elemeket (sceneParts), a többit az adatlap-gyűjtemény adja.
   SC.bio.partIdsByView = { steam: BIO_STEAM_IDS, gas: BIO_GAS_IDS };
+  SC.bio.tour = ["fuelstore", "feeder", "grate", "airfan", "ash", "boiler", "eco", "fluegas", "idfan", "stack", "cems", "turbine", "generator", "condenser", "bfeedpump", "heat", "bgcb", "trafo", "bmeter", "bbalance", "substrate", "digester", "mixer", "gasholder", "dryer", "gastreat", "flare", "engine", "bgenerator", "exhx", "bheat", "digestate", "btrafo", "gbalance"];
   // Ha egy konkrét erőműnél csak az egyik nézet értelmes (az erőműnézetben), ezek a szövegek váltják a kétnézetű bevezetőt.
   SC.bio.single = {
     steam: { lead: "A szilárd biomassza vagy hulladék útja a tüzelőanyag-tárolótól a kazánon és a gőzturbinán át a hálózatig, a füstgáztisztítás és a hőkiadás. Kattints egy elemre az adatlapjáért; a csúszkákkal a tüzelőhő-teljesítményt, a villamos hatásfokot és a hőkiadást állíthatod.", intro: "A kazánban elégetett biomassza vagy hulladék gőzt termel, amely a turbinán át villamos energiát és távfűtési hőt ad. Az elemek jellemző értékei nagyságrendek, nem egy konkrét erőmű adatai." },

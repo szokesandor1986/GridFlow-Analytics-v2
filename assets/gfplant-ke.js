@@ -172,7 +172,7 @@
     variants: [{ id: "tech", label: "Technológiai séma" }, { id: "el", label: "Villamos egyvonalas séma" }],
     layers: function (v) {
       return v === "el" ? [{ id: "hv", label: "120 kV", color: "var(--pl-el)" }, { id: "gen", label: "Generátorkör (15,75 kV)", color: "var(--pl-el)" }, { id: "mv", label: "Segédüzem (6,3 és 10 kV)", color: "var(--c7)" }, { id: "lv", label: "Kisfeszültség (0,4 kV)", color: "var(--c4)" }] :
-        [{ id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "flue", label: "Kipufogó- és füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum)", color: "var(--c1)" }, { id: "river", label: "Duna-hűtővíz", color: "var(--c3)" }, { id: "dh", label: "Távfűtés", color: "var(--c5)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
+        [{ id: "gas", label: "Földgáz", color: "var(--c4)" }, { id: "flue", label: "Kipufogó- és füstgáz", color: "var(--c8)" }, { id: "steam", label: "Gőz", color: "var(--c2)" }, { id: "water", label: "Víz (kondenzátum)", color: "var(--c1)" }, { id: "river", label: "Duna-hűtővíz", color: "var(--pl-cy)" }, { id: "dh", label: "Távfűtés", color: "var(--c5)" }, { id: "el", label: "Villamos kivezetés", color: "var(--pl-el)" }];
     },
     parts: KE,
     paramsTag: "a Kelenföldi Erőmű rajzairól; ahol nincs „rajz” jelölés, az leíró adat",
