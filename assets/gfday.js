@@ -138,7 +138,7 @@
   function solarPeak(m) {
     var best = null;
     for (var k = 0; k < m.n; k++) {
-      if (!m.genOk[k] || m.gen.solar[k] === null || !(m.genTotal[k] > 0)) continue;
+      if (!GROUPS.every(function(g){return isNum(m.gen[g][k]);}) || !(m.genTotal[k] > 0)) continue;
       var sh = 100 * m.gen.solar[k] / m.genTotal[k];
       if (best === null || sh > best.pct) best = { pct: sh, k: k };
     }
