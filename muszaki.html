@@ -793,6 +793,10 @@ function co2Rank(){
   host.innerHTML = "";
   if (items.length < 2){ noData(host, "Az országok összevetéséhez az országadatok (countries.json) kellenek."); note.textContent = ""; return; }
   items.sort((a, b) => a.v - b.v);
+  // Rövid rangsor: Magyarország, a szomszédok és a nagy rendszerek, meg a kiválasztott zóna (a többi az országválasztóval érhető el).
+  const KEEP = ["HU","AT","SK","RO","RS","HR","SI","UA","CZ","PL","DE_LU","DE","FR","CH","IT_NORTH","IT","ES","NL","BE","BG","GR"];
+  const shown = items.filter(x => KEEP.indexOf(x.z) >= 0 || x.z === SEL.zone), hiddenN = items.length - shown.length;
+  if (shown.length >= 5){ items.length = 0; shown.forEach(x => items.push(x)); }
   const W = Math.max(320, host.clientWidth), narrow = W < 520, labW = narrow ? 128 : 170, rh = 24, H = items.length * rh + 12;
   const shortN = (nm) => narrow ? nm.replace("Németország–Luxemburg", "Németo.–Lux.").replace("Észak-Olaszország", "Észak-Olasz.").replace("Spanyolország", "Spanyolo.").replace("Franciaország", "Franciao.") : nm;
   const svg = el("svg", {viewBox:"0 0 " + W + " " + H, width:W, height:H}, host);
@@ -807,7 +811,7 @@ function co2Rank(){
   });
   el("line", {x1:labW, x2:labW, y1:2, y2:H - 4, stroke:grid}, svg);
   const un = el("text", {x:W - 4, y:H - 2, "text-anchor":"end", "font-size":11, fill:css("--muted")}, svg); un.textContent = "g/kWh";
-  note.textContent = "Az átlag a kiválasztott időablak azon óráiból készül, amelyekre az adott országnál a termelés minden közölt típusa megvan, a termelés szerint súlyozva (a kisebb szolgáltatói lefedettségű országoknál pontatlanabb lehet). A tényezők mindenhol ugyanazok, az országok közti különbség csak a termelési mixből ered; a villamosenergia-kereskedelem (import) hatása nincs benne.";
+  note.textContent = (shown.length >= 5 && hiddenN > 0 ? "A rangsor Magyarországot, a szomszédokat és a nagy rendszereket mutatja (" + hiddenN + " további zóna az országválasztóval nézhető meg). " : "") + "Az átlag a kiválasztott időablak azon óráiból készül, amelyekre az adott országnál a termelés minden közölt típusa megvan, a termelés szerint súlyozva (a kisebb szolgáltatói lefedettségű országoknál pontatlanabb lehet). A tényezők mindenhol ugyanazok, az országok közti különbség csak a termelési mixből ered; a villamosenergia-kereskedelem (import) hatása nincs benne.";
 }
 
 // ---- fogyasztás
