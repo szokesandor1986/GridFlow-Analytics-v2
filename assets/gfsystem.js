@@ -257,7 +257,7 @@
     var ry = bal.y + 142;
     text(g, bal.x + 16, ry, "Teljesítmény-egyensúly", "rk-sm rk-mu");
     text(g, bal.x + bal.w - 16, ry, S.balanceText(m), "rk-sm", { "text-anchor": "end" });
-    text(g, bal.x + 16, ry + 15, m.balance ? "50 Hz-hez, a szinkronövezetben, becslés" : "", "rk-sm rk-mu");
+    text(g, bal.x + 16, ry + 15, m.balance ? "nem magyar: az egész európai rendszerre (becslés)" : "", "rk-sm rk-mu");
     ry += 20;
     text(g, bal.x + 16, ry + 20, "Aktivált aFRR", "rk-sm rk-mu");
     text(g, bal.x + bal.w - 16, ry + 20, m.afrr ? "fel " + val(m.afrr.up, 0) + " · le " + val(m.afrr.down, 0) + " MW" : "nincs adat", "rk-sm", { "text-anchor": "end" });
@@ -331,7 +331,7 @@
     r.push(["Nettó import", m.net == null ? "nincs adat" : sg(m.net, 0) + " MW" + (m.netComplete ? "" : " (nem minden határ közölt)")]);
     r.push(["Nem közölt rész (számított)", m.residual == null ? "nincs adat" : sg(m.residual, 0) + " MW"]);
     r.push(["Hálózati frekvencia", m.freq ? f(m.freq.hz, 3) + " Hz" : "nincs adat"]);
-    r.push(["Teljesítmény-egyensúly (becslés)", S.balanceText(m) + (m.balance ? " az 50 Hz-hez, a szinkronövezetben" : "")]);
+    r.push(["Teljesítmény-egyensúly (becslés)", S.balanceText(m) + (m.balance ? " az 50 Hz-hez, az egész európai szinkronrendszerre (nem csak Magyarországra)" : "")]);
     r.push(["Tárolás", m.storage ? m.storage.n + " akkumulátoros tároló, összesen " + f(m.storage.mw, 0) + " MW névleges teljesítmény (töltés és kisütés nem mért)" : "nincs adat"]);
     return r;
   };
