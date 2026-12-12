@@ -133,6 +133,7 @@
     host.querySelector("#nowDetailTime").textContent = m ? "Számított mutatók • " + dhm.format(new Date(m.ts)) + " (budapesti idő) • " + m.genN + "/8 termelési csoport, " + m.netKnown + "/7 határ" + (S.demo ? " • DEMO" : "") : "A számításokhoz nincs megfelelő pillanatkép.";
 
     // ---- fejléc-panoráma: szemléltető rajz a pillanatkép órájának termeléséből
+    if(root.GFEngineering) root.GFEngineering.mount(host.querySelector(".now-system-panel"));
     if (root.GFPano) { var pn = host.querySelector("#dtPano"); root.GFPano.mount(pn, m, { when: m ? dhm.format(new Date(m.ts)) : "" }); if (root.GFQ && root.GFQ.pauseOffscreen) root.GFQ.pauseOffscreen(pn); }
 
     // ---- technológiai teljesítmények, azonos pillanatkép
