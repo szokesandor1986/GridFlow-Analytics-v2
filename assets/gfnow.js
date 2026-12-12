@@ -79,13 +79,13 @@
       '<header class="panel dash-top"><div class="dt-title"><h1>A magyar villamosenergia-rendszer állapota</h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
       '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div></header>' +
       '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
-      '<section class="panel now-detail" aria-labelledby="nowDetailTitle"><h2 id="nowDetailTitle">Részletes rendszerállapot</h2><p id="nowDetailTime" class="now-detail-note"></p><dl id="nowDetail" class="now-detail-grid"></dl></section>' +
-      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a></nav>' +
+      '<details class="panel now-detail"><summary id="nowDetailTitle">Részletes rendszerállapot</summary><p id="nowDetailTime" class="now-detail-note"></p><dl id="nowDetail" class="now-detail-grid"></dl></details>' +
+      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowSystemTitle">Termelés</a><a href="#nowDailyTitle">Napi elemzés</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '</div>' +
+      '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><details class="now-more"><summary>Termelés és beépített teljesítmény technológiánként</summary><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></details></section>' +
       '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowDayPower"></div><div id="nowDayPrice"></div><h3>Energetikai összefüggések</h3><p class="now-detail-note" id="nowRamp"></p><div id="nowRelations"></div><div id="nowCorrelation"></div></section>' +
-      '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><h3>Termelés technológiánként</h3><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></section>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
   };
@@ -129,8 +129,8 @@
     metric("Határonkénti nettó kivitel összege", allBorders ? f0(m.exp) : null, "MW", "Negatív irányú nettó határáramlások abszolút összege; 7/7 határ szükséges.");
     metric("Nettó import / fogyasztás", allBorders && m.load > 0 ? new Intl.NumberFormat("hu-HU",{maximumFractionDigits:1}).format(100*m.net/m.load) : null, "%", "Számított arány; negatív érték nettó exportot jelent.");
     metric("Közölt termelés / fogyasztás", m && m.genComplete && m.load > 0 ? new Intl.NumberFormat("hu-HU",{maximumFractionDigits:1}).format(100*m.genTotal/m.load) : null, "%", "Számított arány, nem önellátottsági mutató.");
-    metric("Fogyasztási előrejelzés eltérése", m && num(m.loadForecast) ? signed(m.load-m.loadForecast) : null, "MW", "Tényleges fogyasztás mínusz azonos órára közölt előrejelzés.");
-    metric("Közölt adatok mérlegmaradéka", complete ? signed(m.load-m.genTotal-m.net) : null, "MW", "Fogyasztás − termelés − nettó import. Nem mért rendszerszintű szabályozási eltérés.");
+    metric("Fogyasztási előrejelzés eltérése", m && num(m.load) && num(m.loadForecast) ? signed(m.load-m.loadForecast) : null, "MW", "Tényleges fogyasztás mínusz azonos órára közölt előrejelzés.");
+    metric("Közölt adatok mérlegmaradéka", complete && num(m.load) && num(m.genTotal) && num(m.net) ? signed(m.load-m.genTotal-m.net) : null, "MW", "Fogyasztás − termelés − nettó import. Nem mért rendszerszintű szabályozási eltérés.");
     detail.innerHTML = dr.join("");
     host.querySelector("#nowDetailTime").textContent = m ? "Számított mutatók • " + dhm.format(new Date(m.ts)) + " (budapesti idő) • " + m.genN + "/8 termelési csoport, " + m.netKnown + "/7 határ" + (S.demo ? " • DEMO" : "") : "A számításokhoz nincs megfelelő pillanatkép.";
 
@@ -164,8 +164,6 @@
           {id:"load",label:"Fogyasztás",values:day.load.actual,color:"#64748b"},
           {id:"forecast",label:"Fogyasztási előrejelzés",values:day.load.forecast,color:"#94a3b8",dash:"5 4"},
           {id:"gen",label:"Közölt termelés (8/8)",values:total,color:"#168779"},
-          {id:"solar",label:"Napenergia",values:day.gen.solar,color:"#D8B15F"},
-          {id:"wind",label:"Szélenergia",values:day.gen.wind,color:"#76B9CA"},
           {id:"net",label:"Nettó import (+) / export (−)",values:day.netImport,color:"#CE9069"}
         ];
         note.textContent = "Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag" + (S.demo ? " • DEMO" : "");
@@ -180,7 +178,7 @@
           {id:"nlf",label:"Nettó terhelés – előrejelzett",values:forecastNL,color:"#94a3b8",dash:"5 4"},
           {id:"gas",label:"Földgáztüzelésű termelés",values:day.gen.gas,color:"#168779"},
           {id:"solar",label:"Napenergia",values:day.gen.solar,color:"#D8B15F"},
-          {id:"net",label:"Nettó import/export",values:day.netImport,color:"#CE9069"}]});
+          {id:"wind",label:"Szélenergia",values:day.gen.wind,color:"#76B9CA"}]});
         var pairs=day.ts.map(function(t,i){return {x:day.gen.solar[i],y:day.price[i],label:longLabel(i)};}).filter(function(p){return typeof p.x==="number"&&isFinite(p.x)&&typeof p.y==="number"&&isFinite(p.y);});
         var ch=host.querySelector("#nowCorrelation");
         ch.textContent="";
