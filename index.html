@@ -179,7 +179,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var demo = new URLSearchParams(location.search).has("demo");
   var KEY = "gf-theme", root = document.documentElement;
-  if (demo) $("#demoBanner").innerHTML = '<div class="banner demo" role="status"><b>DEMO ADAT</b> – szintetikus, nem valós mérés. A kitalált minta csak az oldal működését mutatja.</div>';
+  if (demo) $("#demoBanner").innerHTML = '<div class="banner demo" role="status"><b>DEMO ADAT</b> – szintetikus, nem valós mérés. A kitalált minta csak az oldal működését mutatja. <a href="' + location.pathname + '" style="color:inherit;text-decoration:underline;font-weight:600">Kilépés a valós adatokhoz</a></div>';
 
   // téma: sötét az alap, a választás megmarad
   var TXT = { dark: "Téma: sötét", light: "Téma: világos" };
