@@ -217,3 +217,15 @@ header.site.spa-head :is(a,button):focus-visible{outline:2px solid var(--focus);
   header.site.spa-head nav.mainnav a{padding:10px 8px;min-height:40px}
   header.site.spa-head nav.mainnav .nav-context a{font-size:14px}
 }
+
+
+/* Stage 04A: overview hierarchy, existing map and panorama retained. */
+.spa-now .now-map-heading{margin:0 0 14px}
+.spa-now .now-map-heading h2,.spa-now .now-system-panel>h2{font:600 clamp(20px,2.1vw,28px)/1.2 var(--sans);color:var(--ink);margin:0 0 5px;letter-spacing:-.02em}
+.spa-now .now-map-heading p{margin:0;color:var(--ink2);font:400 13px/1.5 var(--sans)}
+.spa-now .now-system-panel{padding:clamp(12px,2vw,22px);margin:14px 0;min-width:0}
+.spa-now .now-system-panel .dt-pano{min-width:0;width:100%;margin-top:12px}
+.spa-now .dash-map{scroll-margin-top:160px}
+.spa-now .dash-kpis>div{border-top:2px solid var(--panel-line)}
+.spa-now .dash-kpis>div:nth-child(-n+3){border-top-color:var(--brass)}
+@media(max-width:600px){.spa-now .now-map-heading{margin-bottom:10px}}
