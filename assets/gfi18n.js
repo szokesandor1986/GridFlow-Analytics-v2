@@ -2,6 +2,16 @@
 (function(){
 "use strict";
 const en=Object.freeze({
+"Termelés és beépített teljesítmény technológiánként":"Generation and installed capacity by technology",
+"Napon belüli teljesítmény és ár":"Intraday power and price",
+"Energetikai összefüggések":"Energy system relationships",
+"Erőművek · átviteli hálózat · fizikai határáramlások":"Power plants · transmission grid · physical cross-border flows",
+"Nap:":"Day:",
+"Figyelő":"System monitor",
+"Órás lefedettség":"Hourly coverage",
+"Térképrétegek":"Map layers",
+"Határáramlások":"Cross-border flows",
+"Átviteli hálózat":"Transmission grid",
 "A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.":"Latest reported hour of public data: electricity demand, generation and physical cross-border flows.",
 "Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa":"Zoom: +/− buttons, double click, Ctrl + scroll; EU button: Europe",
 "A rendkívüli jelenségek ellenőrzése…":"Checking unusual system conditions…",
