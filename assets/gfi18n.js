@@ -2,6 +2,27 @@
 (function(){
 "use strict";
 const en=Object.freeze({
+"A magyar villamosenergia-rendszer állapota":"Hungarian electricity system status",
+"Részletes rendszerállapot":"Detailed system status",
+"A jelzés részletei és a küszöbök":"Indicator details and thresholds",
+"Egész ország":"Entire country",
+"Budapest és környéke":"Budapest and surroundings",
+"Európa":"Europe",
+"Atomerőmű":"Nuclear power plant",
+"Gáztüzelésű":"Gas-fired",
+"Széntüzelésű":"Coal-fired",
+"Naperőmű":"Solar power plant",
+"Szélerőmű":"Wind power plant",
+"Biomassza":"Biomass",
+"Vízerőmű":"Hydropower plant",
+"Tároló":"Storage",
+"Geotermikus":"Geothermal",
+"most":"now",
+"névleges":"nameplate",
+"Gáz- és olajtüzelésű erőmű":"Gas- and oil-fired power plant",
+"Biomassza, biogáz és hulladék":"Biomass, biogas and waste",
+"Akkumulátoros tároló":"Battery storage",
+"Mozgás: ki (rendszer)":"Motion: off (system)",
   "Rendszerkép": "System overview",
   "Erőművek": "Power plants",
   "Energiapiac": "Energy market",
@@ -50,13 +71,13 @@ const en=Object.freeze({
 });
 const originals=new WeakMap(), attrs=new WeakMap();
 let lang="hu";try{const q=new URL(location.href).searchParams.get("lang");const saved=localStorage.getItem("gf-lang");lang=q==="en"||q==="hu"?q:saved==="en"?"en":"hu";}catch(e){}
-const t=(key)=>lang==="en"?(en[key]||key):key;
+const t=(key)=>lang==='en'?(en[key]||key.replace(/^Adatok táblázatban \((\d+) sorozat, (\d+) pont\)$/,'Data table ($1 series, $2 points)')):key;
 const locale=()=>lang==="en"?"en-GB":"hu-HU";
 function translate(root){
  if(!root)return;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
  while(n=walker.nextNode()){if(!n.parentElement||n.parentElement.closest("script,style,textarea,code,pre,[data-i18n-ignore]"))continue;
- const current=n.nodeValue;let o=originals.get(n);if(!o||current!==o.last)o={raw:current,last:current};const k=o.raw.trim();if(!Object.hasOwn(en,k))continue;const next=o.raw.replace(k,t(k));o.last=next;originals.set(n,o);if(current!==next)n.nodeValue=next;}
+ const current=n.nodeValue;let o=originals.get(n);if(!o||current!==o.last)o={raw:current,last:current};const k=o.raw.trim();if(!Object.hasOwn(en,k)&&!/^Adatok táblázatban \(\d+ sorozat, \d+ pont\)$/.test(k))continue;const next=o.raw.replace(k,t(k));o.last=next;originals.set(n,o);if(current!==next)n.nodeValue=next;}
  const els=root.nodeType===1?[root,...root.querySelectorAll("[aria-label],[title],[placeholder]")]:[];
  for(const el of els){let a=attrs.get(el)||{};for(const k of ["aria-label","title","placeholder"]){const cur=el.getAttribute(k);if(cur===null)continue;let o=a[k];if(!o||cur!==o.last)o={raw:cur,last:cur};if(!Object.hasOwn(en,o.raw))continue;const next=t(o.raw);o.last=next;a[k]=o;if(cur!==next)el.setAttribute(k,next);}attrs.set(el,a);}
 }
