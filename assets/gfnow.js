@@ -79,6 +79,7 @@
       '<header class="panel dash-top"><div class="dt-title"><h1>A magyar villamosenergia-rendszer állapota</h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
       '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div></header>' +
       '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
+      '<section class="panel now-detail" aria-labelledby="nowDetailTitle"><h2 id="nowDetailTitle">Részletes rendszerállapot</h2><p id="nowDetailTime" class="now-detail-note"></p><dl id="nowDetail" class="now-detail-grid"></dl></section>' +
       '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
@@ -114,6 +115,23 @@
         (lagH > 3.5 ? ' <span class="lag">Az adat ' + Math.round(lagH) + " órával régebbi; a forrás késik.</span>" : " Az ENTSO-E a legutóbbi órát általában 1–2 órás késéssel közli.") +
         (S.demo ? ' <b>DEMO adat: szintetikus, nem valós mérés.</b>' : "");
     } else when.textContent = "";
+
+    // ---- azonos órarácsú számított műszaki mutatók
+    var detail = host.querySelector("#nowDetail"), dr = [];
+    function metric(label, value, unit, note) {
+      dr.push('<div><dt>' + esc(label) + '</dt><dd>' + (value == null ? 'nincs adat' : esc(value) + ' <small>' + esc(unit) + '</small>') + '</dd><p>' + esc(note) + '</p></div>');
+    }
+    var allBorders = m && m.netKnown === 7;
+    var complete = m && m.genComplete && allBorders;
+    var signed = function (v) { return num(v) ? (v > 0 ? "+" : "") + f0(v) : null; };
+    metric("Határonkénti nettó behozatal összege", allBorders ? f0(m.imp) : null, "MW", "Pozitív irányú nettó határáramlások összege; 7/7 határ szükséges.");
+    metric("Határonkénti nettó kivitel összege", allBorders ? f0(m.exp) : null, "MW", "Negatív irányú nettó határáramlások abszolút összege; 7/7 határ szükséges.");
+    metric("Nettó import / fogyasztás", allBorders && m.load > 0 ? new Intl.NumberFormat("hu-HU",{maximumFractionDigits:1}).format(100*m.net/m.load) : null, "%", "Számított arány; negatív érték nettó exportot jelent.");
+    metric("Közölt termelés / fogyasztás", m && m.genComplete && m.load > 0 ? new Intl.NumberFormat("hu-HU",{maximumFractionDigits:1}).format(100*m.genTotal/m.load) : null, "%", "Számított arány, nem önellátottsági mutató.");
+    metric("Fogyasztási előrejelzés eltérése", m && num(m.loadForecast) ? signed(m.load-m.loadForecast) : null, "MW", "Tényleges fogyasztás mínusz azonos órára közölt előrejelzés.");
+    metric("Közölt adatok mérlegmaradéka", complete ? signed(m.load-m.genTotal-m.net) : null, "MW", "Fogyasztás − termelés − nettó import. Nem mért rendszerszintű szabályozási eltérés.");
+    detail.innerHTML = dr.join("");
+    host.querySelector("#nowDetailTime").textContent = m ? "Számított mutatók • " + dhm.format(new Date(m.ts)) + " (budapesti idő) • " + m.genN + "/8 termelési csoport, " + m.netKnown + "/7 határ" + (S.demo ? " • DEMO" : "") : "A számításokhoz nincs megfelelő pillanatkép.";
 
     // ---- fejléc-panoráma: szemléltető rajz a pillanatkép órájának termeléséből
     if (root.GFPano) { var pn = host.querySelector("#dtPano"); root.GFPano.mount(pn, m, { when: m ? dhm.format(new Date(m.ts)) : "" }); if (root.GFQ && root.GFQ.pauseOffscreen) root.GFQ.pauseOffscreen(pn); }
