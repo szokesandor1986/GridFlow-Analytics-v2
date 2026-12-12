@@ -194,7 +194,7 @@
         if (ch.firstElementChild?.nextElementSibling) root.GFChart.destroy(ch.firstElementChild.nextElementSibling);
         ch.textContent="";
         var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent=tr("Napenergia és órás day-ahead ár: ","Solar generation and hourly day-ahead price: ")+pairs.length+tr(" közös adatpont. "," paired observations. ")+(pairs.length<12?tr("Kevés adatpont; nem reprezentatív. ","Few observations; not representative. "):"")+tr("Együttjárás, nem oksági bizonyíték.","Association, not evidence of causation."); ch.appendChild(summary);
-        if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:tr("Napenergia","Solar generation"),xUnit:"MW",yLabel:tr("Day-ahead ár","Day-ahead price"),yUnit:"€/MWh",title:tr("Napenergia és ár","Solar generation and price"),height:240});}
+        if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:tr("Napenergia","Solar generation"),xUnit:"MW",yLabel:tr("Day-ahead ár","Day-ahead price"),yUnit:"€/MWh",title:tr("Napenergia és ár","Solar generation and price"),minCorrelationPoints:12,height:240});}
       }
       sel.addEventListener("change",drawDay); document.addEventListener("gf-language",drawDay,{signal}); drawDay();
     } else { sel.disabled=true; note.textContent="A napi idősor nem érhető el."; }

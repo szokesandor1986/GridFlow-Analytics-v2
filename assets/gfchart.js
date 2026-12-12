@@ -444,10 +444,14 @@
       pts.forEach(function (p) { el("circle", { cx: X(p.x), cy: Y(p.y), r: 2.4, style: "fill:var(--c1);opacity:.45" }, svg); });
       var n = pts.length, mx = xs.reduce(function (a, b) { return a + b; }, 0) / n, my = ys.reduce(function (a, b) { return a + b; }, 0) / n, sxy = 0, sxx = 0, syy = 0;
       pts.forEach(function (p) { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) * (p.x - mx); syy += (p.y - my) * (p.y - my); });
-      var r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
-      if (sxx > 0) { var b1 = sxy / sxx, b0 = my - b1 * mx; el("line", { x1: X(sx.lo), y1: Y(b0 + b1 * sx.lo), x2: X(sx.hi), y2: Y(b0 + b1 * sx.hi), style: "stroke:var(--c2);stroke-width:2" }, svg); }
+      const enough = n >= (o.minCorrelationPoints || 3);
+      var r = enough && sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+      if (r != null) { var b1 = sxy / sxx, b0 = my - b1 * mx; el("line", { x1: X(sx.lo), y1: Y(b0 + b1 * sx.lo), x2: X(sx.hi), y2: Y(b0 + b1 * sx.hi), style: "stroke:var(--c2);stroke-width:2" }, svg); }
       var cap = document.createElement("p"); cap.className = "hint"; cap.style.margin = "6px 0 0";
-      cap.textContent = n + " közös óra" + (r != null ? "; lineáris korreláció: r = " + nf(r, 2) + " (az összefüggés nem jelent okozatiságot)." : ".");
+      const en = window.GFI18n?.language === "en";
+      cap.textContent = n + (en ? " paired observations." : " közös adatpont.") +
+        (r != null ? (en ? " Pearson correlation r = " : " Pearson-korreláció r = ") + nf(r, 2) +
+          (en ? ". Descriptive association only." : ". Leíró együttjárás.") : "");
       host.appendChild(cap);
       if (window.GF && GF.a11y) {
         var sub = pts.length > 600 ? pts.filter(function (_, i) { return i % Math.ceil(pts.length / 600) === 0; }) : pts;

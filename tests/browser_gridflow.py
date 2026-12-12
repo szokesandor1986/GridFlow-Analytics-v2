@@ -38,6 +38,8 @@ def check(browser, url, width, theme):
         assert not errors, errors
 
     settle()
+    assert "reported generation and unit data" in loc("#eromuvek .sec-sub").first.text_content()
+    assert "Gas storage, cross-border gas flows" in loc("#gaz .sec-sub").first.text_content()
     snapshot("#nowMapBox", "map")
     loc("#nowWatch summary").first.click()
     p.wait_for_selector("#nowWatch .fg-how", state="attached")

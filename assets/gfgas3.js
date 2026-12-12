@@ -117,7 +117,7 @@
   // ------------------------------------------------------------------ nézet
   var TABS = [["storage", "Tárolók töltöttsége"], ["flows", "Magyar határpontok"], ["lng", "LNG-terminálok"], ["pipes", "Hazai gázrendszer"]];
   var HELP = {
-    storage: "A földalatti gáztárolók nyáron telnek, télen ürülnek. A töltöttség azt mutatja, mennyi tartalék van a hideg hónapokra; a villamosenergia-rendszer számára is fontos, mert a gázerőművek is ebből dolgoznak. Húzd az időcsúszkát, vagy indítsd el a lejátszást, és nézd, hogyan lélegzik a kontinens.",
+    storage: "A töltöttség az eltárolt munkagáz aránya a munkagáz-kapacitáshoz képest. Az időcsúszkával és a lejátszással követhető az évszakos változás.",
     flows: "A határpontokon át érkezik és távozik a földgáz. A nyíl iránya mutatja, hogy az adott ponton be- vagy kifelé áramlik a gáz, a vastagsága a napi mennyiséget (GWh/nap).",
     pipes: "A gáz a határpontokon lép be a magyar szállítóhálózatba, és a kompresszorállomásokon át jut el a fogyasztókhoz, a tárolókhoz és a kivitel felé. A mozgó pöttyök az adott nap határponti áramlását mutatják az FGSZ-vezetékeken, a legrövidebb úton: minél vastagabb és gyorsabb, annál nagyobb a mennyiség. Húzd az idősávot vagy indítsd el a lejátszást, hogy lásd, hogyan változik a behozatal, a kivitel és a tárolók szerepe a hidegben. Vidd az egeret egy vezeték fölé az üzemeltetőért és az átmérőért.",
     lng: "A cseppfolyósított földgáz (LNG) tengeri terminálokon érkezik. A jelölés mérete a terminál névleges tárolókapacitását, a színe az aktuális töltöttségét mutatja."
