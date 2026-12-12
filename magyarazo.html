@@ -35,7 +35,7 @@
   <section class="card" id="x_gas" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="exh"></div></section>
   <section class="card" id="x_nuclear" data-src="Elv: általános fizika (nyomottvizes reaktor). Élő érték: ENTSO-E Transparency Platform (blokkszintű termelés, 100 MW feletti egységek)"><div class="exh"></div></section>
   <section class="card" id="x_hydro" data-src="Elv: általános fizika. Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="exh"></div></section>
-  <section class="card" id="x_balance" data-src="Elv: általános rendszerműködés. Élő érték: Energy-Charts (Fraunhofer ISE, CC BY 4.0), hálózati frekvencia"><div class="exh"></div></section>
+  <section class="card" id="x_balance" data-src="Elv: kontinentális európai szinkronrendszer. Élő érték: Energy-Charts (Fraunhofer ISE, CC BY 4.0), a teljes rendszer hálózati frekvenciája"><div class="exh"></div></section>
   <h2 class="part" id="reszletes">Részletes, kattintható sémák</h2>
   <p class="part-sub">Mérnöki részletességű elvi sémák: kattints egy elemre (szivattyú, turbina, transzformátor, szelep…), és megjelenik az adatlapja: szerepe, jellemző értékei és a kapcsolódó elemek. A közegek szerint szűrhetsz, a nézetek között válthatsz, a csúszkákkal pedig kipróbálhatod, mi történik a teljesítménnyel.</p>
   <section class="card" id="p_ccgt" data-src="Elv: általános műszaki gyakorlat (elvi séma, nem egy konkrét erőmű rajza). Élő érték: ENTSO-E Transparency Platform (tényleges termelés)"><div class="plh"></div></section>
@@ -81,7 +81,7 @@
       var m = F && F.minute; if (!m || !m.mean) return "<span>A frekvenciaadat nem érhető el, ezért élő érték nincs.</span>";
       var l = last(m.mean); if (!l) return "<span>A frekvenciaadat hiányos, élő érték nincs.</span>";
       var t = new Date(+new Date(m.t0) + l.i * (m.step || 60) * 1000).toISOString();
-      return chip("measured", (F.source || "Energy-Charts") + " (Fraunhofer ISE)", when(t)) + " <span>hálózati frekvencia: <b>" + nf(l.v, 3) + " Hz</b> (perces átlag)</span>";
+      return chip("measured", (F.source || "Energy-Charts") + " (Fraunhofer ISE)", when(t)) + " <span>a kontinentális európai szinkronrendszer hálózati frekvenciája: <b>" + nf(l.v, 3) + " Hz</b> (perces átlag)</span>";
     };
   }
 

@@ -14,6 +14,10 @@ ok(X.stepLabel(2, 7) === "2 / 7", "stepLabel");
 ok(X.esc('<a href="x">&</a>') === "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;", "esc: HTML-karakterek");
 
 ok(SC.order.length === 6 && SC.order.join() === "wind,solar,gas,nuclear,balance,hydro", "hat ábra, rögzített sorrendben");
+ok(SC.balance.viewBox === "0 0 920 680", "rendszeregyensúly: részletes, széles műszaki rajzlap");
+ok(/kontinentális európai szinkronrendszer/.test(SC.balance.lead) && /nem ad közvetlenül szinkron forgó tömeget/.test(SC.balance.steps()[2].x) && /gyors frekvenciatámogatást/.test(SC.balance.steps()[2].x), "rendszeregyensúly: európai mérési terület és inverteres támogatás pontosítva");
+ok(/termelés/.test(SC.balance.scene()) && /fogyasztás/.test(SC.balance.scene()) && /FCR/.test(SC.balance.scene()) && /aFRR/.test(SC.balance.scene()) && /mFRR/.test(SC.balance.scene()), "rendszeregyensúly: az ábra jelöli a zavart és a három szabályozási lépcsőt");
+ok(/ex-tech-stator/.test(SC.balance.scene()) && /ex-tech-rotor-detail/.test(SC.balance.scene()) && /ex-tech-shaft/.test(SC.balance.scene()) && /ex-balance-trace/.test(SC.balance.scene()) && /GOV/.test(SC.balance.scene()) && /AGC/.test(SC.balance.scene()) && !/ex-balance-spin/.test(SC.balance.scene()), "rendszeregyensúly: gépegység-metszet, egyvonalas hálózat és FCR/aFRR/mFRR szabályozási lánc");
 const BAD = /(?<![\p{L}])áram(?![\p{L}])|(?<![\p{L}])áramot|áramtermel|áramrendszer/iu, BADJS = /NaN|undefined/;   // az „egyenáram”, „áramlás” szó rendben van, a villamos energia helyén álló „áram” nem
 for (const k of SC.order) {
   const d = SC[k], vs = d.variants ? d.variants.map(v => v.id) : [""];
@@ -21,6 +25,7 @@ for (const k of SC.order) {
   for (const v of vs) {
     const st = d.steps(v), sc = d.scene(v), tag = k + (v ? "/" + v : "");
     ok(st.length >= 5 && st.every(s => s.t && s.x && s.x.length > 60), tag + ": legalább 5 lépés, mindegyiknek címe és érdemi szövege van");
+    ok(/ex-tech-sheet/.test(sc) && /ex-tech-grid/.test(sc), tag + ": egységes műszaki rajzlap és segédháló");
     const used = new Set(); [...sc.matchAll(/data-s="([^"]+)"/g)].forEach(m => X.parse(m[1]).set.forEach(i => used.add(i)));
     let all = true; for (let i = 1; i <= st.length; i++) if (!used.has(i)) all = false;
     ok(all, tag + ": minden lépéshez tartozik kiemelt ábraelem");
@@ -33,7 +38,9 @@ for (const k of SC.order) {
   }
 }
 ok(SC.wind.steps("hajtomuves")[2].t !== SC.wind.steps("direkt")[2].t, "szél: a hajtóműves és a direkt hajtású kivitel 3. lépése eltér");
+ok(/bolygóműves hajtómű/.test(SC.wind.scene("hajtomuves")) && !/bolygóműves hajtómű/.test(SC.wind.scene("direkt")) && /közös tengelyen/.test(SC.wind.scene("direkt")), "szél: a direkt hajtású ábrán nincs hajtómű, a generátor közvetlenül kapcsolódik a rotorhoz");
 ok(SC.gas.steps("egyszeru")[4].t !== SC.gas.steps("kombinalt")[4].t && SC.gas.scene("kombinalt").length > SC.gas.scene("egyszeru").length, "gáz: a kombinált ciklus több elemet és más 5. lépést tartalmaz");
+ok(/MPPT/.test(SC.solar.scene()) && /p–n/.test(SC.solar.scene()) && /VSC/.test(SC.solar.scene()), "nap: félvezető-metszet és inverteres villamos csatlakozás");
 ok(/nem ad forgó tömeget/.test(SC.wind.steps("direkt")[4].x) && /nem ad .*forgó tömeget|nem forgó gép/.test(SC.solar.steps()[5].x), "szél/nap: az inverteres termelés forgótömeg-hiánya kimondva");
 ok(!/\d+\s*(bar|MPa|°C|fok)\b/i.test(SC.nuclear.steps().map(s => s.x).join(" ")) && /szemléltet/.test(SC.nuclear.note), "atom: nincs kitalált gépadat (nyomás, hőmérséklet), a megjegyzés szemléltetést mond");
 ok(Object.values(SC).filter(d => d.note).every(d => /szemléltet/.test(d.note)), "minden ábra megjegyzése kimondja, hogy az arányok/értékek szemléltetők");

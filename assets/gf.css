@@ -644,11 +644,11 @@ a.gq:hover{border-color:var(--ink);background:var(--neutral)}
 .ex-var{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .ex-chip{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2);cursor:pointer}
 .ex-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.ex-body{display:grid;grid-template-columns:minmax(240px,5fr) 7fr;gap:18px 26px;align-items:center}
-@media (max-width:760px){.ex-body{grid-template-columns:1fr}}
+.ex-body{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
 .ex-count{margin:0 0 4px;font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .ex-st{margin:0 0 6px;font-size:17px;line-height:1.25}
-.ex-sx{margin:0 0 14px;font-size:14.5px;line-height:1.5;color:var(--ink2);min-height:7.5em}
+.ex-sx{margin:0 0 14px;font-size:14.5px;line-height:1.5;color:var(--ink2);min-height:0}
+.ex-text{max-width:90ch}
 .ex-ctl{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .ex-btn{font:inherit;font-size:14px;min-width:42px;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--grid);background:var(--surface);color:var(--ink);cursor:pointer}
 .ex-btn:hover,.ex-chip:hover,.ex-dot:hover{border-color:var(--ink2)}
@@ -658,15 +658,26 @@ a.gq:hover{border-color:var(--ink);background:var(--neutral)}
 .ex-dot::after{content:"";position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--grid);transition:transform .2s,background .2s}
 .ex-dot.on::after{background:var(--ink);transform:scale(1.3)}
 .ex-fig{min-width:0}
-.ex-svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
+.ex-svg{display:block;width:100%;height:auto;max-width:1100px;margin:0 auto}
+#x_balance .ex-svg{max-width:1100px}
+#x_balance .ex-svg .ex-balance-rotor{animation-duration:6s}
+#x_balance .ex-svg .ex-balance-trace{stroke-dasharray:1;stroke-dashoffset:1}
+#x_balance .ex[data-step="1"] .ex-on .ex-balance-trace,
+#x_balance .ex[data-step="2"] .ex-on .ex-balance-trace,
+#x_balance .ex[data-step="3"] .ex-on .ex-balance-trace,
+#x_balance .ex[data-step="4"] .ex-on .ex-balance-trace,
+#x_balance .ex[data-step="5"] .ex-on .ex-balance-trace,
+#x_balance .ex[data-step="6"] .ex-on .ex-balance-trace{animation:exbal-draw .85s ease-out both}
+#x_balance .ex[data-step="2"] .ex-on .ex-balance-disturbance{animation:expulse .7s ease-in-out infinite}
+@keyframes exbal-draw{to{stroke-dashoffset:0}}
 .ex-live{margin:12px 0 0;padding:10px 12px;border:1px solid var(--grid);border-radius:10px;font-size:13.5px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 .ex-live b{color:var(--ink);font-variant-numeric:tabular-nums}
 .ex-note{margin:10px 0 0;font-size:12.5px;color:var(--muted);max-width:90ch}
 /* ábraelemek */
 .ex-svg [data-s]{transition:opacity .35s}
-.ex-svg .ex-dim{opacity:.25}
+.ex-svg .ex-dim{opacity:.38}
 .ex-svg .ex-t{transition:opacity .35s}
-.ex-svg .ex-dim .ex-t{opacity:0}
+.ex-svg .ex-dim .ex-t{opacity:1}
 .ex-svg .ex-dim .ex-t.ex-keep{opacity:1}
 .ex-svg .ex-on{opacity:1}
 .ex-ground{fill:none;stroke:var(--grid);stroke-width:2}
@@ -695,12 +706,40 @@ a.gq:hover{border-color:var(--ink);background:var(--neutral)}
 .ex-t.ex-mu{fill:var(--muted);font-size:11.5px}
 .ex-t.ex-v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .ex-paused .ex-run,.ex-paused .ex-spin,.ex-paused .ex-pulse,.ex-paused .ex-bob,.ex-paused .ex-tilt{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.ex-run,.ex-spin,.ex-pulse,.ex-bob,.ex-tilt{animation:none!important}.ex-svg [data-s]{transition:none}}
+@media (prefers-reduced-motion:reduce){.ex-run,.ex-spin,.ex-pulse,.ex-bob,.ex-tilt{animation:none!important}.ex-svg [data-s]{transition:none}#x_balance .ex .ex-balance-trace{animation:none!important;stroke-dashoffset:0}}
 .ex-arr{fill:var(--ink2)}
 .ex-arr.ex-c1{fill:var(--c1)}.ex-arr.ex-c2{fill:var(--c2)}.ex-arr.ex-c3{fill:var(--c3)}
 .ex-sym{fill:var(--surface);stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
 .ex-water{fill:var(--c1);opacity:.18}
 .ex-hot{fill:var(--c2);opacity:.3}
+.ex-tech-sheet{fill:var(--surface);stroke:var(--grid);stroke-width:1.2}
+.ex-tech-grid{fill:none;stroke:var(--grid);stroke-width:.7;opacity:.5}
+.ex-tech-rule{fill:none;stroke:var(--grid);stroke-width:1}
+.ex-tech-eq{fill:var(--surface);stroke:var(--ink2);stroke-width:1.8}
+.ex-tech-housing{fill:var(--neutral);stroke:var(--ink2);stroke-width:2}
+.ex-tech-metal{fill:var(--neutral);stroke:var(--ink2);stroke-width:1.8}
+.ex-tech-stator{fill:var(--neutral);stroke:var(--ink2);stroke-width:2}
+.ex-tech-machine{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.ex-tech-core{fill:var(--c3);stroke:var(--ink);stroke-width:1.4}
+.ex-tech-coil{fill:none;stroke:var(--c1);stroke-width:2.4;stroke-linecap:round}
+.ex-tech-shaft{fill:none;stroke:var(--ink2);stroke-width:7;stroke-linecap:square}
+.ex-tech-bearing{fill:none;stroke:var(--ink2);stroke-width:2;stroke-dasharray:3 3}
+.ex-tech-gear{fill:none;stroke:var(--borange);stroke-width:2.2}
+.ex-tech-blade{fill:var(--c1);fill-opacity:.3;stroke:var(--c1);stroke-width:2}
+.ex-tech-wire{fill:none;stroke:var(--c3);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ex-tech-bus{fill:none;stroke:var(--c3);stroke-width:7}
+.ex-tech-control{fill:none;stroke:var(--c4);stroke-width:2;stroke-dasharray:5 4}
+.ex-tech-switch{fill:none;stroke:var(--ink);stroke-width:2}
+.ex-tech-symbol{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}
+.ex-tech-terminal{fill:var(--ink);stroke:none}
+.ex-tech-fluid-cold{fill:none;stroke:var(--c1);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ex-tech-fluid-hot{fill:none;stroke:var(--c2);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ex-tech-rotor-detail{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.ex-tech-carrier{fill:var(--c3);stroke:var(--ink);stroke-width:1}
+.ex-tech-title{font-size:14px;letter-spacing:.04em}
+.ex-tech-code,.ex-tech-tag{fill:var(--muted);font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.04em}
+.ex-tech-label{font-size:14px}
+.ex-tech-detail{fill:var(--muted);font-size:11px}
 
 /* ---- Részletes, kattintható erőművi sémák (assets/gfplant.js) ---- */
 .pl-head h3{margin:0 0 4px;font-size:18px}

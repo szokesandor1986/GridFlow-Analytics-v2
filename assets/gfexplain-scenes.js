@@ -14,14 +14,53 @@
   function gen(x, y, r, s) { return G(s || "*", circ(x, y, r, "ex-sym") + T(x, y + 5, "G", "ex-b ex-keep")); }
   function pylon(x, y, s) { return G(s || "*", line([[x, y + 40], [x - 16, y - 10], [x + 16, y - 10], [x, y + 40]]) + line([[x - 22, y + 4], [x + 22, y + 4]]) + line([[x - 16, y - 10], [x - 16, y - 20]]) + line([[x + 16, y - 10], [x + 16, y - 20]])); }
   function sea(y, h) { return '<rect class="ex-water" x="0" y="' + y + '" width="720" height="' + h + '"/>'; }
+  function sheet(w, h, title, code) {
+    var grid = "";
+    for (var x = 28; x < w - 12; x += 32) grid += "M" + x + " 42 V" + (h - 22) + " ";
+    for (var y = 58; y < h - 14; y += 32) grid += "M16 " + y + " H" + (w - 16) + " ";
+    return '<rect class="ex-tech-sheet" x="8" y="8" width="' + (w - 16) + '" height="' + (h - 16) + '" rx="8"/>' +
+      '<path class="ex-tech-grid" d="' + grid + '"/>' +
+      T(24, 31, title, "ex-b ex-tech-title", "start") +
+      T(w - 24, 31, code, "ex-tech-code", "end") +
+      '<path class="ex-tech-rule" d="M16 42 H' + (w - 16) + '"/>';
+  }
+  function component(x, y, w, h, tag, title, step, detail) {
+    var cx = x + w / 2, compact = h < 60, inner = rect(x, y, w, h, "ex-tech-eq", 5) +
+      (compact ? "" : '<path class="ex-tech-rule" d="M' + (x + 5) + " " + (y + 22) + " H" + (x + w - 5) + '"/>') +
+      T(x + 10, y + (compact ? 14 : 16), tag, "ex-tech-tag", "start") +
+      T(cx, compact ? y + h - 7 : y + h / 2 + (detail ? -2 : 5), title, "ex-b ex-tech-label") +
+      (detail && !compact ? T(cx, y + h / 2 + 17, detail, "ex-tech-detail") : "");
+    return G(step, inner);
+  }
+  function generator(x, y, r, step, tag, detail) {
+    var inner = '<circle class="ex-tech-machine" cx="' + x + '" cy="' + y + '" r="' + r + '"/>' +
+      '<circle class="ex-tech-core" cx="' + x + '" cy="' + y + '" r="' + (r * .48) + '"/>' +
+      '<path class="ex-tech-coil" d="M' + (x - r * .8) + " " + (y - r * .5) + " q" + (r * .25) + " -8 " + (r * .5) + " 0 t" + (r * .5) + " 0 M" + (x - r * .8) + " " + (y + r * .5) + " q" + (r * .25) + " 8 " + (r * .5) + " 0 t" + (r * .5) + ' 0"/>' +
+      '<path class="ex-tech-shaft" d="M' + (x - r - 15) + " " + y + " H" + (x + r + 15) + '"/>' +
+      T(x, y + 5, "G", "ex-b ex-keep") +
+      T(x, y + r + 21, detail || "szinkrongenerátor", "ex-tech-detail");
+    if (tag) inner += T(x, y - r - 8, tag, "ex-tech-tag");
+    return G(step, inner);
+  }
+  function transformer(x, y, step, label) {
+    return G(step, '<circle class="ex-tech-symbol" cx="' + (x - 8) + '" cy="' + y + '" r="13"/>' +
+      '<circle class="ex-tech-symbol" cx="' + (x + 8) + '" cy="' + y + '" r="13"/>' +
+      T(x, y + 34, label || "blokktranszformátor", "ex-tech-detail"));
+  }
+  function breaker(x, y, step) {
+    return G(step, '<rect class="ex-tech-eq" x="' + (x - 16) + '" y="' + (y - 19) + '" width="32" height="38" rx="3"/>' +
+      '<circle class="ex-tech-terminal" cx="' + (x - 12) + '" cy="' + y + '" r="3"/>' +
+      '<circle class="ex-tech-terminal" cx="' + (x + 12) + '" cy="' + y + '" r="3"/>' +
+      '<path class="ex-tech-switch" d="M' + (x - 9) + " " + y + ' l14 -11"/>');
+  }
 
   // ---------------------------------------------------------------- szélerőmű
   SC.wind = {
     id: "szel", title: "Hogyan működik egy szélerőmű?",
     lead: "A szél mozgási energiájából a rotor forgási energiát, a generátor villamos energiát, a frekvenciaváltó pedig a hálózattal szinkron váltakozó feszültséget állít elő.",
     variants: [{ id: "hajtomuves", label: "Hajtóműves" }, { id: "direkt", label: "Direkt hajtású" }],
-    viewBox: "0 0 720 400",
-    alt: "Szélerőmű vázlata: rotor, hajtómű vagy direkt hajtású generátor, frekvenciaváltó, transzformátor és hálózat",
+    viewBox: "0 0 800 480",
+    alt: "Metszeti gépegység- és egyvonalas villamos séma szélerőműhöz: lapátrotor, hajtómű vagy direkt hajtású generátor, teljes átalakítós csatlakozás, blokktranszformátor és hálózat",
     steps: function (v) {
       var geared = v !== "direkt";
       return [
@@ -37,38 +76,27 @@
       ];
     },
     scene: function (v) {
-      var geared = v !== "direkt", s = "";
-      s += '<path class="ex-ground" d="M0 372 L720 372"/>';
-      // szélvonalak
-      s += G("1", [ST([[20, 120], [150, 120]], "ex-c1", 1.6), ST([[10, 185], [150, 185]], "ex-c1", 1.3), ST([[20, 250], [150, 250]], "ex-c1", 1.8)].join("") + T(70, 100, "szél", "ex-mu"));
-      // torony
-      s += G("*", poly([[326, 218], [344, 218], [350, 372], [320, 372]], "ex-solid"));
-      // gondola
-      s += G("*", rect(215, 150, 200, 66, "ex-solid", 10));
-      // rotor (forog)
+      var geared = v !== "direkt", s = "", gx = geared ? 462 : 375;
+      s += sheet(800, 480, "SZÉLERŐMŰ | GÉPEGYSÉG ÉS HÁLÓZATI CSATLAKOZÁS", "WTG · ELVI METSZET");
+      s += G("*", poly([[300, 206], [330, 206], [357, 428], [273, 428]], "ex-tech-metal") + line([[250, 430], [380, 430]], "ex-tech-rule") + T(315, 449, "acél torony / alaptest", "ex-tech-detail"));
+      s += G("1", ST([[32, 132], [122, 132]], "ex-c1", 1.8) + ST([[20, 174], [122, 174]], "ex-c1", 1.4) + ST([[37, 216], [122, 216]], "ex-c1", 1.8) + T(67, 110, "szélsebesség v", "ex-tech-detail"));
       var blades = "";
-      [0, 120, 240].forEach(function (a) { blades += '<g transform="rotate(' + a + " 225 183)\"><path class=\"ex-fill1\" d=\"M221 183 L218 90 Q225 70 232 90 L229 183 Z\"/></g>"; });
-      s += G("1-7", '<g class="ex-spin" style="transform-box:view-box;transform-origin:225px 183px;animation-duration:7s">' + blades + "</g>" + circ(225, 183, 11, "ex-sym"));
-      s += G("2", T(225, 62, "lapátok: felhajtóerő → forgatónyomaték", "ex-b"));
-      // tengely, hajtómű, generátor
+      [0, 120, 240].forEach(function (a) { blades += '<g transform="rotate(' + a + ' 150 178)"><path class="ex-tech-blade" d="M147 178 Q145 145 137 76 Q145 67 156 76 L153 178 Z"/></g>'; });
+      s += G("1-2 7", '<g class="ex-spin ex-tech-rotor" style="transform-box:view-box;transform-origin:150px 178px;animation-duration:7s">' + blades + "</g>" + circ(150, 178, 15, "ex-tech-machine") + circ(150, 178, 5, "ex-tech-core") + T(150, 267, "rotor / pitch", "ex-tech-tag"));
+      s += G("*", rect(158, 133, 345, 90, "ex-tech-housing", 8) + line([[158, 223], [503, 223]], "ex-tech-rule") + T(175, 141, "GONDOLOA · HOSSZMETSZET", "ex-tech-tag", "start"));
       if (geared) {
-        s += G("3", line([[236, 183], [282, 183]], "ex-thick") + rect(282, 160, 50, 46, "ex-fill2", 6) + T(307, 128, "hajtómű", "ex-b") + T(307, 142, "lassú → gyors", "ex-mu") + line([[332, 183], [350, 183]], "ex-thick"));
-        s += G("4", rect(350, 163, 58, 40, "ex-fill3", 6) + T(390, 142, "generátor", "ex-b"));
-        s += G("3-4", '<g class="ex-spin" style="transform-box:view-box;transform-origin:307px 183px;animation-duration:1.4s"><path class="ex-line" d="M298 183 H316 M307 174 V192"/></g><g class="ex-spin" style="transform-box:view-box;transform-origin:379px 183px;animation-duration:.9s"><path class="ex-line" d="M370 183 H388 M379 174 V192"/></g>');
+        s += G("2-3", line([[163, 178], [242, 178]], "ex-tech-shaft") + line([[163, 170], [242, 170]], "ex-tech-shaft") + rect(237, 154, 77, 48, "ex-tech-metal", 3) + '<path class="ex-tech-gear" d="M246 160 l18 18 -18 18 M273 160 l18 18 -18 18 M300 160 l10 10 -10 10"/>' + T(276, 216, "bolygóműves hajtómű", "ex-tech-detail"));
+        s += G("3-4", line([[314, 178], [368, 178]], "ex-tech-shaft") + '<rect class="ex-tech-stator" x="362" y="150" width="100" height="56" rx="18"/><ellipse class="ex-tech-machine" cx="412" cy="178" rx="31" ry="19"/><path class="ex-tech-coil" d="M381 159 v38 M392 155 v46 M432 155 v46 M443 159 v38"/>' + T(412, 216, "nagysebességű generátor", "ex-tech-detail"));
       } else {
-        s += G("3-4", rect(240, 152, 118, 62, "ex-fill3", 14) + '<g class="ex-spin" style="transform-box:view-box;transform-origin:299px 183px;animation-duration:7s"><path class="ex-line" d="M262 183 H336 M299 160 V206 M270 156 L328 210 M270 210 L328 156"/></g>' + T(312, 236, "sokpólusú, lassan forgó", "ex-b", "end") + T(312, 252, "generátor", "ex-b", "end"));
-        s += G("3", T(312, 268, "nincs hajtómű", "ex-mu", "end"));
+        s += G("3-4", '<rect class="ex-tech-stator" x="240" y="145" width="135" height="66" rx="26"/><ellipse class="ex-tech-machine" cx="307" cy="178" rx="45" ry="26"/><path class="ex-tech-coil" d="M267 151 v54 M280 147 v62 M334 147 v62 M347 151 v54"/>' + line([[163, 178], [374, 178]], "ex-tech-shaft") + T(307, 216, "kis fordulatú, sokpólusú generátor", "ex-tech-detail"));
       }
-      // villamos út: generátor → torony → frekvenciaváltó → transzformátor → hálózat
-      var gx = geared ? 380 : 340;
-      s += G("4-6", line([[gx, 203], [gx, 216], [335, 216], [335, 300], [380, 300]], "ex-c2 ex-thick"));
-      s += G("4-6", ST([[gx, 203], [gx, 216], [335, 216], [335, 300], [380, 300]], "ex-c2", 1.2));
-      s += G("5", rect(380, 276, 92, 48, "ex-fill2", 6) + T(426, 297, "frekvencia-", "ex-b") + T(426, 313, "váltó", "ex-b") + T(426, 344, "változó f → 50 Hz", "ex-mu"));
-      s += G("5-6", line([[472, 300], [520, 300]], "ex-c2 ex-thick") + ST([[472, 300], [520, 300]], "ex-c2", 1));
-      s += G("6", rect(520, 278, 66, 44, "ex-fill2", 6) + circ(542, 300, 11, "ex-sym") + circ(564, 300, 11, "ex-sym") + T(553, 344, "transzformátor", "ex-b"));
-      s += G("6", line([[586, 300], [640, 300]], "ex-c2 ex-thick") + ST([[586, 300], [640, 300]], "ex-c2", 1) + pylon(660, 290, "6"));
-      // szabályozás
-      s += G("7", '<path class="ex-line ex-c3" d="M196 128 A44 44 0 0 1 226 99"/>' + AR(226, 99, 25, "ex-c3") + T(150, 112, "lapátszög", "ex-b") + '<path class="ex-line ex-c3" d="M236 236 Q270 262 308 236"/>' + AR(308, 236, -50, "ex-c3") + T(272, 282, "gondolairány", "ex-b"));
+      s += G("3-4", '<path class="ex-tech-bearing" d="M210 155 v46 M350 155 v46"/>' + T(280, 119, geared ? "alacsony fordulat → nagy fordulat" : "rotor és generátor közös tengelyen", "ex-tech-detail"));
+      s += G("7", '<path class="ex-tech-control" d="M150 163 C150 115 178 101 211 116"/>' + AR(211, 116, 10, "ex-c3") + T(189, 101, "lapátszög-állítás", "ex-tech-detail", "start") + '<path class="ex-tech-control" d="M140 193 C112 220 119 246 141 251"/>' + AR(141, 251, 85, "ex-c3") + T(83, 252, "gondola yaw", "ex-tech-detail", "start"));
+      s += G("4-6", line([[gx, 178], [gx + 28, 178], [gx + 28, 247], [220, 247], [220, 297], [248, 297]], "ex-tech-wire") + ST([[gx, 178], [gx + 28, 178], [gx + 28, 247], [220, 247], [220, 297], [248, 297]], "ex-c3", 1.1));
+      s += G("5-6", line([[183, 297], [248, 297]], "ex-tech-wire") + component(248, 267, 124, 60, "PE", "teljes átalakító", "5", "AC–DC–AC") + line([[372, 297], [429, 297]], "ex-tech-wire") + transformer(448, 297, "6", "0,69 / hálózati szint") + line([[470, 297], [548, 297]], "ex-tech-wire") + breaker(515, 297, "6") + line([[548, 297], [730, 297]], "ex-tech-wire"));
+      s += G("5", component(259, 341, 103, 45, "DC-LINK", "közbenső kör", "5", "Udc")) + G("5", line([[310, 327], [310, 341]], "ex-tech-wire"));
+      s += G("6", line([[730, 275], [730, 319]], "ex-tech-bus") + T(730, 344, "közcélú hálózat", "ex-tech-detail"));
+      s += G("*", line([[24, 414], [776, 414]], "ex-tech-rule") + T(28, 437, "MECHANIKAI", "ex-tech-tag", "start") + line([[112, 433], [154, 433]], "ex-tech-shaft") + T(172, 437, "VILLAMOS TELJESÍTMÉNY", "ex-tech-tag", "start") + line([[330, 433], [372, 433]], "ex-tech-wire") + T(390, 437, "VEZÉRLÉS / PITCH", "ex-tech-tag", "start") + line([[536, 433], [578, 433]], "ex-tech-control"));
       return s;
     },
     note: "Az ábra az elvet mutatja: az arányok és a mozgás sebessége szemléltetők, nem egy konkrét típus adatai."
@@ -78,8 +106,8 @@
   SC.solar = {
     id: "nap", title: "Hogyan termel villamos energiát egy napelem?",
     lead: "A fény a félvezetőben elektronokat szabadít fel, ebből egyenáram lesz, az inverter pedig a hálózattal szinkron váltakozó feszültséget állít elő.",
-    viewBox: "0 0 720 400",
-    alt: "Napelem vázlata: napsugárzás, napelem-cella, egyenáramú kör, inverter, transzformátor és hálózat",
+    viewBox: "0 0 800 480",
+    alt: "Napelemes rendszer mérnöki sémája: félvezető p–n átmenet, sorba kötött cellák, DC leválasztó, MPPT, DC-közbensőkör, háromfázisú inverter, szűrő, transzformátor és hálózat",
     steps: function () {
       return [
         { t: "A napsugárzás energiát szállít", x: "A felületre érkező sugárzás teljesítménye (W/m²) a napmagasságtól, a felhőzettől és a panel dőlésszögétől függ. A termelés a besugárzással közel arányos, ezért éjjel nulla, és napközben a legnagyobb." },
@@ -92,28 +120,33 @@
     },
     scene: function () {
       var s = "";
-      s += '<path class="ex-ground" d="M0 372 L720 372"/>';
-      // nap
-      s += G("1", '<g class="ex-spin" style="transform-box:view-box;transform-origin:80px 70px;animation-duration:30s"><path class="ex-line ex-c2" d="M80 20 V34 M80 106 V120 M30 70 H44 M116 70 H130 M45 35 L55 45 M105 95 L115 105 M115 35 L105 45 M55 95 L45 105"/></g>' + circ(80, 70, 22, "ex-fill2"));
-      s += G("1-2", [ST([[110, 92], [195, 205]], "ex-c2", 1.4), ST([[135, 82], [230, 195]], "ex-c2", 1.4), ST([[160, 75], [265, 190]], "ex-c2", 1.4)].join("") + T(150, 150, "besugárzás (W/m²)", "ex-b", "start"));
-      // panel
-      var cells = "";
-      for (var i = 1; i < 6; i++) cells += '<path class="ex-line" d="M' + (120 + i * 33) + " " + (240 - i * 5) + " L" + (140 + i * 33) + " " + (300 - i * 5) + '"/>';
-      for (var j = 1; j < 3; j++) cells += '<path class="ex-line" d="M' + (120 + j * 6.7) + " " + (240 + j * 20) + " L" + (320 + j * 6.7) + " " + (210 + j * 20) + '"/>';
-      s += G("*", poly([[120, 240], [320, 210], [340, 270], [140, 300]], "ex-fill1") + cells + line([[230, 285], [230, 372]]) + line([[190, 296], [180, 372]]) + line([[270, 280], [280, 372]]));
-      s += T(352, 296, "napelem-panel", "ex-mu", "start");
-      // cella-nagyítás
-      s += G("2", rect(420, 40, 190, 120, "ex-solid", 6) + rect(420, 40, 190, 34, "ex-fill3") + rect(420, 74, 190, 20, "ex-fill2") + rect(420, 94, 190, 66, "ex-fill1") + T(440, 64, "n-réteg", "ex-b", "start") + T(515, 88, "p–n átmenet", "ex-mu") + T(515, 132, "p-réteg", "ex-b") + '<circle class="ex-pulse" cx="470" cy="118" r="5" fill="var(--c3)"/><circle class="ex-pulse" cx="540" cy="104" r="5" fill="var(--c3)" style="animation-delay:.8s"/>' + ST([[470, 110], [470, 48], [585, 48]], "ex-c3", 1.6) + T(515, 180, "elektronok a külső áramkörbe", "ex-mu"));
-      s += G("2", '<path class="ex-line ex-c2" d="M388 20 L440 52"/>' + AR(440, 52, 31, "ex-c2") + T(366, 18, "foton", "ex-mu"));
-      s += G("2", '<path class="ex-line" stroke-dasharray="4 4" d="M300 215 L420 100"/>');
-      // egyenáramú kör -> inverter -> transzformátor -> hálózat
-      s += G("3-6", line([[230, 293], [230, 340], [390, 340]], "ex-c1 ex-thick"));
-      s += G("3-4", ST([[230, 293], [230, 340], [390, 340]], "ex-c1", 1.4) + T(300, 328, "egyenáram (DC)", "ex-b"));
-      s += G("4", rect(390, 316, 92, 48, "ex-fill3", 6) + T(436, 337, "inverter", "ex-b") + T(436, 353, "DC → AC 50 Hz", "ex-mu") + T(482, 384, "MPPT: munkapont-követés", "ex-mu", "end"));
-      s += G("4-6", line([[482, 340], [530, 340]], "ex-c2 ex-thick") + ST([[482, 340], [530, 340]], "ex-c2", 1));
-      s += G("5", rect(530, 318, 66, 44, "ex-fill2", 6) + circ(552, 340, 11, "ex-sym") + circ(574, 340, 11, "ex-sym") + T(563, 384, "transzformátor", "ex-b"));
-      s += G("5-6", line([[596, 340], [640, 340]], "ex-c2 ex-thick") + ST([[596, 340], [640, 340]], "ex-c2", 1) + pylon(660, 330, "5-6"));
-      s += G("6", T(365, 210, "meleg → kisebb hatásfok", "ex-b", "start") + '<path class="ex-line ex-c2" d="M340 216 C 345 200, 350 200, 355 216"/>');
+      s += sheet(800, 480, "NAPELEMES RENDSZER | CELLÁTÓL A KÖZÉPFESZÜLTSÉGŰ HÁLÓZATIG", "PV · DC/AC");
+      s += G("1", circ(82, 102, 24, "ex-tech-core") + T(82, 107, "hν", "ex-b ex-keep") + line([[82, 64], [82, 47]], "ex-tech-wire") + line([[44, 102], [30, 102]], "ex-tech-wire") + line([[120, 102], [136, 102]], "ex-tech-wire") + T(82, 143, "besugárzás G [W/m²]", "ex-tech-detail"));
+      s += G("1-3", '<rect class="ex-tech-eq" x="48" y="169" width="300" height="117" rx="4"/>' +
+        '<path class="ex-tech-rule" d="M48 181 H348 M48 274 H348"/>' +
+        '<path class="ex-tech-coil" d="M74 181 V274 M98 181 V274 M122 181 V274 M146 181 V274 M170 181 V274 M194 181 V274 M218 181 V274 M242 181 V274 M266 181 V274 M290 181 V274 M314 181 V274 M338 181 V274"/>' +
+        '<path class="ex-tech-wire" d="M62 258 H332"/>' + T(198, 164, "PV STRING · soros cellakapcsolás", "ex-tech-tag") +
+        T(198, 305, "laminátum · cellasorok · bypass-diódás csatlakozódoboz", "ex-tech-detail"));
+      s += G("1-2", ST([[104, 124], [134, 184]], "ex-c2", 1.3) + ST([[145, 124], [173, 184]], "ex-c2", 1.3) + ST([[186, 124], [214, 184]], "ex-c2", 1.3));
+      s += G("2", '<rect class="ex-tech-eq" x="393" y="76" width="350" height="191" rx="5"/>' +
+        T(410, 98, "CELLAMETSZET · p–n átmenet", "ex-tech-tag", "start") +
+        '<rect class="ex-tech-metal" x="420" y="116" width="293" height="27"/><rect class="ex-fill1" x="420" y="143" width="293" height="43"/>' +
+        '<rect class="ex-fill3" x="420" y="186" width="293" height="20"/><rect class="ex-tech-metal" x="420" y="206" width="293" height="28"/>' +
+        T(566, 135, "front contact / n-réteg", "ex-tech-detail") + T(566, 171, "kiürített réteg · belső tér", "ex-tech-detail") +
+        T(566, 202, "p-réteg", "ex-tech-detail") + T(566, 252, "hátsó kontaktus", "ex-tech-detail") +
+        '<circle class="ex-pulse ex-tech-carrier" cx="475" cy="164" r="6"/><circle class="ex-pulse ex-tech-carrier" cx="533" cy="176" r="6" style="animation-delay:.7s"/>' +
+        '<path class="ex-tech-control" d="M456 166 H505 M514 178 H558"/>' +
+        T(565, 286, "foton → elektron–lyuk pár → töltésszétválasztás", "ex-tech-detail"));
+      s += G("2", '<path class="ex-tech-control" d="M348 215 H375 V170 H393"/>' + T(370, 203, "részlet", "ex-tech-tag", "end"));
+      s += G("3-6", line([[348, 258], [366, 258], [366, 352], [402, 352]], "ex-tech-wire") + T(355, 246, "+", "ex-tech-tag") +
+        line([[348, 276], [378, 276], [378, 392], [402, 392]], "ex-tech-wire") + T(355, 293, "−", "ex-tech-tag"));
+      s += G("3", component(390, 330, 54, 84, "Q1", "DC", "3", "leválasztó") + line([[444, 352], [462, 352]], "ex-tech-wire") + line([[444, 392], [462, 392]], "ex-tech-wire"));
+      s += G("4", component(462, 330, 90, 84, "MPPT", "DC/DC", "4", "munkapont-követés") + line([[552, 352], [570, 352]], "ex-tech-wire") + line([[552, 392], [570, 392]], "ex-tech-wire"));
+      s += G("3-4", component(570, 330, 56, 84, "Cdc", "DC-link", "3-4", "közbenső kör") + line([[626, 352], [644, 352]], "ex-tech-wire") + line([[626, 392], [644, 392]], "ex-tech-wire"));
+      s += G("4-5", component(644, 321, 72, 102, "VSC", "3φ", "4-5", "PWM inverter") + T(680, 442, "szinkronizált AC", "ex-tech-detail"));
+      s += G("5", line([[716, 372], [731, 372]], "ex-tech-wire") + transformer(744, 372, "5", "T1") + line([[757, 372], [784, 372]], "ex-tech-wire") + line([[784, 350], [784, 394]], "ex-tech-bus"));
+      s += G("5", T(28, 352, "DC", "ex-tech-tag", "start") + T(28, 392, "DC−", "ex-tech-tag", "start"));
+      s += G("6", T(690, 461, "cellahőmérséklet ↑ → feszültség és hatásfok ↓", "ex-tech-detail"));
       return s;
     },
     note: "Az ábra az elvet mutatja: a cella rétegei és a méretarányok szemléltetők, nem egy konkrét gyártó termékét ábrázolják."
@@ -124,8 +157,8 @@
     id: "gaz", title: "Hogyan működik egy gázturbinás erőmű?",
     lead: "Levegőt sűrítünk, földgázzal elégetjük, a forró gáz turbinát forgat, a turbina a kompresszort és a generátort hajtja. Kombinált ciklusban a kipufogó hőjéből gőz készül, és második turbina forog.",
     variants: [{ id: "egyszeru", label: "Gázturbina (egyszerű ciklus)" }, { id: "kombinalt", label: "Kombinált ciklus" }],
-    viewBox: "0 0 720 400",
-    alt: "Gázturbinás erőmű vázlata: kompresszor, égőtér, turbina, generátor, kipufogó, kombinált ciklusnál hőhasznosító kazán, gőzturbina és kondenzátor",
+    viewBox: "0 0 800 480",
+    alt: "Gázturbinás erőmű gépegység- és technológiai sémája: axiális kompresszor, égőtér, expander, közös tengelyű szinkrongenerátor; kombinált ciklusban hőhasznosító kazán, gőzturbina és kondenzátor",
     steps: function (v) {
       var cc = v === "kombinalt";
       var a = [
@@ -142,30 +175,50 @@
     },
     scene: function (v) {
       var cc = v === "kombinalt", s = "";
-      s += '<path class="ex-ground" d="M0 372 L720 372"/>';
-      // levegő be
-      s += G("1", ST([[20, 170], [92, 170]], "ex-c1", 1.4) + T(52, 150, "levegő", "ex-b"));
-      s += G("1-3", poly([[92, 130], [212, 150], [212, 190], [92, 210]], "ex-fill1") + T(152, 232, "kompresszor", "ex-b"));
-      s += G("1-3", '<g class="ex-spin" style="transform-box:view-box;transform-origin:130px 170px;animation-duration:1.1s"><path class="ex-line" d="M130 140 V200 M110 170 H150"/></g>');
-      s += G("2", rect(212, 140, 84, 60, "ex-fill2", 6) + '<path class="ex-pulse" fill="var(--c2)" d="M254 190 C236 172, 246 160, 254 148 C262 160, 272 172, 254 190 Z"/>' + T(254, 232, "égőtér", "ex-b") + ST([[254, 70], [254, 140]], "ex-c3", 1.4) + T(254, 58, "földgáz", "ex-b"));
-      s += G("3", poly([[296, 150], [402, 128], [402, 212], [296, 190]], "ex-fill2") + T(350, 232, "turbina", "ex-b") + '<g class="ex-spin" style="transform-box:view-box;transform-origin:350px 170px;animation-duration:1.1s"><path class="ex-line" d="M350 138 V202 M322 170 H378"/></g>');
-      // tengely
-      s += G("*", line([[92, 170], [490, 170]], "ex-thick"));
-      s += G("*", circ(472, 170, 30, "ex-fill3") + T(472, 175, "G", "ex-b ex-keep") + T(472, 218, "generátor", "ex-b"));
-      s += G("3-4", '<g class="ex-spin" style="transform-box:view-box;transform-origin:472px 170px;animation-duration:1.1s"><path class="ex-line" d="M450 170 H494 M472 148 V192"/></g>');
-      s += G("4", T(472, 234, "3000 ford./perc → 50 Hz", "ex-mu"));
+      s += sheet(800, 480, "GÁZTURBINA | BRAYTON-KÖRFOLYAMAT ÉS VILLAMOS KIVEZETÉS", cc ? "GT + HRSG + ST" : "GT · EGYCIKLUSÚ");
+      s += G("1", component(28, 122, 76, 72, "AF", "szívóház", "1", "szűrő") + ST([[12, 158], [28, 158]], "ex-c1", 1.8));
+      s += G("1-3", rect(126, 116, 116, 84, "ex-tech-eq", 5) + T(184, 137, "KOMPRESSZOR", "ex-tech-tag") +
+        '<path class="ex-tech-coil" d="M142 151 l15 8 -15 8 15 8 -15 8 M166 151 l15 8 -15 8 15 8 -15 8 M190 151 l15 8 -15 8 15 8 -15 8 M214 151 l15 8 -15 8 15 8 -15 8"/>' +
+        T(184, 219, "axiális fokozatok", "ex-tech-detail"));
+      s += G("2", component(260, 128, 88, 62, "CC", "égőtér", "2", "folyamatos égés") +
+        ST([[304, 82], [304, 128]], "ex-c2", 1.7) + T(304, 72, "földgáz", "ex-tech-detail") +
+        '<path class="ex-pulse ex-hot" d="M304 177 C292 163 299 150 304 141 C311 150 316 163 304 177 Z"/>');
+      s += G("3", rect(366, 116, 108, 84, "ex-tech-eq", 5) + T(420, 137, "EXPANDER", "ex-tech-tag") +
+        '<path class="ex-tech-gear" d="M380 151 l17 8 -17 8 17 8 -17 8 M404 151 l17 8 -17 8 17 8 -17 8 M428 151 l17 8 -17 8 17 8 -17 8 M452 151 l17 8 -17 8 17 8 -17 8"/>' +
+        T(420, 219, "turbinalapát-sorok", "ex-tech-detail"));
+      s += G("1-4", line([[104, 158], [126, 158]], "ex-tech-fluid-cold") + ST([[104, 158], [126, 158]], "ex-c1", 1.2) +
+        line([[242, 158], [260, 158]], "ex-tech-fluid-cold") + ST([[242, 158], [260, 158]], "ex-c1", 1.2) +
+        line([[348, 158], [366, 158]], "ex-tech-fluid-hot") + ST([[348, 158], [366, 158]], "ex-c2", 1.2) +
+        line([[474, 158], [492, 158]], "ex-tech-fluid-hot") + ST([[474, 158], [492, 158]], "ex-c2", 1.2) +
+        line([[154, 246], [450, 246]], "ex-tech-shaft") + line([[184, 200], [184, 246]], "ex-tech-shaft") + line([[420, 200], [420, 246]], "ex-tech-shaft") +
+        T(302, 269, "közös tengely · turbina → kompresszor + hasznos teljesítmény", "ex-tech-detail"));
+      s += G("4", generator(548, 158, 33, "4", "M1", "szinkron turbógenerátor") +
+        line([[450, 246], [548, 246]], "ex-tech-shaft") + line([[548, 191], [548, 246]], "ex-tech-shaft") +
+        T(548, 100, "2 pólus · 50 Hz: 3000 1/min", "ex-tech-detail"));
       if (cc) {
-        s += G("5", ST([[402, 150], [402, 70], [610, 70], [610, 100]], "ex-c2", 1.6) + T(480, 58, "kipufogógáz", "ex-b"));
-        s += G("5", rect(550, 100, 120, 100, "ex-fill2", 8) + T(610, 148, "hőhasznosító", "ex-b") + T(610, 164, "kazán (gőz)", "ex-b"));
-        s += G("5", ST([[610, 200], [610, 250]], "ex-c1", 1.4));
-        s += G("5", poly([[560, 262], [650, 244], [650, 316], [560, 298]], "ex-fill1") + T(605, 334, "gőzturbina", "ex-b") + circ(682, 280, 20, "ex-fill3") + T(682, 285, "G", "ex-b ex-keep") + line([[650, 280], [662, 280]], "ex-thick"));
-        s += G("5", '<g class="ex-spin" style="transform-box:view-box;transform-origin:605px 280px;animation-duration:1.4s"><path class="ex-line" d="M605 255 V305 M580 280 H630"/></g>');
-        s += G("5", rect(380, 270, 140, 56, "ex-solid", 8) + T(450, 294, "kondenzátor", "ex-b") + T(450, 312, "hűtővíz", "ex-mu") + ST([[560, 280], [520, 280]], "ex-c1", 1.4) + ST([[450, 326], [450, 366], [700, 366], [700, 150], [670, 150]], "ex-c1", 3));
-        s += G("6", T(200, 352, "közös hasznosítás: több villamos energia ugyanabból a gázból", "ex-b", "start"));
+        s += G("5", line([[492, 158], [492, 316], [524, 316]], "ex-tech-fluid-hot") + ST([[492, 158], [492, 316], [524, 316]], "ex-c2", 1.3));
+        s += G("5", rect(524, 278, 112, 82, "ex-tech-eq", 5) + T(580, 300, "HRSG", "ex-tech-tag") +
+          '<path class="ex-tech-coil" d="M540 311 v30 q8 0 8 -7 v-16 q8 0 8 7 v16 q8 0 8 -7 v-16 q8 0 8 7 v16 q8 0 8 -7 v-16 q8 0 8 7 v16 q8 0 8 -7 v-16"/>' +
+          T(580, 376, "túlhevítő · elpárologtató", "ex-tech-detail"));
+        s += G("5", line([[636, 310], [658, 310]], "ex-tech-fluid-hot") + ST([[636, 310], [658, 310]], "ex-c2", 1.2) +
+          rect(658, 280, 70, 60, "ex-tech-eq", 5) + T(693, 300, "ST", "ex-tech-tag") +
+          '<path class="ex-tech-gear" d="M670 312 l11 6 -11 6 11 6 M692 312 l11 6 -11 6 11 6"/>' +
+          T(693, 356, "gőzturbina", "ex-tech-detail") +
+          '<circle class="ex-tech-machine" cx="754" cy="310" r="24"/><circle class="ex-tech-core" cx="754" cy="310" r="8"/>' +
+          T(754, 349, "G2", "ex-tech-tag"));
+        s += G("5", rect(524, 386, 112, 34, "ex-tech-eq", 4) + T(580, 408, "kondenzátor", "ex-tech-detail") +
+          line([[693, 340], [693, 403], [636, 403]], "ex-tech-fluid-cold") + ST([[693, 340], [693, 403], [636, 403]], "ex-c1", 1.1) +
+          line([[524, 403], [492, 403], [492, 316]], "ex-tech-fluid-cold") + ST([[524, 403], [492, 403], [492, 316]], "ex-c1", 1.1));
+        s += G("5", T(752, 379, "hőhasznosítás", "ex-tech-detail"));
       } else {
-        s += G("5", ST([[402, 150], [402, 90], [500, 90]], "ex-c2", 1.6) + T(560, 94, "kipufogógáz", "ex-b") + T(560, 112, "(hő a légkörbe)", "ex-mu"));
-        s += G("6", T(360, 330, "gyorsan indítható, szabályozható", "ex-b"));
+        s += G("5", line([[492, 158], [612, 158]], "ex-tech-fluid-hot") + ST([[492, 158], [612, 158]], "ex-c2", 1.3) +
+          T(554, 139, "kipufogógáz → környezet", "ex-tech-detail"));
       }
+      s += G("4-6", line([[548, 191], [548, 424], [602, 424]], "ex-tech-wire") + line([[602, 424], [643, 424]], "ex-tech-wire") +
+        transformer(662, 424, "4-6", "T1") + line([[682, 424], [764, 424]], "ex-tech-wire") + line([[764, 402], [764, 446]], "ex-tech-bus") +
+        T(764, 464, "hálózat", "ex-tech-detail"));
+      if (cc) s += G("5", line([[754, 334], [754, 424]], "ex-tech-wire") + T(48, 449, "A HRSG a kipufogógáz hulladékhőjét gőzciklussá alakítja; a két tengely külön generátort hajt.", "ex-tech-detail", "start"));
+      s += G("6", T(48, 449, cc ? "Terhelésszabályozás: tüzelőanyag- és levegőáram; a válaszsebesség gép- és üzemállapot-függő." : "A gyors teljesítményváltoztatást a tüzelőanyag- és levegőáram, valamint a gép hőállapota korlátozza.", "ex-tech-detail", "start"));
       return s;
     },
     note: "Az ábra az elvet mutatja; a rajzolt méretek és a mozgás sebessége szemléltetők, nem egy konkrét gép adatai."
@@ -175,8 +228,8 @@
   SC.nuclear = {
     id: "atom", title: "Hogyan működik egy nyomottvizes atomerőmű?",
     lead: "A hasadás hőt termel, a nyomás alatt forrás nélkül keringő primer víz a gőzfejlesztőben gőzt készít, a gőz turbinát forgat; a gőzt a kondenzátorban folyóvíz hűti vissza.",
-    viewBox: "0 0 720 400",
-    alt: "Nyomottvizes atomerőmű vázlata: reaktor, primerkör, gőzfejlesztő, turbina és generátor, kondenzátor és a folyóvizes hűtés",
+    viewBox: "0 0 800 480",
+    alt: "Nyomottvizes reaktor gépészeti és villamos sémája: reaktortartály fűtőelemekkel és szabályozórudakkal, elkülönített primer és szekunder kör, gőzturbina-generátor, kondenzátor, hűtővízkör és hálózati transzformátor",
     steps: function () {
       return [
         { t: "A hasadás hőt termel", x: "A fűtőelemekben az urán-235 atommagjai neutronok hatására hasadnak, és hő szabadul fel. A neutronokat a víz lassítja (moderátor), így a láncreakció fennmarad." },
@@ -190,87 +243,137 @@
     },
     scene: function () {
       var s = "";
-      // folyó
-      s += sea(338, 62);
-      s += G("6-7", '<path class="ex-line ex-c1" d="M0 352 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/>' + T(70, 384, "folyó (hűtővíz)", "ex-b"));
-      // reaktor
-      s += G("1-3", rect(40, 100, 92, 176, "ex-solid", 22));
-      s += G("1", '<path class="ex-line ex-c2" d="M62 170 V256 M80 170 V256 M98 170 V256 M116 170 V256"/><rect class="ex-hot ex-pulse" x="56" y="170" width="68" height="86"/>' + T(86, 292, "reaktor", "ex-b") + T(86, 308, "hasadás → hő", "ex-mu"));
-      s += G("2", '<g class="ex-bob"><path class="ex-line ex-c3 ex-thick" d="M71 110 V190 M89 110 V190 M107 110 V190"/></g>' + T(86, 98, "szabályozórudak", "ex-b"));
-      // primerkör
-      s += G("3-4", ST([[132, 140], [220, 140]], "ex-c2", 1.6) + ST([[220, 250], [172, 250], [132, 250]], "ex-c1", 1.6));
-      s += G("3-4", circ(172, 250, 13, "ex-sym") + '<g class="ex-spin" style="transform-box:view-box;transform-origin:172px 250px;animation-duration:1.2s"><path class="ex-line" d="M162 250 H182 M172 240 V260"/></g>' + T(172, 284, "keringtető szivattyú", "ex-mu"));
-      s += G("3", T(176, 122, "primerkör", "ex-b") + T(176, 136, "(nyomás alatt)", "ex-mu"));
-      // gőzfejlesztő
-      s += G("4-5", rect(220, 90, 76, 190, "ex-solid", 20));
-      s += G("4", '<path class="ex-line ex-c2" d="M236 140 H282 M236 250 H282 M282 140 V250 M236 150 H272 M236 240 H272"/><rect class="ex-water" x="224" y="94" width="68" height="60"/>' + T(258, 326, "gőzfejlesztő", "ex-b"));
-      // szekunderkör
-      s += G("4-5", ST([[258, 90], [258, 52], [400, 52]], "ex-c3", 1.6) + T(330, 40, "gőz", "ex-b"));
-      s += G("5", poly([[400, 36], [490, 18], [490, 90], [400, 68]], "ex-fill3") + T(445, 110, "turbina", "ex-b") + circ(540, 54, 24, "ex-sym") + T(540, 59, "G", "ex-b ex-keep") + T(540, 96, "generátor", "ex-b") + line([[490, 54], [516, 54]], "ex-thick"));
-      s += G("5", '<g class="ex-spin" style="transform-box:view-box;transform-origin:445px 54px;animation-duration:1.4s"><path class="ex-line" d="M445 30 V78 M422 54 H468"/></g>');
-      s += G("5-6", ST([[470, 90], [470, 160]], "ex-c3", 1.6));
-      s += G("6", rect(390, 160, 170, 74, "ex-solid", 10) + '<rect class="ex-water" x="392" y="162" width="166" height="70"/>' + T(475, 214, "kondenzátor", "ex-b"));
-      s += G("6-7", ST([[620, 340], [620, 197], [560, 197]], "ex-c1", 2.2) + ST([[390, 197], [350, 197], [350, 340]], "ex-c1", 2.2) + T(628, 190, "hűtővíz be", "ex-mu", "start") + T(358, 254, "hűtővíz ki", "ex-mu", "start"));
-      s += G("6", ST([[440, 234], [440, 300], [262, 300], [262, 280]], "ex-c1", 1.8) + circ(440, 266, 12, "ex-sym") + T(424, 270, "tápszivattyú", "ex-mu", "end"));
-      // hőmérsékletkorlát
-      s += G("7", rect(335, 270, 26, 56, "ex-fill2", 6) + T(360, 330, "melegebb víz visszatér", "ex-b", "start") + '<path class="ex-line ex-c2" d="M348 322 V288"/><circle class="ex-pulse" cx="348" cy="322" r="5" fill="var(--c2)"/>' + T(540, 268, "határérték:", "ex-b") + T(540, 284, "a visszabocsátott víz", "ex-b") + T(540, 300, "hőmérséklete →", "ex-b") + T(540, 316, "teljesítménycsökkentés", "ex-b"));
+      s += sheet(800, 480, "NYOMOTTVIZES BLOKK | HŐTECHNOLÓGIAI ÉS VILLAMOS KAPCSOLAT", "PWR · 3 KÖR");
+      s += G("1-3", rect(42, 94, 126, 181, "ex-tech-housing", 28) + rect(65, 155, 80, 82, "ex-tech-eq", 3) +
+        T(105, 117, "REAKTORTARTÁLY", "ex-tech-tag") + T(105, 257, "nyomás alatt · zárt", "ex-tech-detail"));
+      s += G("1", '<path class="ex-tech-coil" d="M78 169 V225 M91 169 V225 M104 169 V225 M117 169 V225 M130 169 V225"/>' +
+        '<rect class="ex-hot" x="69" y="165" width="72" height="65"/>' +
+        T(105, 199, "fűtőelem-köteg", "ex-tech-detail"));
+      s += G("2", '<path class="ex-tech-control" d="M84 94 V179 M105 94 V179 M126 94 V179"/>' +
+        '<path class="ex-tech-metal" d="M78 94 H90 V178 H78 Z M99 94 H111 V178 H99 Z M120 94 H132 V178 H120 Z"/>' +
+        T(105, 82, "szabályozórudak", "ex-tech-detail"));
+      s += G("3-4", line([[168, 130], [242, 130]], "ex-tech-fluid-hot") + ST([[168, 130], [242, 130]], "ex-c2", 1.5) +
+        line([[242, 230], [190, 230], [190, 309], [108, 309], [108, 275]], "ex-tech-fluid-cold") +
+        ST([[242, 230], [190, 230], [190, 309], [108, 309], [108, 275]], "ex-c1", 1.5) +
+        T(203, 117, "forró ág", "ex-tech-detail") + T(171, 296, "hideg visszatérő ág", "ex-tech-detail"));
+      s += G("3", '<circle class="ex-tech-machine" cx="190" cy="270" r="17"/><path class="ex-tech-switch" d="M180 270 h20 M190 260 v20"/>' +
+        T(190, 346, "primerköri szivattyú", "ex-tech-detail"));
+      s += G("4", rect(242, 92, 132, 180, "ex-tech-eq", 19) + T(308, 115, "GŐZFEJLESZTŐ", "ex-tech-tag") +
+        '<path class="ex-tech-fluid-hot" d="M259 130 V175 q0 14 14 14 h70 q14 0 14 14 v28 q0 14 -14 14 h-70 q-14 0 -14 -14 v-14"/>' +
+        '<path class="ex-tech-fluid-cold" d="M268 158 H348 M268 171 H348 M268 184 H348 M268 197 H348 M268 210 H348"/>' +
+        T(308, 293, "primer–szekunder hőátadás", "ex-tech-detail"));
+      s += G("4-5", line([[308, 92], [308, 69], [490, 69], [490, 120]], "ex-tech-fluid-hot") + ST([[308, 92], [308, 69], [490, 69], [490, 120]], "ex-c2", 1.5) + T(405, 61, "főgőz", "ex-tech-detail"));
+      s += G("5", rect(442, 120, 122, 82, "ex-tech-eq", 5) + T(503, 141, "GŐZTURBINA", "ex-tech-tag") +
+        '<path class="ex-tech-gear" d="M454 153 l14 10 -14 10 14 10 M478 153 l14 10 -14 10 14 10 M502 153 l14 10 -14 10 14 10 M526 153 l14 10 -14 10 14 10"/>' +
+        line([[564, 161], [603, 161]], "ex-tech-shaft") + generator(647, 161, 29, "5", "G1", "szinkron turbógenerátor") +
+        T(503, 220, "HP / IP / LP fokozatok", "ex-tech-detail"));
+      s += G("5-6", line([[503, 202], [503, 270]], "ex-tech-fluid-cold") + ST([[503, 202], [503, 270]], "ex-c1", 1.1));
+      s += G("6", rect(424, 270, 160, 61, "ex-tech-eq", 5) + T(504, 292, "KONDENZÁTOR", "ex-tech-tag") +
+        '<path class="ex-tech-coil" d="M440 305 H568 M440 312 H568 M440 319 H568"/>' +
+        line([[424, 303], [374, 303], [374, 249]], "ex-tech-fluid-cold") + ST([[424, 303], [374, 303], [374, 249]], "ex-c1", 1.1) +
+        line([[584, 303], [617, 303], [617, 349], [308, 349], [308, 272]], "ex-tech-fluid-cold") +
+        ST([[584, 303], [617, 303], [617, 349], [308, 349], [308, 272]], "ex-c1", 1.1) +
+        '<circle class="ex-tech-machine" cx="457" cy="349" r="13"/><path class="ex-tech-switch" d="M450 349 h14"/>' +
+        T(456, 375, "kondenzvíz-szivattyú", "ex-tech-detail"));
+      s += G("6-7", line([[390, 285], [390, 347]], "ex-tech-fluid-cold") + line([[604, 285], [604, 347]], "ex-tech-fluid-hot") +
+        T(390, 358, "hűtővíz be", "ex-tech-detail") + T(604, 358, "felmelegedve vissza", "ex-tech-detail"));
+      s += G("7", '<path class="ex-tech-control" d="M500 384 V372 H390 V359"/>' +
+        component(425, 384, 150, 44, "ΔT / Q", "környezeti korlát", "7", "hűtővíz-hőmérséklet") +
+        T(42, 445, "A hűtővíz a turbinagőztől és a radioaktív primerköri víztől külön közeg.", "ex-tech-detail", "start"));
+      s += G("4-6", line([[647, 190], [647, 410], [687, 410]], "ex-tech-wire") + transformer(706, 410, "5-6", "T1") +
+        line([[726, 410], [768, 410]], "ex-tech-wire") + line([[768, 389], [768, 431]], "ex-tech-bus") + T(768, 451, "hálózat", "ex-tech-detail"));
       return s;
     },
     note: "Az ábra az elvet mutatja egy nyomottvizes blokkon; a méretek, a mozgás és a rajzolt elrendezés szemléltetők. Konkrét nyomás- és hőmérséklet-értékeket a típus műszaki dokumentációja tartalmaz."
   };
 
   // ---------------------------------------------------------------- rendszeregyensúly és frekvencia
+  function frequencyScene() {
+    var s = "";
+    s += sheet(920, 680, "FREKVENCIA-SZABÁLYOZÁS | VILLAMOS EGYVONALAS ÉS IRÁNYÍTÁSI SÉMA", "CONTINENTAL EUROPE · 50 Hz");
+    s += G("*", T(34, 76, "GÉPEGYSÉG · GŐZTURBINA + SZINKRONGENERÁTOR", "ex-tech-tag", "start"));
+    s += G("*", rect(35, 101, 140, 78, "ex-tech-eq", 5) + T(105, 121, "GŐZTURBINA", "ex-tech-tag") +
+      '<path class="ex-tech-gear" d="M49 138 l20 10 -20 10 20 10 M78 138 l20 10 -20 10 20 10 M107 138 l20 10 -20 10 20 10 M136 138 l20 10 -20 10 20 10"/>' +
+      T(105, 199, "gőz → tengelynyomaték", "ex-tech-detail"));
+    s += G("*", line([[175, 148], [212, 148]], "ex-tech-shaft") + line([[175, 157], [212, 157]], "ex-tech-shaft"));
+    s += G("1-3", '<rect class="ex-tech-stator" x="211" y="91" width="159" height="117" rx="26"/>' +
+      '<ellipse class="ex-tech-machine" cx="290" cy="149" rx="55" ry="38"/>' +
+      '<ellipse class="ex-tech-core" cx="290" cy="149" rx="34" ry="18"/>' +
+      '<path class="ex-tech-coil" d="M226 112 q14 10 0 20 t0 20 t0 20 M243 98 q14 10 0 20 t0 20 t0 20 t0 20 M337 98 q-14 10 0 20 t0 20 t0 20 t0 20 M354 112 q-14 10 0 20 t0 20 t0 20"/>' +
+      '<g class="ex-spin ex-balance-rotor"><path class="ex-tech-rotor-detail" d="M264 149 H316 M290 133 V165 M271 136 L309 162 M271 162 L309 136"/></g>' +
+      T(290, 231, "M1 · termelés · állórész / forgórész · tehetetlenség H", "ex-tech-detail"));
+    s += G("2-3", circ(290, 149, 3, "ex-tech-terminal") + '<path class="ex-tech-control" d="M290 88 V69"/>' +
+      T(290, 252, "terheléslépcső → ΔP > 0", "ex-tech-detail"));
+    s += G("*", line([[370, 149], [393, 149]], "ex-tech-wire") + breaker(409, 149, "*") +
+      line([[425, 149], [447, 149]], "ex-tech-wire") + transformer(465, 149, "*", "T1 · GSU") +
+      line([[483, 149], [520, 149]], "ex-tech-wire") + line([[520, 112], [520, 218]], "ex-tech-bus") +
+      line([[520, 112], [859, 112]], "ex-tech-wire") + line([[520, 218], [859, 218]], "ex-tech-wire") +
+      T(688, 91, "ÁTVITELI HÁLÓZAT · SZINKRON RENDSZER", "ex-tech-tag") +
+      T(688, 240, "gyűjtősín / összeköttetés", "ex-tech-detail"));
+    s += G("2", line([[736, 112], [736, 142]], "ex-tech-wire") + breaker(736, 156, "2") +
+      line([[736, 175], [736, 218]], "ex-tech-wire") + rect(672, 258, 128, 46, "ex-tech-eq", 4) +
+      T(736, 278, "TERHELÉS", "ex-tech-tag") + T(736, 295, "fogyasztás · Pload ↑", "ex-tech-detail") +
+      line([[736, 218], [736, 258]], "ex-tech-wire"));
+    s += G("*", line([[559, 133], [559, 164]], "ex-tech-control") + circ(559, 149, 6, "ex-tech-terminal") +
+      T(578, 151, "f, U mérése", "ex-tech-detail", "start"));
+    s += G("*", T(38, 333, "SZABÁLYOZÁSI LÁNCOK", "ex-tech-tag", "start"));
+    s += G("4", rect(35, 348, 424, 55, "ex-tech-eq", 4) + T(50, 370, "FCR · AUTOMATIKUS", "ex-tech-tag", "start") +
+      component(155, 356, 84, 40, "Δf", "droop", "4", "primer") + line([[239, 376], [268, 376]], "ex-tech-control") +
+      component(268, 356, 86, 40, "GOV", "szelep", "4", "turbina") + line([[354, 376], [418, 376]], "ex-tech-control") +
+      T(437, 382, "P↑", "ex-tech-tag", "end"));
+    s += G("5", rect(35, 414, 424, 55, "ex-tech-eq", 4) + T(50, 436, "aFRR · AUTOMATIKUS", "ex-tech-tag", "start") +
+      component(155, 422, 84, 40, "ACE", "számítás", "5", "f, határáram") + line([[239, 442], [268, 442]], "ex-tech-control") +
+      component(268, 422, 86, 40, "AGC", "alapjel", "5", "TSO") + line([[354, 442], [418, 442]], "ex-tech-control") +
+      T(437, 448, "ΔP", "ex-tech-tag", "end"));
+    s += G("6", rect(35, 480, 424, 55, "ex-tech-eq", 4) + T(50, 502, "mFRR · IRÁNYÍTÓI AKTIVÁLÁS", "ex-tech-tag", "start") +
+      component(155, 488, 84, 40, "TSO", "diszpécser", "6", "kézi aktiválás") + line([[239, 508], [268, 508]], "ex-tech-control") +
+      component(268, 488, 86, 40, "RES", "tartalék", "6", "egység") + line([[354, 508], [418, 508]], "ex-tech-control") +
+      T(437, 514, "P↑", "ex-tech-tag", "end"));
+    s += G("4-6", T(50, 559, "FCR megállítja · aFRR visszaállít · mFRR tartósan átveszi a korrekciót", "ex-tech-detail", "start"));
+    s += G("*", T(702, 333, "FREKVENCIA-VÁLASZ · SEMATIKUS", "ex-tech-tag"));
+    s += G("*", '<path class="ex-line" d="M510 358 V529 H866"/>' +
+      '<path class="ex-line ex-tech-control" d="M510 391 H866"/>' +
+      T(504, 396, "50 Hz", "ex-tech-detail", "end") + T(866, 551, "idő →", "ex-tech-detail", "end"));
+    s += G("1", '<path pathLength="1" class="ex-line ex-c1 ex-thick ex-balance-trace" d="M520 391 H565"/>');
+    s += G("2-3", '<path pathLength="1" class="ex-line ex-c2 ex-thick ex-balance-trace" d="M565 391 C584 414 592 464 622 473"/>' +
+      circ(565, 391, 6, "ex-fill2") + T(565, 516, "zavar", "ex-tech-detail"));
+    s += G("4", '<path pathLength="1" class="ex-line ex-c3 ex-thick ex-balance-trace" d="M622 473 Q653 484 677 463"/>' +
+      T(652, 510, "FCR: RoCoF fékezése", "ex-tech-detail"));
+    s += G("5", '<path pathLength="1" class="ex-line ex-c3 ex-thick ex-balance-trace" d="M677 463 C714 445 751 407 790 395"/>' +
+      T(737, 451, "aFRR", "ex-tech-detail"));
+    s += G("6-7", '<path pathLength="1" class="ex-line ex-c1 ex-thick ex-balance-trace" d="M790 395 Q825 391 856 391"/>' +
+      T(822, 425, "mFRR / helyreállítás", "ex-tech-detail"));
+    s += G("7", circ(856, 391, 5, "ex-fill3") + T(856, 374, "50 Hz közelében", "ex-tech-detail", "end"));
+    s += G("1-7", T(38, 637, "A frekvenciamenet szemléltető; a valós válasz a rendszer állapotától, a tartalékoktól és az üzemirányítási szabályoktól függ.", "ex-tech-detail", "start"));
+    return s;
+  }
+
   SC.balance = {
     id: "egyensuly", title: "Rendszeregyensúly és frekvencia",
-    lead: "A villamos energiát nem lehet nagy mennyiségben tárolni: a termelésnek minden pillanatban egyenlőnek kell lennie a fogyasztással. A hálózati frekvencia mutatja, hogy ez teljesül-e.",
-    viewBox: "0 0 720 400",
-    alt: "Mérleg a termelés és a fogyasztás egyensúlyáról, forgó tömeg és a frekvencia lefutása egy hiány esetén",
+    lead: "A kontinentális európai szinkronrendszerben a termelés és az import fedezi a fogyasztást és az exportot. A frekvencia az egész összekapcsolt rendszer egyensúlyáról jelez, nem külön Magyarországéról.",
+    viewBox: "0 0 920 680",
+    alt: "Erőművi villamos egyvonalas és szabályozási séma: gőzturbina, szinkrongenerátor metszeti rotorral és állórésszel, megszakító, blokktranszformátor, hálózati sín és terhelés; FCR, aFRR, mFRR vezérlési lánc és frekvenciaválasz",
     steps: function () {
       return [
-        { t: "Egyensúly: a termelés egyenlő a fogyasztással", x: "Amikor a termelés (és az import) pontosan fedezi a fogyasztást (és az exportot), a szinkron gépek forgása egyenletes, és a frekvencia a névleges 50 Hz." },
-        { t: "A fogyasztás hirtelen nő (vagy egy blokk kiesik)", x: "Ha hiány keletkezik, a hiányzó villamos teljesítményt a forgó gépek mozgási energiájából kapja a rendszer: a gépek lelassulnak, ezért a frekvencia esni kezd." },
-        { t: "A forgó tömeg lassítja az esést", x: "Minél nagyobb a rendszer forgó tömege (a szinkron gépek mozgási energiája), annál lassabban esik a frekvencia. A napelem és az inverteres szélerőmű nem ad forgó tömeget, ezért több ilyen termelésnél gyorsabb lehet a frekvenciaváltozás." },
-        { t: "Primer szabályozás (FCR): másodpercek", x: "A gépek szabályozói a frekvenciaeltérésre maguktól, másodpercek alatt növelik a teljesítményt. Ez megállítja az esést, de a frekvencia még nem tér vissza 50 Hz-re." },
-        { t: "Szekunder szabályozás (aFRR): percek", x: "A rendszerirányító központi jelzése néhány perc alatt automatikusan átveszi a primer tartalék szerepét, és a frekvenciát az 50 Hz felé viszi vissza. Ezért van szükség automatikus tartalékra." },
-        { t: "Tercier szabályozás (mFRR): több perc", x: "A rendszerirányító kézi indítású tartalékot rendel el, és ezzel felszabadítja a gyorsabb tartalékokat. Az eltérések elszámolása a kiegyenlítő energia piacán történik." },
-        { t: "Visszatér az egyensúly", x: "A termelés újra fedezi a fogyasztást, a frekvencia visszaáll a névleges értékre. A rendszerirányító a tartalékokat visszatölti, hogy a következő zavart is kezelni tudja." }
+        { t: "Egyensúlyban 50 Hz körül", x: "A rendszerbe betáplált teljesítmény — a termelés és az import — fedezi a kivett teljesítményt — a fogyasztást és az exportot. A szinkronrendszer frekvenciája a névleges 50 Hz körül marad." },
+        { t: "Zavar: nő a fogyasztás vagy kiesik egy erőmű", x: "A teljesítményigény hirtelen meghaladja a betáplálást. A zavar az összekapcsolt európai rendszerben jelenik meg; a hiányt nem egyetlen ország termelési mérlege viseli." },
+        { t: "A forgó gépek mozgási energiát adnak le", x: "A szinkron gépek forgó tömege átmenetileg fedezi a hiány egy részét. A forgás lassul, ezért a frekvencia esik; a tehetetlenség mérsékli a változás gyorsaságát. Az inverteres termelés nem ad közvetlenül szinkron forgó tömeget, de megfelelő vezérléssel gyors frekvenciatámogatást nyújthat." },
+        { t: "FCR: megállítja a frekvencia esését", x: "A frekvenciaeltérésre a szabályozott egységek automatikusan reagálnak. Az elsődleges frekvenciaszabályozás (FCR) másodpercek alatt fékezi a változást; a frekvencia ekkor még eltérhet az 50 Hz-től." },
+        { t: "aFRR: visszaállítja a frekvenciát", x: "A másodlagos, automatikus szabályozás (aFRR) a rendszerirányító jelére változtatja a teljesítményt. Perces időskálán visszavezeti a frekvenciát 50 Hz közelébe, és segít helyreállítani az ütemezett határáramlásokat." },
+        { t: "mFRR: felszabadítja a gyors tartalékot", x: "A rendszerirányító által aktivált mFRR átveszi a tartósabb teljesítménykorrekciót, így az FCR és az aFRR újra rendelkezésre állhat. Az aktiválás és az időtartam a rendszerhelyzettől függ." },
+        { t: "Helyreáll az egyensúly", x: "A betáplált és kivett teljesítmény ismét egyensúlyban van, a frekvencia visszatér 50 Hz közelébe. A tartalékok rendezése felkészíti a rendszert a következő zavarra." }
       ];
     },
-    scene: function () {
-      var s = "";
-      s += '<path class="ex-ground" d="M0 372 L720 372"/>';
-      // mérleg: állvány
-      s += G("*", poly([[160, 250], [180, 250], [170, 190]], "ex-solid") + line([[130, 260], [210, 260]], "ex-thick"));
-      var beam = function (rot) {
-        return '<g transform="rotate(' + rot + ' 170 190)">' + line([[40, 190], [300, 190]], "ex-thick") + line([[60, 190], [60, 220]]) + line([[280, 190], [280, 220]]) + rect(20, 220, 80, 12, "ex-fill2", 3) + rect(240, 220, 80, 12, "ex-fill1", 3) + T(60, 252, "termelés", "ex-b") + T(280, 252, "fogyasztás", "ex-b") + "</g>";
-      };
-      s += G("1 5-7", beam(0) + T(170, 160, "P(termelés) = P(fogyasztás)", "ex-b"));
-      s += G("2-4", beam(7) + T(170, 160, "hiány: a fogyasztás nagyobb", "ex-b"));
-      // forgó tömeg
-      s += G("*", circ(170, 330, 26, "ex-sym") + '<g class="ex-spin" style="transform-box:view-box;transform-origin:170px 330px;animation-duration:3s"><path class="ex-line" d="M170 304 V356 M144 330 H196 M152 312 L188 348 M152 348 L188 312"/></g>' + T(170, 376, "forgó tömeg (mozgási energia)", "ex-mu"));
-      s += G("2-3", '<path class="ex-line ex-c2" d="M196 330 Q250 330 262 272"/>' + AR(262, 272, -80, "ex-c2") + T(300, 310, "mozgási energiát ad le", "ex-b", "start"));
-      // frekvenciadiagram
-      s += G("*", '<path class="ex-line" d="M390 40 V300 H700" /><path class="ex-line" stroke-dasharray="3 5" d="M390 110 H700"/>' + T(384, 114, "50 Hz", "ex-mu", "end") + T(700, 322, "idő", "ex-mu", "end") + T(396, 34, "frekvencia", "ex-mu", "start"));
-      s += G("1-7", '<path class="ex-line ex-c1 ex-thick" d="M390 110 H450"/>');
-      s += G("2-7", '<path class="ex-line ex-c2 ex-thick" d="M450 110 C 462 150, 470 205, 480 235"/>' + T(436, 232, "esés", "ex-b", "end"));
-      s += G("3-7", '<path class="ex-line ex-c2 ex-thick" d="M480 235 C 490 250, 500 252, 510 250"/>');
-      s += G("4-7", '<path class="ex-line ex-c3 ex-thick" d="M510 250 C 540 250, 560 244, 580 232"/>' + T(540, 276, "FCR: megáll az esés", "ex-b"));
-      s += G("5-7", '<path class="ex-line ex-c3 ex-thick" d="M580 232 C 610 205, 640 150, 670 120"/>' + T(660, 200, "aFRR", "ex-b", "start"));
-      s += G("6-7", '<path class="ex-line ex-c3 ex-thick" d="M670 120 C 682 112, 690 110, 700 110"/>' + T(700, 92, "mFRR", "ex-b", "end"));
-      s += G("7", T(550, 134, "50 Hz", "ex-v ex-b"));
-      // időlépték
-      s += G("4-6", T(540, 340, "másodpercek → percek → több perc", "ex-mu"));
-      return s;
-    },
-    note: "Az ábra elvi lefutást mutat: a görbe alakja és az időléptékek szemléltetők. A tényleges frekvencia és a forgó tömeg becslése külön szakaszban, mért/számított jelöléssel látható."
+    scene: frequencyScene,
+    note: "Elvi, nem méretarányos animáció: a görbe és az időlépték szemléltető. Az élő frekvencia az egész kontinentális európai szinkronrendszer mért értéke; a forgó tömeg becslése külön szakaszban látható."
   };
 
   // ---------------------------------------------------------------- vízerőmű
   SC.hydro = {
     id: "viz", title: "Hogyan működik egy vízerőmű?",
     lead: "A felduzzasztott víz helyzeti energiája a turbinán mozgási energiává, a generátorban villamos energiává alakul. A teljesítményt az esésmagasság és a vízhozam adja.",
-    viewBox: "0 0 720 400",
-    alt: "Vízerőmű vázlata: duzzasztott víz, vezeték, turbina, generátor és alvíz",
+    viewBox: "0 0 800 480",
+    alt: "Folyami vízerőmű metszeti és villamos sémája: felvíz, zsilip, nyomócső, Kaplan-turbina, függőleges tengelyű szinkrongenerátor, szívócső, alvíz, szabályozó és transzformátor",
     steps: function () {
       return [
         { t: "A duzzasztás esést teremt", x: "A gát vagy duzzasztómű felduzzasztja a folyót, így a felvíz és az alvíz között esésmagasság (H) keletkezik. A víz helyzeti energiája ebből ered." },
@@ -283,22 +386,41 @@
     },
     scene: function () {
       var s = "";
-      s += '<path class="ex-ground" d="M0 372 L720 372"/>';
-      // felvíz
-      s += G("*", '<rect class="ex-water" x="0" y="130" width="300" height="242"/>' + '<path class="ex-line ex-c1" d="M0 130 H300"/>' + T(80, 120, "felvíz", "ex-b"));
-      // gát
-      s += G("*", poly([[300, 100], [360, 100], [380, 372], [290, 372]], "ex-solid") + T(330, 392, "duzzasztómű", "ex-mu"));
-      // esésmagasság
-      s += G("1-2", line([[260, 130], [260, 300]], "ex-c2") + AR(260, 300, 90, "ex-c2") + AR(260, 130, -90, "ex-c2") + T(250, 190, "H", "ex-v", "end") + T(250, 208, "esésmagasság", "ex-mu", "end"));
-      // alvíz
-      s += G("*", '<rect class="ex-water" x="380" y="300" width="340" height="72"/>' + '<path class="ex-line ex-c1" d="M380 300 H720"/>' + T(560, 330, "alvíz", "ex-b"));
-      // bevezetés és turbina
-      s += G("2-3", ST([[20, 255], [335, 255], [335, 300]], "ex-c1", 1.4) + T(40, 242, "Q (m³/s)", "ex-v", "start"));
-      s += G("3-4", rect(318, 300, 36, 36, "ex-fill1", 4) + '<g class="ex-spin" style="transform-box:view-box;transform-origin:336px 318px;animation-duration:1.8s"><path class="ex-line" d="M322 318 H350 M336 304 V332"/></g>' + T(336, 354, "turbina", "ex-b"));
-      s += G("4", line([[336, 300], [336, 215]], "ex-thick") + circ(336, 190, 26, "ex-fill3") + T(336, 195, "G", "ex-b ex-keep") + T(400, 190, "generátor", "ex-b", "start") + T(400, 208, "sok pólus, 50 Hz-hez kötött", "ex-mu", "start"));
-      s += G("4", '<g class="ex-spin" style="transform-box:view-box;transform-origin:336px 190px;animation-duration:1.8s"><path class="ex-line" d="M316 190 H356 M336 170 V210"/></g>');
-      s += G("5", ST([[336, 336], [336, 365], [520, 365], [520, 340]], "ex-c1", 2.2) + T(520, 392, "visszafolyik", "ex-mu"));
-      s += G("6", T(520, 140, "gyorsan szabályozható", "ex-b") + T(520, 158, "frekvenciaszabályozás, tartalék", "ex-mu"));
+      s += sheet(800, 480, "VÍZERŐMŰ | HIDRAULIKUS METSZET ÉS SZINKRONGENERÁTOR", "KAPLAN · ELVI");
+      s += G("*", '<rect class="ex-water" x="30" y="97" width="182" height="124"/><path class="ex-tech-fluid-cold" d="M30 98 H212"/>' +
+        T(120, 88, "FELVÍZ", "ex-tech-tag") + T(120, 117, "H · esésmagasság", "ex-tech-detail"));
+      s += G("*", poly([[212, 68], [260, 68], [278, 414], [200, 414]], "ex-tech-metal") + T(238, 440, "gát / intake", "ex-tech-detail"));
+      s += G("1-2", line([[176, 112], [176, 279]], "ex-tech-control") + AR(176, 279, 90, "ex-c4") + AR(176, 112, -90, "ex-c4") +
+        T(162, 191, "H", "ex-tech-tag", "end"));
+      s += G("2-3", rect(201, 202, 44, 58, "ex-tech-eq", 3) + line([[207, 210], [239, 251]], "ex-tech-rule") +
+        line([[216, 207], [244, 235]], "ex-tech-rule") + T(224, 278, "szívórostély", "ex-tech-detail"));
+      s += G("2-3", line([[245, 231], [358, 314]], "ex-tech-fluid-cold") + line([[245, 249], [358, 332]], "ex-tech-fluid-cold") +
+        ST([[245, 231], [358, 314]], "ex-c1", 1.4) + ST([[245, 249], [358, 332]], "ex-c1", 1.4) +
+        T(293, 271, "nyomócső · Q", "ex-tech-detail"));
+      s += G("3", '<path class="ex-tech-eq" d="M290 270 l23 17 -23 17 23 17 -23 17"/>' +
+        T(286, 355, "vezetőkészülék", "ex-tech-detail"));
+      s += G("3-4", '<path class="ex-tech-machine" d="M350 290 C385 266 455 276 474 320 C455 364 385 374 350 348 Z"/>' +
+        '<circle class="ex-tech-stator" cx="408" cy="320" r="36"/><circle class="ex-tech-core" cx="408" cy="320" r="10"/>' +
+        '<path class="ex-tech-gear" d="M408 310 L430 289 M408 310 L387 289 M408 330 L430 351 M408 330 L387 351"/>' +
+        T(411, 382, "spirálház + Kaplan-járókerék", "ex-tech-detail"));
+      s += G("4", line([[408, 284], [408, 203]], "ex-tech-shaft") + rect(365, 116, 86, 74, "ex-tech-stator", 24) +
+        '<ellipse class="ex-tech-machine" cx="408" cy="153" rx="28" ry="19"/>' +
+        '<path class="ex-tech-coil" d="M379 127 v52 M391 120 v66 M425 120 v66 M437 127 v52"/>' +
+        T(408, 146, "G", "ex-b") + T(408, 107, "állórész / forgórész", "ex-tech-detail") +
+        T(408, 215, "függőleges tengely", "ex-tech-detail"));
+      s += G("5", '<path class="ex-tech-fluid-cold" d="M408 356 L408 392 Q408 407 430 407 H520"/>' +
+        ST([[408, 356], [408, 392], [430, 407], [520, 407]], "ex-c1", 1.5) +
+        '<rect class="ex-water" x="520" y="332" width="245" height="76"/><path class="ex-tech-fluid-cold" d="M520 332 H765"/>' +
+        T(641, 355, "ALVÍZ / szívócső", "ex-tech-tag") + T(641, 380, "nyomásenergia visszanyerése", "ex-tech-detail"));
+      s += G("6", '<path class="ex-tech-control" d="M333 236 V218 H295 V289"/>' +
+        component(500, 94, 132, 62, "GOV", "turbinaszabályozó", "6", "lapátállítás") +
+        line([[451, 153], [483, 153], [483, 125], [500, 125]], "ex-tech-control") +
+        T(566, 179, "frekvenciaszabályozás / tartalék", "ex-tech-detail"));
+      s += G("4-6", line([[451, 153], [464, 153], [464, 75], [670, 75], [670, 392]], "ex-tech-wire") + line([[670, 392], [705, 392]], "ex-tech-wire") +
+        transformer(724, 392, "4-6", "T1") + line([[744, 392], [775, 392]], "ex-tech-wire") +
+        line([[775, 370], [775, 414]], "ex-tech-bus") + T(775, 439, "hálózat", "ex-tech-detail"));
+      s += G("1-2", T(43, 309, "P = η · ρ · g · Q · H", "ex-tech-tag", "start") +
+        T(43, 331, "teljesítmény = hatásfok × vízhozam × esés", "ex-tech-detail", "start"));
       return s;
     },
     note: "Az ábra az elvet mutatja; a méretarányok és a mozgás sebessége szemléltetők. A tényleges vízállás- és vízhozam-adat az OVF-engedély alapján külön, jelölt forrásként kerülhet be."
