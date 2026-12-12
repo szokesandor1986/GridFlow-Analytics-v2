@@ -40,7 +40,7 @@ nav.hubjump{margin:14px 0 18px}
     <h1>Módszertan</h1>
     <p class="sub">Honnan származnak az adatok, mit jelentenek az adatminőségi címkék, hogyan készülnek az összesítések és a számított mutatók, és hol vannak a korlátok. Az oldal célja, hogy minden számot vissza lehessen vezetni a forrására és a képletére.</p>
     <nav class="hubjump" aria-label="Ugrás a fejezetekhez">
-      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#aszaly-talaj">Aszály és talaj</a><a href="#forgo-tomeg">Forgó tömeg</a><a href="#stresszradar">Stresszradar</a><a href="#magyarazo-ismerteto">Hogyan működik?</a><a href="#semak">Műszaki sémák</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
+      <a href="#alapelvek">Alapelvek</a><a href="#forrasok">Adatforrások</a><a href="#minoseg">Adatminőség</a><a href="#idokezeles">Időkezelés és összesítés</a><a href="#kepletek">Képletek</a><a href="#publikaciok">Publikációk</a><a href="#nemzetkozi">Nemzetközi összehasonlítás</a><a href="#eromuvek">Erőművi térkép</a><a href="#idojaras-energia">Időjárás–energia</a><a href="#aszaly-talaj">Aszály és talaj</a><a href="#forgo-tomeg">Rendszer-tehetetlenség</a><a href="#stresszradar">Kiegyenlítő energia</a><a href="#magyarazo-ismerteto">Hogyan működik?</a><a href="#semak">Műszaki sémák</a><a href="#korlatok">Korlátok</a><a href="#frissites">Frissítés</a>
     </nav>
   </header>
 
@@ -76,7 +76,7 @@ nav.hubjump{margin:14px 0 18px}
         <tr><td>MVM Mátra Energia Zrt. egységes környezethasználati engedélye (Heves Vármegyei Kormányhivatal, KVO 95-7/2024)</td><td>a Mátrai Erőmű blokkjainak adatai</td><td>Nyilvános hatósági irat. Az ENTSO-E egységnevek és a blokkok közötti megfeleltetést nem állítjuk.</td></tr>
         <tr><td>Euronuclear e-news 50 (2016); World Nuclear Association reaktoradatbázis</td><td>a paksi blokkok hálózatra kapcsolásának évei</td><td>A turbógenerátorok blokkokhoz rendelése (1–2, 3–4, 5–6, 7–8) a számozásból következik, becslés; az oldalon is annak van jelölve.</td></tr>
         <tr><td>WRI Global Power Plant Database; JRC Hydropower database</td><td>a korábbi erőművi nyilvántartás (<code>plants.json</code>, 22 erőmű) forrása; az új erőműnézet már nem ezt használja, csak a régi, összecsukott Erőművek-modul</td><td>Mindkettő CC BY 4.0. Régebbi állapotot tükröznek, Magyarországon nem teljesek.</td></tr>
-        <tr><td>ENTSO-E Transparency Platform, kiegyenlítő energia (17.1.F, 17.1.G, 17.1.H, 12.3.E)</td><td>a Stresszradar mutatói: eltérési ár, eltérés mennyisége, aFRR és mFRR aktivált és ajánlott teljesítmény, aktivált energia ára (HU, 2024-től)</td><td>Publikus adat, <code>ENTSOE_TOKEN</code> kell hozzá; a számítás leírása a <a href="#stresszradar">Stresszradar</a> szakaszban.</td></tr>
+        <tr><td>ENTSO-E Transparency Platform, kiegyenlítő energia (17.1.F, 17.1.G, 17.1.H, 12.3.E)</td><td>a „Kiegyenlítő energia” oldal mutatói: eltérési ár, eltérés mennyisége, aFRR és mFRR aktivált és ajánlott teljesítmény, aktivált energia ára (HU, 2024-től)</td><td>Publikus adat, <code>ENTSOE_TOKEN</code> kell hozzá; a számítás leírása a <a href="#stresszradar">Stresszradar</a> szakaszban.</td></tr>
         <tr><td>ENTSO-E, Inertia and RoCoF (rendszerjelentés)</td><td>a típusonkénti tehetetlenségi állandó (H) és terhelési tényező (LF) a forgó tömeg becsléséhez; a CE referencia-kiesés</td><td>Publikus jelentés; a számítás leírása a <a href="#forgo-tomeg">Forgó tömeg</a> szakaszban.</td></tr>
         <tr><td>Fingrid Open Data</td><td>az északi rendszer mozgási energiája (260. adatkészlet), a saját becslés ellenőrzéséhez</td><td>CC BY 4.0. Ingyenes személyes API-kulcs (GitHub Secret: FINGRID_API_KEY); kulcs nélkül az ellenőrzés a Fingrid által közölt jellemző sávhoz viszonyít.</td></tr>
         <tr><td>IPCC AR5 WG3 Annex III</td><td>a CO₂-intenzitás számításához az életciklus-szemléletű medián-tényezők</td><td>gCO₂eq/kWh: atom 12, gáz 490, szén 820, nap 48, szél 11, biomassza és hulladék 230, víz 24; az „egyéb” csoport 700 (becslés).</td></tr>
@@ -242,8 +242,8 @@ nav.hubjump{margin:14px 0 18px}
   </section>
 
   <section class="card sec" id="forgo-tomeg" aria-labelledby="h-ft">
-    <h2 id="h-ft">Forgó tömeg (mozgási energia) becslése</h2>
-    <p>A <a href="forgotomeg.html">Forgó tömeg</a> oldal a szinkron termelők mozgási energiáját becsüli az ENTSO-E által közölt termelésből, az ENTSO-E „Inertia and RoCoF” rendszerjelentésének 5.2.3.1 pontja („offline” becslés) szerint. Minden érték BECSÜLT címkét kap.</p>
+    <h2 id="h-ft">Rendszer-tehetetlenség (mozgási energia) becslése</h2>
+    <p>A <a href="forgotomeg.html">Rendszer-tehetetlenség</a> oldal a szinkron termelők mozgási energiáját becsüli az ENTSO-E által közölt termelésből, az ENTSO-E „Inertia and RoCoF” rendszerjelentésének 5.2.3.1 pontja („offline” becslés) szerint. Minden érték BECSÜLT címkét kap.</p>
     <ul>
       <li><b>Képlet.</b> Típusonként a közölt óránkénti teljesítményből (P) a gépek látszólagos teljesítménye S = P / LF, a mozgási energia E = Σ H · S, MW·s-ban; az oldal GWs-ban ad meg (1 GWs = 1000 MWs = 1 GJ). H a tipikus tehetetlenségi állandó (s), LF a tipikus terhelési tényező. A nap- és szélerőművek (inverteresek) H értéke nulla.</li>
       <li><b>Területek.</b> A kontinentális-európai (CE) terület a tagzónák becsléseinek összege. A tagság időben változik: Ukrajna és Moldova 2022. március 16-tól, Észtország, Lettország és Litvánia 2025. február 9-től számít; Albánia, Bosznia-Hercegovina, Montenegró, Észak-Macedónia és Koszovó nem törzszóna. Törökország nincs benne (nincs közlése az ENTSO-E adatai között). Az olasz országos adat Szardíniát is tartalmazza, amely egyenáramú kapcsolaton csatlakozik. Az északi (NORD) terület: Finnország, Svédország (SE1–SE4), Norvégia (NO1–NO5), Kelet-Dánia (DK2).</li>
@@ -282,8 +282,8 @@ nav.hubjump{margin:14px 0 18px}
   </section>
 
   <section class="card sec" id="stresszradar" aria-labelledby="h-sr">
-    <h2 id="h-sr">Stresszradar (kiegyenlítő energia)</h2>
-    <p>A <a href="stresszradar.html">Stresszradar</a> oldal a magyar ajánlati zóna kiegyenlítő energiájának mutatóit mutatja a 2024 óta közölt adatokból: eltérési ár (ENTSO-E 17.1.G), az eltérés mennyisége (17.1.H), az aFRR és mFRR aktivált és ajánlott teljesítménye (12.3.E, A51 és A47 folyamat), valamint az aktivált szabályozási energia ára (17.1.F). A negyedórás közlésekből óránkénti, majd napi összesítés készül (az árak időarányos átlaggal).</p>
+    <h2 id="h-sr">Kiegyenlítő energia</h2>
+    <p>A <a href="stresszradar.html">Kiegyenlítő energia</a> oldal a magyar ajánlati zóna kiegyenlítő energiájának mutatóit mutatja a 2024 óta közölt adatokból: eltérési ár (ENTSO-E 17.1.G), az eltérés mennyisége (17.1.H), az aFRR és mFRR aktivált és ajánlott teljesítménye (12.3.E, A51 és A47 folyamat), valamint az aktivált szabályozási energia ára (17.1.F). A negyedórás közlésekből óránkénti, majd napi összesítés készül (az árak időarányos átlaggal).</p>
     <ul>
       <li><b>Nincs összetett index.</b> Minden mutató külön áll, súlyozás és összegzés nélkül.</li>
       <li><b>Percentilis.</b> A vizsgált nap értékét a saját, korábbi napjaihoz mérjük (középrang, legalább 30 korábbi nap). Az alacsony ajánlott teljesítménynél és a többlet-oldali ár minimumánál az alacsony érték a feszesebb, ott a percentilis megfordul.</li>
