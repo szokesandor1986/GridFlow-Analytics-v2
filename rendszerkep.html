@@ -76,9 +76,9 @@
   function start() {
     if (!window.GFSystem || !window.GFQ || !window.GFHomeFb) { setTimeout(start, 20); return; }
     var Q = window.GFQ;
-    Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-frequency.json" : "frequency.json")]).then(function (r) {
+    Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-frequency.json" : "frequency.json"), GF.getJson("plants3.json", { static: true }).catch(function () { return null; })]).then(function (r) {
       GF.loaded();
-      var E = r[0], D = r[1], F = r[2], ref = (E && E.generated_utc) || (D && D.generated_utc);
+      var E = r[0], D = r[1], F = r[2], P = r[3], ref = (E && E.generated_utc) || (D && D.generated_utc);
       var bOpt = { demo: demo || !!((E && E.demo) || (D && D.demo)), generatedUtc: ref, staleHours: 3, collectHours: 1.5, what: "a rendszerábra adatai", demoText: "A kitalált minta csak az oldal működését mutatja." };
       GF.banners($("banners"), bOpt);
       var nowMs = demo && E && E.generated_utc ? Date.parse(E.generated_utc) : Date.now();
@@ -90,7 +90,7 @@
           var cur = GFSystem.pickIdx(E, nowMs), alt = GFSystem.pickIdx(f.E, nowMs);
           if (alt >= 0 && (cur < 0 || Date.parse(f.E.hourly_ts[alt]) > Date.parse(E.hourly_ts[cur]))) { Em = f.E; Dm = f.D || D; note = "A friss rendszerirányítói fájl most nem érhető el vagy nem friss: az érték a történeti tárból származik, határonkénti bontás nélkül."; }
         }
-        var m = GFSystem.mount($("rk"), { E: Em, D: Dm, F: F, nowMs: nowMs });
+        var m = GFSystem.mount($("rk"), { E: Em, D: Dm, F: F, P: P, nowMs: nowMs });
         if (!m) { $("meta").textContent = ""; return; }
         var when = GF.stamp(m.ts), hm = function (x) { var q = /(\d{1,2}:\d{2})/.exec(x); return q ? q[1] : x; };
         var lag = GF.lagH(m.ts, nowMs), lagTxt = lag != null && lag >= 0.5 ? " <span>(az óra vége " + GF.esc(GF.ageText(lag)) + " volt)</span>" : "";
@@ -100,6 +100,8 @@
         var foot = L(Q.chipHTML("measured", "ENTSO-E", hm(when)) + " termelés, fogyasztás, határáramlás");
         foot += L(Q.chipHTML("calculated", "GridFlow", "") + " nettó import, nem közölt rész (= fogyasztás − közölt termelés − nettó import)");
         foot += L(m.freq ? Q.chipHTML("measured", "Energy-Charts", hm(GF.stamp(m.freq.ts))) + " frekvencia" : "Frekvencia: nincs adat");
+        if (m.balance) foot += L(Q.chipHTML("calculated", "GridFlow", "") + " a hiányzó vagy felesleges teljesítmény = (50 Hz − mért frekvencia) × 15 000 MW/Hz. Az egész kontinentális szinkronövezetre érvényes becslés, nem magyar mérés; a tényleges frekvenciatényező ennél eltérhet.");
+        if (m.storage) foot += L("Tárolás: a nyilvános telephelylista (OpenStreetMap) akkumulátoros tárolóinak névleges teljesítménye. A pillanatnyi töltésről és kisütésről nincs nyilvános adat.");
         if (m.silent && m.silent.length) foot += L("Nem közölt határ az egész időszakban: " + GF.esc(m.silent.join(", ")) + ". A nettó import ezek nélkül számított.");
         if (!m.genComplete) foot += L("Nem minden termelési csoport közölt ebben az órában, ezért a közölt termelés összege alsó érték.");
         if (note) foot += L(GF.esc(note));

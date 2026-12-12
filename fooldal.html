@@ -29,8 +29,8 @@
   </section>
 
   <section class="stage band rv" aria-labelledby="h-day">
-    <h2 class="q" id="h-day">A nap alakja</h2>
-    <p class="lead2">Termelés típusonként, fogyasztás és ár egy napon belül.</p>
+    <h2 class="q" id="h-day">Napi terhelés, termelés és ár</h2>
+    <p class="lead2">Fogyasztás, termelés típusonként és day-ahead ár egy napon belül, óránkénti bontásban.</p>
     <div id="stage"><p class="hint">A napi nézet betöltése…</p></div>
     <div id="obs"></div>
   </section>
@@ -88,7 +88,7 @@
     });
   }
 
-  // ---- A nap megfigyelése: csak akkor jelenik meg, ha van számított alapja
+  // ---- Napi megfigyelés: csak akkor jelenik meg, ha van számított alapja
   function hh(h) { return String(h).padStart ? String(h).padStart(2, "0") + ":00" : h + ":00"; }
   function observation(o) {
     var host = $("obs"); host.textContent = "";
@@ -100,7 +100,7 @@
     else if (o.id === "tenykozles") t = "A kiválasztott napon " + (o.mx > 0 ? "a mért fogyasztás legnagyobb óránkénti átlaga " + c(o.mx, 0) + " MW (" + hh(o.mxh) + ")" : "mért fogyasztás nincs") + (o.pavg != null ? "; a day-ahead ár óránkénti átlaga " + c(o.pavg, 1) + " €/MWh, legalacsonyabb " + c(o.pmin, 1) + ", legmagasabb " + c(o.pmax, 1) + " €/MWh (" + o.n + " óra)." : ".");
     else t = "A nettó import iránya " + o.count + " alkalommal vált; " + hh(o.hour) + "-tól " + (o.toImport ? "import" : "export") + " irányú.";
     var d = document.createElement("div"); d.className = "card obs";
-    d.innerHTML = '<div><h2>A nap megfigyelése</h2><p>' + GF.esc(t) + '</p><p class="gqrow">' + Q.chipHTML(o.quality, "", "") + "</p></div>";
+    d.innerHTML = '<div><h2>Napi megfigyelés</h2><p>' + GF.esc(t) + '</p><p class="gqrow">' + Q.chipHTML(o.quality, "", "") + "</p></div>";
     host.appendChild(d);
   }
 

@@ -94,8 +94,6 @@
   <section id="most" class="spa-sec spa-now" aria-label="A magyar villamosenergia-rendszer most">
     <div id="nowHost"><p class="hint">A rendszerállapot betöltése…</p></div>
 
-    <div class="mod" id="reszletes" data-notitle data-hide="#kpis,#nowhint" data-src="fooldal.html"><p class="hint">A nap alakjának betöltése…</p></div>
-
   </section>
 
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
@@ -146,6 +144,7 @@
   <section id="halozat" class="spa-sec" aria-labelledby="h-halozat">
     <header class="sec-head"><h2 id="h-halozat">Hálózat</h2><p class="sec-sub">Hogyan tartja egyensúlyban a rendszer a termelést és a fogyasztást, és mi történik, ha ez megbillen.</p></header>
     <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
+    <div class="mod" id="napigorbek" data-notitle data-hide="#kpis,#nowhint" data-src="fooldal.html"><p class="hint">A napi görbék betöltése…</p></div>
     <details class="mod-fold" open><summary>Részletes rendszerállapot<small>termelés, fogyasztás, frekvencia, határáramlás, egyensúly</small></summary>
       <div class="mod" data-notitle data-hide="#snap,#cUnits,#cOut,#cHupx" data-nav data-src="muszaki.html"></div></details>
     <details class="mod-fold" open><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
@@ -213,7 +212,7 @@
   });
 
   // a korábbi változat horgonyai: a régi hivatkozások az új fejezetekre mutatnak
-  var ALIAS = { rendszerallapot: "most", figyelo: "most", reszletes: "most", terkepek: "piac", magyarazo: "halozat", historikus: "adattar" };
+  var ALIAS = { rendszerallapot: "most", figyelo: "most", reszletes: "halozat", terkepek: "piac", magyarazo: "halozat", historikus: "adattar" };
   function target(id) { return document.getElementById(id) ? id : (ALIAS[id] || null); }
 
   // menü (mobilon összecsukható) és az aktuális fejezet jelölése
