@@ -17,6 +17,12 @@ ok(Math.abs(GF.lagH(iso(NOW - 5.7 * HOUR), NOW) - 4.7) < 0.01, "az óra kezdete 
 ok(GF.lagH(iso(NOW - 0.2 * HOUR), NOW) === 0, "a még le nem zárult óra késése 0, nem negatív");
 ok(GF.lagH(null, NOW) === null && GF.lagH("hibás", NOW) === null, "hiányzó vagy hibás időnél null, nem 0");
 ok(Math.abs(GF.lagH(iso(NOW - 2 * HOUR), NOW, 0) - 2) < 0.01, "pillanatértéknél (0 órás fedés) az időponttól számol");
+let tm = GF.timeMeta({ dataUtc: iso(NOW - 5 * HOUR), generatedUtc: iso(NOW - 2 * HOUR), now: NOW });
+ok(tm.sourceLagH === 2 && tm.collectionAgeH === 2, "a forráskésés a közölt óra végétől a futásig, a gyűjtési kor a futástól mostanáig számolódik");
+tm = GF.timeMeta({ dataUtc: "hibás", generatedUtc: "hibás", now: NOW });
+ok(tm.dataUtc === null && tm.generatedUtc === null && tm.sourceLagH === null && tm.collectionAgeH === null, "hibás időbélyegeknél a késések ismeretlenek maradnak");
+const timeHtml = GF.timeMetaHTML({ dataUtc: iso(NOW - 5 * HOUR), generatedUtc: iso(NOW - 2 * HOUR), now: NOW });
+ok(/Adat időszaka/.test(timeHtml) && /Gyűjtőfutás indulása/.test(timeHtml) && /Forráskésés a futáskor/.test(timeHtml) && !/NaN|undefined/.test(timeHtml), "az átláthatósági blokk mindhárom időpontot érthetően mutatja");
 
 let st = GF.state({ generatedUtc: iso(NOW - 10 * 60e3), now: NOW, staleHours: 3, dataUtc: iso(NOW - 5.7 * HOUR) });
 ok(st.kind === "lag" && st.lagging, "friss fájl, de 4,7 órával lezárult adat: „lag” állapot");

@@ -93,9 +93,10 @@
         var m = GFSystem.mount($("rk"), { E: Em, D: Dm, F: F, P: P, nowMs: nowMs });
         if (!m) { $("meta").textContent = ""; return; }
         var when = GF.stamp(m.ts), hm = function (x) { var q = /(\d{1,2}:\d{2})/.exec(x); return q ? q[1] : x; };
-        var lag = GF.lagH(m.ts, nowMs), lagTxt = lag != null && lag >= 0.5 ? " <span>(az óra vége " + GF.esc(GF.ageText(lag)) + " volt)</span>" : "";
         GF.banners($("banners"), Object.assign({}, bOpt, { dataUtc: m.ts, now: nowMs }));
-        $("meta").innerHTML = "<span><b>Utolsó közölt óra:</b> " + GF.esc(when) + lagTxt + "</span><span>Forrás: ENTSO-E Transparency Platform, Energy-Charts (frekvencia)</span>";
+        var metaGen = note ? null : ((Em && Em.generated_utc) || ref);
+        $("meta").innerHTML = GF.timeMetaHTML({ dataUtc: m.ts, generatedUtc: metaGen, now: nowMs }) +
+          "<span>Forrás: ENTSO-E Transparency Platform, Energy-Charts (frekvencia)</span>";
         var L = function (x) { return "<p>" + x + "</p>"; };
         var foot = L(Q.chipHTML("measured", "ENTSO-E", hm(when)) + " termelés, fogyasztás, határáramlás");
         foot += L(Q.chipHTML("calculated", "GridFlow", "") + " nettó import, nem közölt rész (= fogyasztás − közölt termelés − nettó import)");

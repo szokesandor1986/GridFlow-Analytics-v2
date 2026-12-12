@@ -1026,7 +1026,7 @@ def rk_pick(E):
     iso = lambda s: _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
     ts, la, G, fl = E["hourly_ts"], E["load"]["actual"], E["generation"], E["flows"]
     act = [c for c in fl if any(v is not None for v in fl[c]["phys_net"])]
-    lim = iso(E["generated_utc"]) + _dt.timedelta(hours=1)
+    lim = iso(E["generated_utc"])
     best = -1
     for i in range(len(ts) - 1, -1, -1):
         if iso(ts[i]) > lim or la[i] is None:
@@ -1053,7 +1053,8 @@ def test_rendszerkep(browser, base):
     txt = pg.evaluate("document.body.innerText")
     check(not re.search(r"\b(NaN|undefined|null)\b", txt), "Rendszerkép: nincs NaN/undefined a szövegben")
     check(pg.evaluate("document.querySelectorAll('#rkFoot .gq').length") >= 2, "Rendszerkép: az adat minősége (mért / számított) és a forrás látszik")
-    check("Utolsó közölt óra" in pg.evaluate("document.getElementById('meta').innerText"), "Rendszerkép: az utolsó közölt óra ki van írva")
+    check("Adat időszaka" in pg.evaluate("document.getElementById('meta').innerText"), "Rendszerkép: az adat időszaka ki van írva")
+    check("Forráskésés a futáskor" in pg.evaluate("document.getElementById('meta').innerText"), "Rendszerkép: a forráskésés külön látszik")
 
     # --- újraszámolás a demo adatból (szöveges változat = az ábra számai)
     n = len(E["hourly_ts"])
@@ -1179,6 +1180,27 @@ def expected_zone(zone, keys):
                     pts.append((100 * a / l, nn))
         out["ramp"] = wavg([a for a, _ in pts], [w for _, w in pts]) if len(pts) >= need else None
     return out
+
+
+def test_time_meta(browser, base):
+    """A főoldal és a rendszerkép külön mutatja az adat óráját, a gyűjtőfutás idejét és a forrás késését."""
+    for label, url, selector, vp in (
+        ("főoldal / desktop", "/index.html?demo=1", "#nowWhen .time-meta", {"width": 1280, "height": 900}),
+        ("főoldal / mobil", "/index.html?demo=1", "#nowWhen .time-meta", {"width": 390, "height": 800}),
+        ("rendszerkép / desktop", "/rendszerkep.html?demo=1&modul=1", "#meta .time-meta", {"width": 1280, "height": 900}),
+        ("rendszerkép / mobil", "/rendszerkep.html?demo=1&modul=1", "#meta .time-meta", {"width": 390, "height": 800}),
+    ):
+        errs = []
+        pg = browser.new_page(viewport=vp)
+        pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+        pg.goto(base + url)
+        pg.wait_for_selector(selector, timeout=15000)
+        meta = pg.locator(selector).inner_text()
+        check(all(x in meta for x in ("Adat időszaka", "Gyűjtőfutás indulása", "Forráskésés a futáskor")), "%s: mindhárom időadat látható" % label)
+        check(not re.search(r"\b(NaN|undefined|null)\b", meta), "%s: nincs hibás időérték" % label)
+        check(overflow(pg) <= 0, "%s: nincs vízszintes túlcsordulás" % label)
+        check(not errs, "%s: nincs JavaScript-hiba %s" % (label, errs[:2]))
+        pg.close()
 
 
 def test_nemzetkozi(browser, base):
@@ -2065,7 +2087,7 @@ def main():
         browser = launch(pw)
         try:
             only = sys.argv[1:]   # pl.: python tests/test_pages.py index stilus  -> csak a nevükben ezt tartalmazó vizsgálatok
-            for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_nemzetkozi,
+            for fn in [f for f in (test_all_pages, test_index_page, test_elemzesek_page, test_adatelemzesek, test_publication_pages, test_rendszerkep, test_time_meta, test_nemzetkozi,
                        test_static_pages, test_noscript, test_europa_slider, test_muszaki_country_bar, test_idojaras, test_idojaras_nincs_wx, test_forgotomeg, test_forgotomeg_nincs_adat, test_stresszradar, test_stresszradar_nincs_adat, test_eromuvek_installed, test_missing_data,
                        test_theme, test_keyboard, test_table_views, test_foldgaz_map, test_semak, test_magyarazo, test_aszaly_spa_valasztok, test_foldgaz_remit, test_data_states, test_eromuvek, test_stilus, test_aszaly, test_adatok, test_figyelo) if not only or any(o in f.__name__ for o in only)]:
                 print(fn.__name__)
