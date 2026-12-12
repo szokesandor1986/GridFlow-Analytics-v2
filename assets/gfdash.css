@@ -175,3 +175,25 @@ details.mod-fold>.mod{padding:0 16px 14px}
 .dash-chips li.ce .cv{color:var(--exp)}
 .dash-chips small{font:400 11px/1 var(--sans);color:var(--muted)}
 :root[data-theme="light"] .dash-chips li{background:#fff;box-shadow:0 0 0 1px #d4dde4}
+
+
+/* Visual refinement: scoped to the existing overview, no chart or map geometry changes. */
+.spa-now .dash-top{gap:16px 28px;padding:clamp(16px,2vw,26px)}
+.spa-now .dash-top h1{max-width:24ch;line-height:1.16;letter-spacing:-.025em}
+.spa-now .dash-top .now-lead{line-height:1.6}
+.spa-now .dash-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.spa-now .dash-kpis>div{min-width:0;padding:16px;border-radius:8px}
+.spa-now .dash-kpis dd{font-size:clamp(24px,2.4vw,32px);line-height:1.15;overflow-wrap:anywhere}
+.spa-now .dash-kpis dt{line-height:1.4}
+.spa-now .dash-kpis dt small{line-height:1.45}
+.spa-now .dash-anchors a{min-height:36px;display:inline-flex;align-items:center;line-height:1.3}
+.spa-now .dash-anchors a:focus-visible,.spa-now button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.spa-now .dash-map .now-ctl{flex-wrap:wrap;row-gap:8px}
+@media(max-width:600px){
+  .spa-now .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .spa-now .dash-kpis>div{padding:12px 10px}
+  .spa-now .dash-kpis dd{font-size:clamp(20px,5vw,26px)}
+  .spa-now .dash-kpis dd small{display:inline-block;margin-left:4px}
+  .spa-now .dash-map{padding:10px}
+}
+@media(max-width:340px){.spa-now .dash-kpis{grid-template-columns:minmax(0,1fr)}}
