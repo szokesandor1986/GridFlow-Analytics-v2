@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="assets/gfx.css">
 <link rel="stylesheet" href="assets/gftour.css">
 <script src="assets/gf.js"></script>
+<script src="assets/gfi18n.js" defer></script>
 <script>try { if (!localStorage.getItem("gf-theme")) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }</script>
 <script src="assets/gfquality.js"></script>
 <script src="assets/gfmotion.js"></script>
@@ -97,9 +98,10 @@
       </ul>
     </nav>
     <span class="hdr-live" id="hdrLive" aria-live="off"></span>
-    <span class="gftools"><button type="button" class="themebtn" id="themeBtn">Téma: sötét</button></span>
+    <span class="gftools"><button type="button" class="themebtn" id="themeBtn">Téma: sötét</button> <button type="button" class="themebtn" id="gfLangBtn" aria-label="Switch to English (partial translation)">EN</button></span>
   </div>
 </header>
+<p id="gfLangNote" lang="en" hidden style="margin:8px auto;padding:0 12px;max-width:1240px;font-size:.85rem">English preview: some technical content and charts are still in Hungarian.</p>
 
 <noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav><p class="nsmsg">Az elemzőplatform JavaScripttel működik. Az egyedi elemzések: <a href="adatelemzesek/napenergia-es-arak.html">napenergia és árak</a>, <a href="adatelemzesek/nap-es-szel.html">nap és szél</a>, <a href="adatelemzesek/importfuggoseg-2020-2026.html">importfüggőség</a>, <a href="adatelemzesek/termelesi-mix-2020-2026.html">termelési mix</a>. Az adatforrások és a módszertan: <a href="modszertan.html?modul=1">Módszertan</a>.</p></noscript>
 <noscript><ul><li><a href="elemzesek/importfuggoseg.html">Importfüggőség</a></li><li><a href="elemzesek/napenergia-reszarany.html">Napenergia részaránya</a></li><li><a href="elemzesek/napenergia-es-esti-rampa.html">Napenergia és esti rámpa</a></li><li><a href="elemzesek/negativ-arak.html">Negatív HUPX-árak</a></li><li><a href="elemzesek/szomszedos-zonak-arai.html">Szomszédos zónák árai</a></li><li><a href="elemzesek/termelesi-mix.html">Termelési mix átalakulása</a></li><li><a href="elemzesek/megujulok-es-szabalyozas.html">Megújulók és szabályozás</a></li><li><a href="elemzesek/kiesesek-es-importigeny.html">Kiesések és importigény</a></li><li><a href="elemzesek/co2-intenzitas.html">CO₂-intenzitás</a></li><li><a href="elemzesek/szezonalis-trendek.html">Szezonális trendek</a></li></ul></noscript>
