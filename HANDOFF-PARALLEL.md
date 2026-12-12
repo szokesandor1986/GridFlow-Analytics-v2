@@ -20,3 +20,9 @@ No database changes, data recollection, or production publication performed.
 - `7d0d71c`: solar generation share observations require all eight generation groups.
 - `1d2f6c1`: regression assertion for incomplete generation mix.
 - Check latest parallel-validation workflow result before integration; browser tests remain outstanding.
+
+## Daily generation mix
+- Previous CI runs 49033101444, 49033115681, 49033118889, 49033131918 verified successful.
+- `3e567f8`: generationSummary integrates technology-specific MWh, calculates shares on identical complete nonnegative eight-group hours, excludes duplicate timestamps, reports observed hourly load extrema and coverage.
+- `b2fcf2d`: bilingual responsive mix strip, eight technology rows and UTC/local load extrema. Shares and individual energy sums intentionally have separate coverage bases.
+- Added nine regression assertions. Latest CI and browser layout still require verification. No deploy.
