@@ -2,6 +2,15 @@
 (function(){
 "use strict";
 const en=Object.freeze({
+"A pillanatkép órája:":"Snapshot hour:",
+"DEMO adat: szintetikus, nem valós mérés.":"DEMO data: synthetic, not actual measurements.",
+"Az ENTSO-E a legutóbbi órát általában 1–2 órás késéssel közli.":"ENTSO-E typically publishes the latest hour with a 1–2 hour delay.",
+"Kattintásra az erőmű műszaki adatlapja jelenik meg.":"Select to view plant technical data.",
+"narancs = behozatal":"Orange = imports",
+"zöldeskék = kivitel":"Teal = exports",
+"Az erőműjel kitöltése: teli, gyűrűs = termel; üres = 0 MW; halvány = nincs élő mérés. Pulzáló gyűrű: bejelentett kiesés (narancs: nem tervezett, kék: tervezett).":"Plant symbols: filled with ring = generating; empty = 0 MW; faded = no live measurement. Pulsing ring: reported outage (orange: unplanned, blue: planned).",
+"nincs élő mérés":"No live measurement",
+"névleges teljesítmény nem ismert":"Nameplate capacity unknown",
 "Adatok betöltése…":"Loading data…",
 "Ugrás ezen a fejezeten belül":"Jump within this section",
 "Térkép":"Map",
@@ -126,15 +135,17 @@ const en=Object.freeze({
 });
 const originals=new WeakMap(), attrs=new WeakMap();
 let lang="hu";try{const q=new URL(location.href).searchParams.get("lang");const saved=localStorage.getItem("gf-lang");lang=q==="en"||q==="hu"?q:saved==="en"?"en":"hu";}catch(e){}
-const t=(key)=>lang==='en'?(en[key]||key.replace(/^Adatok táblázatban \((\d+) sorozat, (\d+) pont\)$/,'Data table ($1 series, $2 points)')):key;
+const patterns=[["^közölt csoportok: (\\d+)/8; hiányzó ≠ nulla$","Reported groups: $1/8; missing ≠ zero"],["^Az adat (\\d+) órával régebbi; a forrás késik\\.$","Data is $1 hours old; source delayed."],["^\\(budapesti idő\\)\\.$","(Budapest time)."],["^Számított mutatók • (.+) \\(budapesti idő\\) • (\\d+)/8 termelési csoport, (\\d+)/7 határ(.*)$","Calculated indicators • $1 (Budapest time) • $2/8 generation groups, $3/7 borders$4"],["^A hálózati frekvencia percátlaga az elmúlt (\\d+) órában$","Grid frequency minute averages over the past $1 hours"],["^További jelzések: (\\d+)\\.$","Additional alerts: $1."]].map(([p,v])=>[new RegExp(p),v]);patterns.push([/^Adatok táblázatban \((\d+) sorozat, (\d+) pont\)$/,'Data table ($1 series, $2 points)']);
+const known=k=>Object.hasOwn(en,k)||patterns.some(([p])=>p.test(k));
+const t=key=>{if(lang!=='en')return key;if(Object.hasOwn(en,key))return en[key];for(const [p,v] of patterns)if(p.test(key))return key.replace(p,v);return key;};
 const locale=()=>lang==="en"?"en-GB":"hu-HU";
 function translate(root){
  if(!root)return;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
  while(n=walker.nextNode()){if(!n.parentElement||n.parentElement.closest("script,style,textarea,code,pre,[data-i18n-ignore]"))continue;
- const current=n.nodeValue;let o=originals.get(n);if(!o||current!==o.last)o={raw:current,last:current};const k=o.raw.trim();if(!Object.hasOwn(en,k)&&!/^Adatok táblázatban \(\d+ sorozat, \d+ pont\)$/.test(k))continue;const next=o.raw.replace(k,t(k));o.last=next;originals.set(n,o);if(current!==next)n.nodeValue=next;}
+ const current=n.nodeValue;let o=originals.get(n);if(!o||current!==o.last)o={raw:current,last:current};const k=o.raw.trim();if(!known(k))continue;const next=o.raw.replace(k,t(k));o.last=next;originals.set(n,o);if(current!==next)n.nodeValue=next;}
  const els=root.nodeType===1?[root,...root.querySelectorAll("[aria-label],[title],[placeholder]")]:[];
- for(const el of els){let a=attrs.get(el)||{};for(const k of ["aria-label","title","placeholder"]){const cur=el.getAttribute(k);if(cur===null)continue;let o=a[k];if(!o||cur!==o.last)o={raw:cur,last:cur};if(!Object.hasOwn(en,o.raw))continue;const next=t(o.raw);o.last=next;a[k]=o;if(cur!==next)el.setAttribute(k,next);}attrs.set(el,a);}
+ for(const el of els){let a=attrs.get(el)||{};for(const k of ["aria-label","title","placeholder"]){const cur=el.getAttribute(k);if(cur===null)continue;let o=a[k];if(!o||cur!==o.last)o={raw:cur,last:cur};if(!known(o.raw))continue;const next=t(o.raw);o.last=next;a[k]=o;if(cur!==next)el.setAttribute(k,next);}attrs.set(el,a);}
 }
 function apply(){document.documentElement.lang=lang;document.title=lang==="en"?"GridFlow Analytics – Hungarian electricity system":"GridFlow Analytics – a magyar villamosenergia-rendszer most";translate(document.body);const b=document.getElementById("gfLangBtn");if(b){b.textContent=lang==="hu"?"EN":"HU";b.setAttribute("aria-label",lang==="hu"?"Switch to English (partial translation)":"Váltás magyar nyelvre");}const note=document.getElementById("gfLangNote");if(note)note.hidden=lang!=="en";}
 function set(value){if(value!=="hu"&&value!=="en")return;lang=value;try{localStorage.setItem("gf-lang",lang);const u=new URL(location.href);u.searchParams.set("lang",lang);history.replaceState(history.state,"",u);}catch(e){}apply();document.dispatchEvent(new CustomEvent("gf-language",{detail:{lang}}));}
