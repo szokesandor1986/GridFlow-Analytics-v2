@@ -228,6 +228,8 @@
   }
   var tick = false; window.addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; mark(); }); } }, { passive: true });
   mark();
+  // a fejezetek betöltés közben nőnek: a jelölés görgetés nélkül is frissüljön (különben a betöltés előtti állapot ragad meg)
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; mark(); }); } }).observe(document.body);
 
   // a menü tényleges magassága: a rögzített szűrősávok (időablak, ország) ez alatt tapadnak meg
   function navH() { var h = $("header.site"); document.documentElement.style.setProperty("--nav-h", (h ? Math.ceil(h.getBoundingClientRect().height) : 64) + "px"); }
