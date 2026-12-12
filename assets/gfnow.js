@@ -51,7 +51,7 @@
   N.mount = function (host) {
     host.innerHTML = '<div class="now dash">' +
       '<header class="panel dash-top"><div class="dt-title"><h1>A magyar villamosenergia-rendszer állapota</h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
-      '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div><div class="dt-pano" id="dtPano"></div></header>' +
+      '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><div class="now-when" id="nowWhen"></div></div><div class="dt-pano" id="dtPano"></div></header>' +
       '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
@@ -81,10 +81,7 @@
     host.querySelector("#nowNums").innerHTML = rows.join("");
     var when = host.querySelector("#nowWhen");
     if (m) {
-      var lagH = (nowMs - Date.parse(m.ts)) / 36e5;
-      when.innerHTML = "A pillanatkép órája: <b>" + esc(dhm.format(new Date(m.ts))) + "</b> (budapesti idő)." +
-        (lagH > 3.5 ? ' <span class="lag">Az adat ' + Math.round(lagH) + " órával régebbi; a forrás késik.</span>" : " Az ENTSO-E a legutóbbi órát általában 1–2 órás késéssel közli.") +
-        (S.demo ? ' <b>DEMO adat: szintetikus, nem valós mérés.</b>' : "");
+      when.innerHTML = root.GF.timeMetaHTML({ dataUtc: m.ts, generatedUtc: E && E.generated_utc, now: nowMs });
     } else when.textContent = "";
 
     // ---- fejléc-panoráma: szemléltető rajz a pillanatkép órájának termeléséből

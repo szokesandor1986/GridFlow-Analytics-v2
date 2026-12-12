@@ -71,6 +71,7 @@ jobs:
           python -I tests/test_wxhist.py
           python -I tests/test_status.py
           python -I tests/test_collector_errors.py
+          node tests/test_gflag.js
           python -I tests/test_inertia.py
           python -I tests/test_fingrid.py
           node tests/test_gfinertia.js

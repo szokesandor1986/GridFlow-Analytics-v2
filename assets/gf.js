@@ -192,6 +192,31 @@
     if (!isFinite(t)) return null;
     return Math.max(0, ((now == null ? Date.now() : +new Date(now)) - (t + (spanH == null ? 1 : spanH) * 36e5)) / 36e5);
   };
+  // Separate the reported interval, collection-run timestamp, source delay, and age of the collected file.
+  GF.timeMeta = function (o) {
+    o = o || {};
+    var now = o.now == null ? Date.now() : +new Date(o.now);
+    var data = o.dataUtc ? +new Date(o.dataUtc) : NaN;
+    var generated = o.generatedUtc ? +new Date(o.generatedUtc) : NaN;
+    return {
+      dataUtc: isFinite(data) ? new Date(data).toISOString() : null,
+      generatedUtc: isFinite(generated) ? new Date(generated).toISOString() : null,
+      sourceLagH: isFinite(generated) ? GF.lagH(o.dataUtc, generated, o.dataSpanH) : null,
+      collectionAgeH: isFinite(generated) && isFinite(now) ? Math.max(0, (now - generated) / 36e5) : null
+    };
+  };
+  GF.timeMetaHTML = function (o) {
+    o = o || {};
+    var t = GF.timeMeta(o), span = o.dataSpanH == null ? 1 : o.dataSpanH, period = "nincs adat";
+    if (t.dataUtc) period = GF.stamp(t.dataUtc) + " – " + GF.stamp(new Date(Date.parse(t.dataUtc) + span * 36e5));
+    var run = t.generatedUtc ? GF.stamp(t.generatedUtc) + " · " + (t.collectionAgeH < 1 / 60 ? "most" : GF.ageText(t.collectionAgeH)) : "nem érhető el";
+    var lag = t.sourceLagH == null ? "nem számítható" : t.sourceLagH < 1 / 60 ? "kevesebb mint 1 perc" : GF.durText(t.sourceLagH);
+    return '<dl class="time-meta" aria-label="Adatok időzítése">' +
+      '<div><dt>Adat időszaka · budapesti idő</dt><dd>' + GF.esc(period) + '</dd></div>' +
+      '<div><dt>Gyűjtőfutás indulása</dt><dd>' + GF.esc(run) + '</dd></div>' +
+      '<div><dt>Forráskésés a futáskor</dt><dd>' + GF.esc(lag) + '</dd></div>' +
+      '</dl><p class="time-meta-note">A forráskésés a közölt időszak vége és a gyűjtőfutás indulása közti idő. A Pages-közzététel ezután történik.</p>';
+  };
   // A legkésőbbi óra az engineer.json-ban, amelyre van közölt termelés vagy fogyasztás (a hiányzó érték nem számít).
   GF.lastDataTs = function (E) {
     var ts = E && E.hourly_ts, best = null;

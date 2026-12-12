@@ -34,7 +34,7 @@
   // Ha ilyen nincs, a legutóbbi óra, amelyre a fogyasztás és legalább 5 csoport közölt; a hiányzó részeket az ábra jelzi (hiányzó ≠ nulla).
   S.pickIdx = function (E, nowMs) {
     if (!E || !E.hourly_ts || !E.load || !E.load.actual || !E.generation) return -1;
-    var lim = (nowMs == null ? Date.now() : nowMs) + 3600000, fl = E.flows || {};
+    var lim = nowMs == null ? Date.now() : nowMs, fl = E.flows || {};
     var act = Object.keys(fl).filter(function (c) { var a = fl[c] && fl[c].phys_net; return a && a.some(num); });
     var best = -1;
     for (var i = E.hourly_ts.length - 1; i >= 0; i--) {

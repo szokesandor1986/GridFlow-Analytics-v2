@@ -50,7 +50,7 @@ eq(S.pickIdx(E, now), 24, "5-nél kevesebb termelési csoport: a korábbi órát
 eq(S.pickIdx(null, now), -1, "nincs adat: -1");
 eq(S.model({ E: { hourly_ts: [], load: { actual: [] }, generation: {} }, nowMs: now }), null, "üres adat: nincs modell");
 E = make();
-eq(S.pickIdx(E, Date.parse(H(10)) + 1000), 11, "a jövőbeli órát (több mint 1 órával a jelen után) nem választja");
+eq(S.pickIdx(E, Date.parse(H(10)) + 1000), 10, "a jövőbeli órát akkor sem választja, ha kevesebb mint 1 órára van");
 
 // ---- modell: teljes eset
 let m = S.model({ E: make(), nowMs: now });
