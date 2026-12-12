@@ -84,7 +84,7 @@
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '</div>' +
-      '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowDayPower"></div><div id="nowDayPrice"></div></section>' +
+      '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowDayPower"></div><div id="nowDayPrice"></div><h3>Energetikai összefüggések</h3><p class="now-detail-note" id="nowRamp"></p><div id="nowRelations"></div><div id="nowCorrelation"></div></section>' +
       '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><h3>Termelés technológiánként</h3><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></section>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
@@ -171,6 +171,21 @@
         note.textContent = "Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag" + (S.demo ? " • DEMO" : "");
         root.GFChart.line(host.querySelector("#nowDayPower"),{labels:labels,longLabel:longLabel,series:series,unit:"MW",title:"Teljesítmény",height:300,zero:true});
         root.GFChart.line(host.querySelector("#nowDayPrice"),{labels:labels,longLabel:longLabel,series:[{id:"price",label:"Day-ahead ár (HU)",values:day.price,color:"#8170B0"}],unit:"€/MWh",title:"Villamosenergia-ár",height:190,zero:true,dec:2});
+        var actualNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="measured"?v:null;});
+        var forecastNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="forecast"?v:null;});
+        var ramp = day.ramp;
+        host.querySelector("#nowRamp").textContent = ramp ? "Legnagyobb háromórás nettóterhelés-változás (14–22 óra): " + f0(ramp.delta) + " MW; " + f0(ramp.avg) + " MW/h; " + labels[ramp.from] + "–" + labels[ramp.to] + (ramp.quality==="forecast"?" (előrejelzést is tartalmaz)":" (közölt adatokból számítva)") : "Az esti rámpához nincs elegendő adat.";
+        root.GFChart.line(host.querySelector("#nowRelations"),{labels:labels,longLabel:longLabel,unit:"MW",height:280,zero:true,title:"Nettó terhelés és termelési válasz",series:[
+          {id:"nl",label:"Nettó terhelés (fogyasztás − nap − szél)",values:actualNL,color:"#64748b"},
+          {id:"nlf",label:"Nettó terhelés – előrejelzett",values:forecastNL,color:"#94a3b8",dash:"5 4"},
+          {id:"gas",label:"Földgáztüzelésű termelés",values:day.gen.gas,color:"#168779"},
+          {id:"solar",label:"Napenergia",values:day.gen.solar,color:"#D8B15F"},
+          {id:"net",label:"Nettó import/export",values:day.netImport,color:"#CE9069"}]});
+        var pairs=day.ts.map(function(t,i){return {x:day.gen.solar[i],y:day.price[i],label:longLabel(i)};}).filter(function(p){return typeof p.x==="number"&&isFinite(p.x)&&typeof p.y==="number"&&isFinite(p.y);});
+        var ch=host.querySelector("#nowCorrelation");
+        ch.textContent="";
+        var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent="Napenergia és órás day-ahead ár: "+pairs.length+" közös adatpont. Együttjárás, nem oksági bizonyíték."; ch.appendChild(summary);
+        if(pairs.length>=2){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:"Napenergia",xUnit:"MW",yLabel:"Day-ahead ár",yUnit:"€/MWh",title:"Napenergia és ár",height:240});}
       }
       sel.addEventListener("change",drawDay); drawDay();
     } else { sel.disabled=true; note.textContent="A napi idősor nem érhető el."; }
