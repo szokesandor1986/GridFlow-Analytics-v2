@@ -160,4 +160,6 @@ eq(em.wind,{mwh:null,n:0},"hiányzó energia nem nulla");
 eq(em.netImport,{mwh:50,n:2},"pozitív nettó importórák integrálása");
 eq(em.netExport,{mwh:20,n:2},"negatív nettó importórák integrálása");
 eq(em.negativePrice,{n:1,valid:2},"negatív órás átlagár és lefedettség");
+const partialMix={n:1,genOk:[true],genTotal:[100],gen:Object.fromEntries(G.GROUPS.map(g=>[g,[g==="other"?null:10]]))};
+eq(G.solarPeak(partialMix),null,"részleges termelési mixből nincs napenergia-részarány");
 console.log("\n%d ellenőrzés rendben", n);
