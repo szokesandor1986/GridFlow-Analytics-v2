@@ -91,7 +91,7 @@
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><details class="now-more"><summary>Termelés és beépített teljesítmény technológiánként</summary><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></details></section>' +
-      '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowEnergySummary" class="now-energy-summary"></div><div id="nowDayPower"></div><div id="nowDayPrice"></div><h3>Energetikai összefüggések</h3><p class="now-detail-note" id="nowRamp"></p><div id="nowRelations"></div><div id="nowCorrelation"></div></section>' +
+      '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowEnergySummary" class="now-energy-summary"></div><div id="nowGenerationSummary"></div><div id="nowDayPower"></div><div id="nowDayPrice"></div><h3>Energetikai összefüggések</h3><p class="now-detail-note" id="nowRamp"></p><div id="nowRelations"></div><div id="nowCorrelation"></div></section>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div></div>';
     root.GFPlants3.shared().then(function (S) { if (!controller.signal.aborted) build(host, S, controller.signal); });
   };
@@ -187,6 +187,24 @@
           var coverage=document.createElement("small");coverage.textContent=pair[1].n+"/"+expected+tr(" érvényes óra"," valid hours")+(pair[1].n!==expected?tr(" · részleges"," · partial"):"");
           card.append(label,value,coverage);eh.append(card);
         });
+        var mix=root.GFDay.generationSummary(day), mh=host.querySelector("#nowGenerationSummary");
+        mh.replaceChildren();
+        var mt=document.createElement("h3");mt.textContent=tr("Napi termelési szerkezet","Daily generation mix");mh.append(mt);
+        var mn=document.createElement("p");mn.className="now-detail-note";mn.textContent=tr("Részarányok kizárólag közös, teljes termelési órákból: ","Shares based only on common complete generation hours: ")+mix.commonHours+"/"+expected+" h"+(mix.commonTotal===null?"":" · "+f0(mix.commonTotal)+" MWh")+(S.demo?" · DEMO":"");mh.append(mn);
+        var names={nuclear:tr("Atomenergia","Nuclear"),gas:tr("Földgáz","Gas"),coal:tr("Szén","Coal"),solar:tr("Napenergia","Solar"),wind:tr("Szélenergia","Wind"),bio:tr("Bioenergia","Bioenergy"),hydro:tr("Vízenergia","Hydro"),other:tr("Egyéb","Other")};
+        var colors={nuclear:"#8170B0",gas:"#CE9069",coal:"#84909d",solar:"#D8B15F",wind:"#76B9CA",bio:"#168779",hydro:"#4989C3",other:"#a0a0a0"};
+        var strip=document.createElement("div");strip.style.cssText="display:flex;height:14px;border-radius:4px;overflow:hidden;margin:12px 0;background:var(--grid)";
+        strip.setAttribute("aria-hidden","true");mh.append(strip);
+        root.GFDay.GROUPS.forEach(function(g){var q=mix.by[g];if(q.share>0){var seg=document.createElement("span");seg.style.cssText="width:"+q.share+"%;background:"+colors[g];strip.append(seg);}});
+        var grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px";mh.append(grid);
+        root.GFDay.GROUPS.forEach(function(g){
+          var q=mix.by[g],row=document.createElement("div");row.style.cssText="padding:8px 10px;border-inline-start:3px solid "+colors[g];
+          var name=document.createElement("strong");name.textContent=names[g];
+          var value=document.createElement("div");value.textContent=(q.mwh===null?"—":f0(q.mwh)+" MWh")+" · "+q.n+"/"+expected+" h";
+          var share=document.createElement("small");share.textContent=tr("Közös órák részaránya: ","Share in common hours: ")+(q.share===null?"—":q.share.toLocaleString(root.GFI18n&&root.GFI18n.language==="en"?"en-GB":"hu-HU",{maximumFractionDigits:1})+"%");
+          row.append(name,value,share);grid.append(row);
+        });
+        var extrema=document.createElement("p");extrema.className="now-detail-note";extrema.textContent=mix.peak?tr("Közölt órás fogyasztás maximuma: ","Maximum reported hourly load: ")+f0(mix.peak.mw)+" MW ("+dhm.format(new Date(mix.peak.ts))+" / "+mix.peak.ts+"); "+tr("minimuma: ","minimum: ")+f0(mix.low.mw)+" MW ("+dhm.format(new Date(mix.low.ts))+" / "+mix.low.ts+") · "+mix.loadHours+"/"+expected+" h":tr("Nincs közölt fogyasztási érték.","No reported load values.");mh.append(extrema);
         root.GFChart.line(host.querySelector("#nowDayPower"),{exportLabel:sel.value+(S.demo?" · DEMO":""),labels:labels,longLabel:longLabel,series:series,unit:"MW",title:tr("Teljesítmény","Power"),height:300,zero:true});
         root.GFChart.line(host.querySelector("#nowDayPrice"),{exportLabel:sel.value+(S.demo?" · DEMO":""),labels:labels,longLabel:longLabel,series:[{id:"price",label:tr("Day-ahead ár (HU)","Day-ahead price (HU)"),values:day.price,color:"#8170B0"}],unit:"€/MWh",title:tr("Villamosenergia-ár","Electricity price"),height:190,zero:true,dec:2});
         var actualNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="measured"?v:null;});
