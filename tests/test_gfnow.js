@@ -50,6 +50,13 @@ ok(calm.state === "calm" && calm.nOk === 2 && calm.nNo === 1, "nincs jelzés: ny
 const al = N.watchModel({ alerts: [1, 2, 3, 4].map(i => ({ title: "t" + i, value: i, unit: "MW", when: "most", summary: "s", level: "info", kind: "k" })), checks: [] });
 ok(al.state === "alert" && al.lines.length === 3 && al.n === 4, "legfeljebb három sor látszik, az összes darabszám megmarad");
 
+// ---- számok felfutása: csak vizuális; a végén az eredeti szöveg áll, hiányzó érték nem animálódik
+ok(JSON.stringify(N.parseHu("1\u00a0286")) === '{"v":1286,"d":0}', "parseHu: ezres tagolás");
+ok(JSON.stringify(N.parseHu("49,972")) === '{"v":49.972,"d":3}', "parseHu: tizedesvessző és tizedesszám");
+ok(N.parseHu("nincs adat") === null && N.parseHu("–") === null && N.parseHu("") === null, "parseHu: nem szám → null (nincs animáció)");
+ok(N.easeOut(0) === 0 && N.easeOut(1) === 1 && N.easeOut(0.5) > 0.5 && N.easeOut(2) === 1, "easeOut: 0..1, lassuló");
+ok(N.countUp({ firstChild: null }, 100) === false, "countUp: szövegcsomópont nélkül nem fut");
+
 // ---- a fájlokban nincs „áram” az energia helyén, és nincs találgatás
 const src = fs.readFileSync(path.join(ROOT, "assets/gfnow.js"), "utf8");
 ok(!/villamos áram|áramtermel|áramfogyaszt|áramrendszer|áramár/i.test(src), "a szövegekben nincs „áram” az energia helyén");
