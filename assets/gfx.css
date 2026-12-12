@@ -392,3 +392,19 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
   .net-detail{grid-area:det;contain:size;max-height:none;min-height:300px}
 }
 .net-nocn .net-key li:nth-child(-n+3){display:none}
+
+/* Áttekintés: mélység és finom mozgás (a szín csak keret, az adat változatlan) */
+.dash-top{background:radial-gradient(110% 150% at 0% 0%,color-mix(in srgb,var(--link) 10%,transparent),transparent 58%),radial-gradient(80% 130% at 100% 0%,color-mix(in srgb,var(--brass,#c9a24d) 9%,transparent),transparent 62%),var(--panel);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),0 16px 36px -22px color-mix(in srgb,#000 70%,transparent)}
+.dt-fv{text-shadow:0 0 22px color-mix(in srgb,var(--link) 38%,transparent)}
+.dt-fv.nd{text-shadow:none}
+.dt-spark polyline{stroke-width:2;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--link) 55%,transparent))}
+.dash-kpis>div{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 4.5%,var(--panel)),var(--panel));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),0 10px 22px -16px color-mix(in srgb,#000 75%,transparent)}
+.dash-kpis dd{text-shadow:0 0 18px color-mix(in srgb,var(--link) 22%,transparent)}
+.dash-kpis dd.nd{text-shadow:none}
+.dash-map{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),0 18px 40px -26px color-mix(in srgb,#000 75%,transparent)}
+.dash-map .gm{box-shadow:inset 0 0 70px -10px color-mix(in srgb,#000 55%,transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .dash-kpis>div{transition:transform .2s var(--ease-out,ease-out),border-color .2s,box-shadow .2s}
+  .dash-kpis>div:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--link) 45%,var(--panel-line));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 14px 26px -16px color-mix(in srgb,#000 80%,transparent)}
+  .dt-fs,.dt-fv{transition:color .6s,text-shadow .6s}
+}

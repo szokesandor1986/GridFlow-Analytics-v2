@@ -47,15 +47,38 @@
       n: R.alerts.length, nOk: nOk, nNo: nNo };
   };
 
+
+  // Számjegyek szépen „beúsznak”: a kijelzett érték hu-HU formátumú szövegből olvasható vissza, és ugyanazzal a tizedesszámmal fut fel.
+  // Csak vizuális átmenet a már lekért értékig; a végén mindig az eredeti szöveg áll, így semmilyen közbenső szám nem „adat”.
+  N.parseHu = function (t) {
+    var x = String(t == null ? "" : t).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+    return /^-?\d+(\.\d+)?$/.test(x) ? { v: parseFloat(x), d: (x.split(".")[1] || "").length } : null;
+  };
+  N.easeOut = function (t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - Math.pow(1 - t, 3); };
+  N.countUp = function (el, ms) {
+    var q = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : null; if (!q) return false;
+    var orig = q.nodeValue, p = N.parseHu(orig); if (!p) return false;
+    var mm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: no-preference)"); if (!mm || !mm.matches) return false;
+    var fmt = new Intl.NumberFormat("hu-HU", { minimumFractionDigits: p.d, maximumFractionDigits: p.d }), t0 = null;
+    function step(ts) {
+      if (t0 == null) t0 = ts;
+      var k = (ts - t0) / (ms || 800);
+      if (k >= 1) { q.nodeValue = orig; return; }
+      q.nodeValue = fmt.format(p.v * N.easeOut(k));
+      root.requestAnimationFrame(step);
+    }
+    root.requestAnimationFrame(step); return true;
+  };
+
   // ------------------------------------------------------------------ nézet
   N.mount = function (host) {
     host.innerHTML = '<div class="now dash">' +
       '<header class="panel dash-top"><div class="dt-title"><h1>A magyar villamosenergia-rendszer állapota</h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
-      '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><div class="now-when" id="nowWhen"></div></div><div class="dt-pano" id="dtPano"></div></header>' +
+      '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div><div class="dt-pano" id="dtPano"></div></header>' +
+      '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
       '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
-      '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
       '</div>' +
       '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
@@ -79,9 +102,13 @@
     row("Frekvencia", m && m.freq ? "percátlag, " + hm.format(new Date(m.freq.ts)) : "Energy-Charts", m && m.freq ? f3(m.freq.hz) : null, "Hz");
     row("Day-ahead ár (HU)", price ? "HUPX/ENTSO-E, " + hm.format(new Date(price.ts)) : "ENTSO-E", price ? f0(price.v) : null, "€/MWh");
     host.querySelector("#nowNums").innerHTML = rows.join("");
+    Array.prototype.forEach.call(host.querySelectorAll("#nowNums dd:not(.nd)"), function (d) { N.countUp(d, 900); });
     var when = host.querySelector("#nowWhen");
     if (m) {
-      when.innerHTML = root.GF.timeMetaHTML({ dataUtc: m.ts, generatedUtc: E && E.generated_utc, now: nowMs });
+      var lagH = (nowMs - Date.parse(m.ts)) / 36e5;
+      when.innerHTML = "A pillanatkép órája: <b>" + esc(dhm.format(new Date(m.ts))) + "</b> (budapesti idő)." +
+        (lagH > 3.5 ? ' <span class="lag">Az adat ' + Math.round(lagH) + " órával régebbi; a forrás késik.</span>" : " Az ENTSO-E a legutóbbi órát általában 1–2 órás késéssel közli.") +
+        (S.demo ? ' <b>DEMO adat: szintetikus, nem valós mérés.</b>' : "");
     } else when.textContent = "";
 
     // ---- fejléc-panoráma: szemléltető rajz a pillanatkép órájának termeléséből
