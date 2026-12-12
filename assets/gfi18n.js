@@ -2,6 +2,15 @@
 (function(){
 "use strict";
 const en=Object.freeze({
+"A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.":"Latest reported hour of public data: electricity demand, generation and physical cross-border flows.",
+"Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa":"Zoom: +/− buttons, double click, Ctrl + scroll; EU button: Europe",
+"A rendkívüli jelenségek ellenőrzése…":"Checking unusual system conditions…",
+"Beépített":"Installed capacity",
+"Kihasználtság":"Capacity utilisation",
+"Termelési részarány":"Generation share",
+"nincs adat":"No data",
+"Az érték kívül esik a 0–100%-os tartományon; ellenőrizendő adatlefedettség.":"Value outside the 0–100% range; data coverage requires verification.",
+"Mintavételi egység":"Sample unit",
 "A magyar villamosenergia-rendszer állapota":"Hungarian electricity system status",
 "Részletes rendszerállapot":"Detailed system status",
 "A jelzés részletei és a küszöbök":"Indicator details and thresholds",
