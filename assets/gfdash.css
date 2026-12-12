@@ -242,3 +242,17 @@ header.site.spa-head :is(a,button):focus-visible{outline:2px solid var(--focus);
 .spa-now .now-detail-grid p{font-size:12px;color:var(--ink2);margin:0;line-height:1.45}
 @media(max-width:850px){.spa-now .now-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.spa-now .now-detail-grid{grid-template-columns:1fr}}
+
+/* Stage 04C: technology capacity cards below the original animated SVG. */
+.spa-now .now-mix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.spa-now .now-mix-item{min-width:0;padding:12px;border:1px solid var(--panel-line,var(--grid));border-top:3px solid var(--tech);border-radius:6px}
+.spa-now .now-mix-item h4{margin:0 0 10px;font-size:15px}
+.spa-now .now-mix-item dl{margin:0;display:grid;gap:8px}
+.spa-now .now-mix-item dt{font-size:12px;color:var(--ink2)}
+.spa-now .now-mix-item dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.spa-now .now-mix-item dl>div:first-child dd{font-size:clamp(20px,2vw,27px)}
+.spa-now .now-mix-track{height:6px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:12px}
+.spa-now .now-mix-track i{display:block;height:100%;background:var(--tech)}
+.spa-now .now-mix-item p{font-size:12px;color:var(--ink2)}
+@media(max-width:1000px){.spa-now .now-mix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.spa-now .now-mix{grid-template-columns:1fr}}
