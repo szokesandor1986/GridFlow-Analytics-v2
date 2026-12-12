@@ -88,7 +88,8 @@
     cache = Promise.all([j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-frequency.json" : "frequency.json"),
       j(demo ? "demo-history.json" : "history.json"), j(demo ? "demo-hupx.json" : "hupx.json"), j("plants3.json", { static: true })]).then(function (r) {
       var ref = (r[0] && r[0].generated_utc) || (r[1] && r[1].generated_utc);
-      return { D: r[0], E: r[1], F: r[2], H: r[3], X: r[4], P: r[5], demo: demo || !!((r[0] && r[0].demo) || (r[1] && r[1].demo)), ref: ref, nowMs: demo && ref ? Date.parse(ref) : Date.now() };
+      var X = r[4]; if (!demo && X && X.demo) X = null; // demo-fájl soha nem jelenhet meg valós módban
+      return { D: r[0], E: r[1], F: r[2], H: r[3], X: X, P: r[5], demo: demo || !!((r[0] && r[0].demo) || (r[1] && r[1].demo)), ref: ref, nowMs: demo && ref ? Date.parse(ref) : Date.now() };
     });
     return cache;
   };
