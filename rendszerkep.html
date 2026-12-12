@@ -13,8 +13,21 @@
 <script src="assets/gfhomefb.js" defer></script>
 <script src="assets/gfplants.js" defer></script>
 <script src="assets/gfsystem.js" defer></script>
+<script src="assets/gfsankey.js" defer></script>
 <style>
 .rk-card{padding:18px 18px 14px}
+.sk-svg{display:block;width:100%;max-width:1100px;height:auto;margin:6px auto 0}
+.sk-link{fill:none;opacity:.4;transition:opacity .2s}
+.sk-hl .sk-link{opacity:.1}.sk-hl .sk-link.sk-on{opacity:.8}
+.sk-t{fill:var(--ink);font:500 13.5px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sk-v{font-weight:700;font-variant-numeric:tabular-nums}
+.sk-bar{rx:2}
+.sk-mid{fill:var(--ink2);opacity:.5}
+.sk-midt{fill:var(--ink2);font:700 12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.03em}
+.sk-node{cursor:default;outline:none}.sk-node:focus-visible .sk-bar{stroke:var(--ink);stroke-width:2}
+.sk-node:hover .sk-t,.sk-node:focus .sk-t{text-decoration:underline}
+#skCard h2{margin:0 0 4px;font-size:19px}
+#skCard .sub{margin:0 0 6px}
 .rk-svg{max-width:1100px;margin:0 auto}
 .rk-t{fill:var(--ink);font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .rk-h{fill:var(--ink2);font-size:12px;font-weight:700;letter-spacing:.09em}
@@ -79,6 +92,13 @@
     <div class="rk-foot" id="rkFoot"></div>
     <details class="how"><summary>Az ábra értékei szövegesen</summary><div id="rkText"></div></details>
   </section>
+  <section class="card rk-card" id="skCard" aria-label="Energiamérleg: honnan jön és hová megy a villamos energia">
+    <h2>Energiamérleg: honnan jön és hová megy</h2>
+    <p class="sub">Balra a hazai termelés és az import, jobbra a hazai fogyasztás és az export, ugyanarra az órára, amelyet a fenti ábra és az Időgép mutat. A sáv szélessége a teljesítménnyel arányos.</p>
+    <div id="sk"></div>
+    <div class="rk-foot" id="skFoot"></div>
+    <details class="how"><summary>Az energiamérleg értékei szövegesen</summary><div id="skText"></div></details>
+  </section>
 </main>
 <script>
 (function () {
@@ -88,7 +108,7 @@
   var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
 
   function start() {
-    if (!window.GFSystem || !window.GFQ || !window.GFHomeFb) { setTimeout(start, 20); return; }
+    if (!window.GFSystem || !window.GFSankey || !window.GFQ || !window.GFHomeFb) { setTimeout(start, 20); return; }
     var Q = window.GFQ;
     Promise.all([j(demo ? "demo-engineer.json" : "engineer.json"), j(demo ? "demo-data.json" : "data.json"), j(demo ? "demo-frequency.json" : "frequency.json"), GF.getJson("plants3.json", { static: true }).catch(function () { return null; })]).then(function (r) {
       GF.loaded();
@@ -125,6 +145,13 @@
         $("rkFoot").innerHTML = foot;
         var h = '<table class="rk-tbl"><tbody>' + GFSystem.textRows(m).map(function (x) { return "<tr><th scope=\"row\">" + GF.esc(x[0]) + "</th><td>" + GF.esc(x[1]) + "</td></tr>"; }).join("") + "</tbody></table>";
         $("rkText").innerHTML = h;
+        // ---- energiamérleg (Sankey) ugyanarra az órára
+        var lay = GFSankey.mount($("sk"), m), sf = "";
+        sf += L(Q.chipHTML("measured", "ENTSO-E", hm(when)) + " termelés, fogyasztás, fizikai nettó határáramlás (az óra átlagteljesítménye)");
+        if (m.residual != null) sf += L(Q.chipHTML("calculated", "GridFlow", "") + " nem közölt rész = fogyasztás − közölt termelés − nettó import (kis termelők, háztartási napelemek, veszteség)");
+        else if (lay && lay.gap >= 1) sf += L("Nem minden termelési csoport vagy határ közölt ebben az órában, ezért a két oldal összege nem egyenlő (a különbség " + GF.esc(GF.nf(lay.gap, 0)) + " MW): a hiányzó adat nem nulla, csak nem ismert.");
+        $("skFoot").innerHTML = sf;
+        $("skText").innerHTML = '<table class="rk-tbl"><tbody>' + GFSankey.rows(m).map(function (x) { return "<tr><th scope=\"row\">" + GF.esc(x[0]) + "</th><td>" + GF.esc(x[1]) + "</td></tr>"; }).join("") + "</tbody></table>";
         return m;
         }
         var m0 = show(null); if (!m0) return;
