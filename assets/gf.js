@@ -39,8 +39,8 @@
     { href: "magyarazo.html", t: "Hogyan működik?" },
     { href: "idojaras.html", t: "Időjárási adatok" },
     { href: "aszaly.html", t: "Aszály és talaj" },
-    { href: "forgotomeg.html", t: "Forgó tömeg (becslés)" },
-    { href: "stresszradar.html", t: "Stresszradar" },
+    { href: "forgotomeg.html", t: "Rendszer-tehetetlenség (becslés)" },
+    { href: "stresszradar.html", t: "Kiegyenlítő energia" },
     { href: "foldgaz.html", t: "Földgáz és tárolók" },
     { href: "nemzetkozi.html", t: "Nemzetközi összehasonlítás" },
     { href: "modszertan.html", t: "Módszertan és adatforrások", also: ["stilus.html"] }
