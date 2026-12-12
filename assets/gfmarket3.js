@@ -72,6 +72,8 @@
       .filter(function (r) { return r.mw >= minMw; }).sort(function (x, y) { return y.mw - x.mw; });
   };
   // A nyíl vastagsága (képpont): négyzetgyökös skála, hogy a kisebb áramlások is látszanak.
+  // Minél nagyobb az áramlás, annál sűrűbben „fut” a szaggatás (2,4 s … 0,9 s körönként): a mozgás is a teljesítményt mutatja.
+  P.flowSpeed = function (mw, vmax) { var r = num(mw) && vmax > 0 ? Math.sqrt(Math.max(0, mw) / vmax) : 0; return 2.4 - 1.5 * r; };
   P.arrowWidth = function (mw, vmax) { var r = num(mw) && vmax > 0 ? Math.sqrt(Math.max(0, mw) / vmax) : 0; return 1.2 + 4.8 * r; };
   // Az áramlás-időtengely (flow_ts) indexe a piaci időponthoz (az ár-időtengely i. eleméhez).
   P.flowIdx = function (E, i) { return !E || !E.ts || i < 0 || !E.flow_ts ? -1 : (function () { var j = P.idxOfTs(E.flow_ts, Date.parse(E.ts[i])); return j >= 0 && E.flow_ts[j] === E.ts[i] ? j : -1; })(); };
@@ -213,7 +215,7 @@
       rows.forEach(function (r) {
         var a = anchor[r.from], b = anchor[r.to], w = P.arrowWidth(r.mw, vmax), hu = r.from === "HU" || r.to === "HU";
         var g = map.el("g", { class: "mk-arrow" + (hu ? " hu" : "") }, flowG);
-        map.el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), "stroke-width": w.toFixed(1), class: "ln", "vector-effect": "non-scaling-stroke" }, g);
+        map.el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), "stroke-width": w.toFixed(1), class: "ln", "vector-effect": "non-scaling-stroke", style: "animation-duration:" + P.flowSpeed(r.mw, vmax).toFixed(2) + "s" }, g);
         var hit = map.el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), "stroke-width": 14, class: "hit gm-own", "vector-effect": "non-scaling-stroke" }, g);
         var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         var hg = map.el("g", { transform: "translate(" + mid[0].toFixed(1) + "," + mid[1].toFixed(1) + ")", "pointer-events": "none" }, g), hi = map.el("g", {}, hg);

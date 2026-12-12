@@ -34,7 +34,7 @@
   // Ha ilyen nincs, a legutóbbi óra, amelyre a fogyasztás és legalább 5 csoport közölt; a hiányzó részeket az ábra jelzi (hiányzó ≠ nulla).
   S.pickIdx = function (E, nowMs) {
     if (!E || !E.hourly_ts || !E.load || !E.load.actual || !E.generation) return -1;
-    var lim = nowMs == null ? Date.now() : nowMs, fl = E.flows || {};
+    var lim = (nowMs == null ? Date.now() : nowMs) + 3600000, fl = E.flows || {};
     var act = Object.keys(fl).filter(function (c) { var a = fl[c] && fl[c].phys_net; return a && a.some(num); });
     var best = -1;
     for (var i = E.hourly_ts.length - 1; i >= 0; i--) {
@@ -48,11 +48,31 @@
     return best;
   };
 
+  // A percenkénti frekvenciasor adott óra (tMs-től egy órán át) szerinti átlaga; null, ha kevesebb mint 30 mért perc van.
+  S.hourMean = function (mn, tMs) {
+    if (!mn || !mn.mean || !mn.t0) return null;
+    var step = (mn.step || 60) * 1000, t0 = Date.parse(mn.t0), a = Math.ceil((tMs - t0) / step), b = Math.ceil((tMs + 3600000 - t0) / step) - 1, sum = 0, c = 0;
+    for (var i = Math.max(0, a); i <= b && i < mn.mean.length; i++) if (num(mn.mean[i])) { sum += mn.mean[i]; c++; }
+    return c >= 30 * 60000 / step ? { mean: sum / c, n: c } : null;
+  };
+  // Az időgép órái: legfeljebb az utolsó n óra, amelyre a fogyasztás és legalább 5 termelési csoport közölt (jövőbeli óra nincs).
+  S.replayIdxs = function (E, nowMs, n) {
+    var out = [];
+    if (!E || !E.hourly_ts || !E.load || !E.load.actual || !E.generation) return out;
+    var lim = (nowMs == null ? Date.now() : nowMs) + 3600000;
+    for (var i = E.hourly_ts.length - 1; i >= 0 && out.length < (n || 48); i--) {
+      if (Date.parse(E.hourly_ts[i]) > lim || !num(E.load.actual[i])) continue;
+      var c = 0; for (var g in E.generation) if (E.generation[g] && num(E.generation[g][i])) c++;
+      if (c >= 5) out.unshift(i);
+    }
+    return out;
+  };
+
   // A teljes modell az ábrához. Visszatérés: null, ha nincs fogyasztási és termelési adat.
   S.K_HZ = 15000; // MW/Hz, a kontinentális szinkronövezet névleges frekvenciatényezője (ENTSO-E üzemi kézikönyv)
   S.model = function (o) {
-    var E = o && o.E, D = o && o.D, F = o && o.F, idx = S.pickIdx(E, o && o.nowMs);
-    if (idx < 0) return null;
+    var E = o && o.E, D = o && o.D, F = o && o.F, idx = o && o.idx != null ? o.idx : S.pickIdx(E, o && o.nowMs);
+    if (idx < 0 || !E || !E.hourly_ts || idx >= E.hourly_ts.length || !E.load || !num(E.load.actual && E.load.actual[idx])) return null;
     var ts = E.hourly_ts[idx], t = Date.parse(ts), m = { idx: idx, ts: ts };
     var G = E.generation, n = 0, tot = 0;
     m.gen = S.TECH.map(function (tk) {
@@ -94,7 +114,16 @@
     // frekvencia
     m.freq = null;
     var mn = F && F.minute;
-    if (mn && mn.mean && mn.t0) { var k = lastIdx(mn.mean, function (i) { return num(mn.mean[i]); }); if (k >= 0) m.freq = { hz: mn.mean[k], ts: new Date(Date.parse(mn.t0) + k * (mn.step || 60) * 1000).toISOString() }; }
+    if (mn && mn.mean && mn.t0) {
+      if (o.idx != null) {
+        // visszajátszás: a kiválasztott óra percenkénti értékeinek átlaga (legalább 30 percnyi adat kell hozzá)
+        var h = S.hourMean(mn, t);
+        if (h) m.freq = { hz: h.mean, ts: ts, hourly: true };
+      } else {
+        var k = lastIdx(mn.mean, function (i) { return num(mn.mean[i]); });
+        if (k >= 0) m.freq = { hz: mn.mean[k], ts: new Date(Date.parse(mn.t0) + k * (mn.step || 60) * 1000).toISOString() };
+      }
+    }
     // Teljesítmény-egyensúly: mennyi termelés hiányzik (vagy van többlet), hogy a frekvencia pontosan 50 Hz legyen.
     // Becslés: ΔP = (50 − f) · K, ahol K a szinkronövezet hálózati teljesítmény-frekvencia tényezője (ENTSO-E: kb. 15 000 MW/Hz).
     // Az egész kontinentális szinkronövezetre érvényes, nem csak Magyarországra; a pontossága nagyságrendi.
@@ -252,7 +281,7 @@
     box(g, bal.x, bal.y, bal.w, bal.h);
     text(g, bal.x + 16, bal.y + 26, "Rendszeregyensúly", "rk-h");
     if (m.freq) text2(g, bal.x + 16, bal.y + 66, [[nf(m.freq.hz, 3), "rk-bigm"], [" Hz", "rk-n rk-mu"]]); else text(g, bal.x + 16, bal.y + 66, "nincs adat", "rk-n rk-mu");
-    text(g, bal.x + 16, bal.y + 84, "hálózati frekvencia" + (m.freq && window.GF && GF.stamp ? ", " + (/(\d{1,2}:\d{2})/.exec(GF.stamp(m.freq.ts)) || [0, ""])[1] : ""), "rk-sm rk-mu");
+    text(g, bal.x + 16, bal.y + 84, "hálózati frekvencia" + (m.freq && m.freq.hourly ? ", órás átlag" : m.freq && window.GF && GF.stamp ? ", " + (/(\d{1,2}:\d{2})/.exec(GF.stamp(m.freq.ts)) || [0, ""])[1] : ""), "rk-sm rk-mu");
     freqGauge(g, bal.x + 16, bal.y + 100, bal.w - 32, m.freq ? m.freq.hz : null);
     var ry = bal.y + 142;
     text(g, bal.x + 16, ry, "Teljesítmény-egyensúly", "rk-sm rk-mu");
@@ -348,7 +377,10 @@
     }
     render();
     if (typeof window !== "undefined") {
-      var t; window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(render, 120); });
+      if (host.__rkOff) host.__rkOff();
+      var t, onR = function () { clearTimeout(t); t = setTimeout(render, 120); };
+      window.addEventListener("resize", onR);
+      host.__rkOff = function () { window.removeEventListener("resize", onR); clearTimeout(t); };
     }
     return m;
   };
