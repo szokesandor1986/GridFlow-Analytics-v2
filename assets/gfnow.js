@@ -244,7 +244,7 @@
       });
       placeCards(cards);
       cards.forEach(drawCard);
-      chipBox.hidden = !chips.length;
+      chipBox.hidden = !chips.length || !host.querySelector("#nlFlow").checked;
       chipBox.innerHTML = chips.sort(function (a, b) { return b.mw - a.mw; }).map(function (k) { return '<li class="' + (k.imp ? "ci" : "ce") + '"><span class="cn">' + esc(k.nm) + '</span><span class="cd">' + (k.imp ? "import" : "export") + '</span><span class="cv">' + f0(k.mw) + ' <small>MW</small></span></li>'; }).join("");
     }
     // a kártyák ne takarják egymást: egyszerű kölcsönös eltolás, majd a térkép szélén belülre és a nagyítógombok mellé igazítás
@@ -297,9 +297,9 @@
     host.querySelector("#nowKey").innerHTML = '<span class="txt">A szaggatott nyíl a fizikai határáramlás összege országonként (nem az egyes távvezetékeket mutatja): <b class="k-imp">narancs = behozatal</b>, <b class="k-exp">zöldeskék = kivitel</b>; a vastagság a MW értékkel nő, a nyíl az energia irányába mozog.</span><span>Az erőműjel kitöltése: teli, gyűrűs = termel; üres = 0 MW; halvány = nincs élő mérés. Pulzáló gyűrű: bejelentett kiesés (narancs: nem tervezett, kék: tervezett).</span>';
     // átviteli hálózat: feszültségszintenként külön szín; a nagyítás Európáig tart (EU gomb)
     var lg = host.querySelector("#nowGridLg"); lg.innerHTML = root.GFMap.gridLegendHTML(); root.GFMap.bindGridLegend(map, lg.querySelector("ul"));
-    map.setGrid(true);
+    Promise.resolve(map.setGrid(true)).then(function(){ if(root.GFNetworkInspector) root.GFNetworkInspector.mount(host.querySelector("#nowMapBox")); });
     host.querySelector("#nlGrid").addEventListener("change", function (e) { map.setGrid(e.target.checked); lg.hidden = !e.target.checked; });
-    host.querySelector("#nlFlow").addEventListener("change", function (e) { map.layers.flows.style.display = e.target.checked ? "" : "none"; nameLabels(!e.target.checked); });
+    host.querySelector("#nlFlow").addEventListener("change", function (e) { map.layers.flows.style.display = e.target.checked ? "" : "none"; nameLabels(!e.target.checked); var chips=host.querySelector("#nowChips"); chips.hidden=!e.target.checked || !chips.children.length; });
     host.querySelector("#nlPlants").addEventListener("change", function (e) { map.layers.plants.style.display = e.target.checked ? "" : "none"; });
 
     // ---- figyelő sor
