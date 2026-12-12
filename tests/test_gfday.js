@@ -151,4 +151,6 @@ eq(G.hourlyPrice({prices},[slots[0],slots[4]]),[1,null],"a magányos negyedóra 
 eq(G.flips({n:3,netImport:[1,null,-1]}),[],"hiányon keresztül nincs irányváltás");
 eq(G.flips({n:2,ts:[slots[0],slots[2]],netImport:[1,-1]}),[],"csak szomszédos órák");
 eq(G.eveningRamp({n:4,hour:[14,15,16,17],ts:[0,1,2,3].map(i=>new Date(Date.UTC(2026,1,1,i)).toISOString()),nl:{values:[1,null,3,4],src:[]}}),null,"belső adathiány esetén nincs rámpa");
+const earlier = new Date(Date.parse(slots[0])-864e5).toISOString();
+eq(G.hourlyPrice({prices:{ts:[earlier,...slots],zones:{HU:[3,0,-2,2,4,900]}}},[earlier,slots[0],slots[4]]),[3,1,null],"vegyes felbontásnál a korábbi órás ár megmarad");
 console.log("\n%d ellenőrzés rendben", n);

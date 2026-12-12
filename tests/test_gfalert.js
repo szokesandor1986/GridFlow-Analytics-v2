@@ -265,4 +265,8 @@ ok(ep.facts.some(f=>f.id==="daNet" && f.text.includes("6/7 borders")), "részleg
 ok(enResult.checks.every(c=>!/[áéíóöőúüű]/i.test(c.label+c.rule+c.now)), "angol ellenőrzési szabályok és értékek");
 ctx.GFI18n.language = "hu";
 eq(A.monthName("2019-01"),"2019. január","visszaváltás magyarra");
+const mixedPrices = {prices:{ts:[iso(D1+HOUR),iso(D2+15*MIN)],zones:{HU:[50,900]}}};
+const mixedDays = A.priceDays(mixedPrices,NOW).days;
+eq(mixedDays[0].hourMax,50,"a korábbi órás ár érvényes");
+eq(mixedDays[1].hourMax,null,"negyedórás csúcs nem órás átlag");
 console.log("\n" + n + " ellenőrzés rendben.");

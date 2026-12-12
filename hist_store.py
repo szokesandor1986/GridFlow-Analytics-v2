@@ -153,6 +153,42 @@ def to_hourly_utc(obj):
     return out.resample("h").mean()
 
 
+def price_grids_utc(obj):
+    """Day-ahead ár: csak teljes, négy különböző negyedórából képzett órás átlag.
+
+    Az első órán belüli időpont budapesti napjától a negyedórás rácsot
+    várjuk el. Az órás korszakban az ár ismétlése csak megjelenítési
+    felbontásváltás. A dátumhatárt a kapott sorból következtetjük ki.
+    """
+    raw = obj.to_frame("v") if isinstance(obj, pd.Series) else obj.copy()
+    raw.index = pd.DatetimeIndex(raw.index).tz_convert("UTC")
+    raw = raw.loc[raw.index.notna()].sort_index()
+    if raw.empty:
+        return raw, raw, None
+    raw = raw.replace([np.inf, -np.inf], np.nan)
+    sub = raw.index[raw.index != raw.index.floor("h")]
+    native = sub[0].floor("h") if len(sub) else None
+    boundary = native.tz_convert(BUD).normalize().tz_convert("UTC") if native is not None else None
+    # Az ütköző, ismételt időbélyeg nem ad egy második mintát.
+    raw.loc[raw.index.duplicated(keep=False)] = np.nan
+    raw = raw.loc[~raw.index.duplicated()]
+    hourly = raw if boundary is None else raw.loc[raw.index < boundary]
+    # Egyetlen, felbontás nélküli minta nem igazol egy teljes órát.
+    if len(raw) == 1 and native is None and raw.index.freq != pd.offsets.Hour():
+        return raw.iloc[:0], raw, None
+    repeated = []
+    for minute in (0, 15, 30, 45):
+        repeated.append(hourly.shift(freq=pd.Timedelta(minutes=minute)))
+    quarter = pd.concat(repeated).sort_index()
+    if boundary is None:
+        return hourly, quarter, None
+    fine = raw.loc[raw.index >= boundary]
+    aligned = fine.loc[fine.index == fine.index.floor("15min")]
+    grouped = aligned.resample("h")
+    means = grouped.mean().where(grouped.count() == 4)
+    return pd.concat([hourly, means]), pd.concat([quarter, aligned]), native
+
+
 def to_quarter_utc(obj):
     """Negyedórás rácsra: ahol a forrás natívan óránkénti volt, ott az órás érték a négy negyedórára ismétlődik (nem interpolálunk);
     a natív negyedórás szakasz érintetlen. Visszaadja a rácsot és az első natív negyedórás időpontot (vagy None)."""
@@ -262,8 +298,13 @@ def save_partition(root, zone, year, cat, df, step=3600, native15_from=None, rep
     old = None if replace else load_partition(root, zone, year, cat, step)
     if old is not None:
         new = new.combine_first(old.reindex(grid))
-        if old.attrs.get("native15_from") and not native15_from:
-            native15_from = old.attrs["native15_from"]
+        # A JSON-ban epoch másodpercek vannak. A pd.Timestamp(int) nanoszekundumot vár.
+        saved = old.attrs.get("native15_from")
+        if saved is not None and grid[0].timestamp() <= saved <= grid[-1].timestamp():
+            prior = pd.Timestamp(saved, unit="s", tz="UTC")
+            native15_from = prior if native15_from is None else min(prior, native15_from)
+        elif saved is not None and native15_from is None:
+            native15_from = pd.Timestamp(saved, unit="s", tz="UTC")
     meta = CATS[cat]
     rf = rnd2 if (meta["unit"] == "€/MWh" or meta.get("prec") == 2) else rnd
     obj = {"schema": SCHEMA, "zone": zone, "cat": cat, "year": year, "t0": int(grid[0].timestamp()), "step": step, "n": len(grid),

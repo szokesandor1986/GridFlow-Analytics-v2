@@ -40,15 +40,16 @@
     var P = D && D.prices && D.prices.zones && D.prices.zones.HU, T = D && D.prices && D.prices.ts;
     if (!P || !T) return hourTs.map(function () { return null; });
     // Detect the cadence across the series, including slots without a price.
-    var slots = new Map(), quarter = false;
+    var slots = new Map(), quarterFrom = null;
     T.forEach(function (ts, i) {
       var t = Date.parse(ts);
       if (!Number.isFinite(t)) return;
-      if (t % H) quarter = true;
+      if (t % H && (quarterFrom == null || t < quarterFrom)) quarterFrom = t;
       slots.set(t, slots.has(t) ? null : P[i]);
     });
+    var boundary = quarterFrom == null ? null : localDate(new Date(quarterFrom).toISOString());
     return hourTs.map(function (ts) {
-      var t = Date.parse(ts), sum = 0, count = quarter ? 4 : 1;
+      var t = Date.parse(ts), sum = 0, count = boundary && localDate(ts) >= boundary ? 4 : 1;
       if (!Number.isFinite(t) || t % H) return null;
       for (var j = 0; j < count; j++) {
         var v = slots.get(t + j * H / 4);

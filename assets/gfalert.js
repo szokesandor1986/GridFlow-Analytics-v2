@@ -84,8 +84,12 @@
   A.priceDays = function (D, nowMs, zone) {
     var P = D && D.prices && D.prices.zones && D.prices.zones[zone || "HU"], ts = D && D.prices && D.prices.ts;
     if (!P || !ts) return null;
-    var today = dayKey(nowMs), tomorrow = nextDay(nowMs), days = {}, step, i, t;
-    step = ts.some(function (v) { return Date.parse(v) % 3600e3; }) ? 900e3 : 3600e3;
+    var today = dayKey(nowMs), tomorrow = nextDay(nowMs), days = {}, i, t;
+    var quarterFrom = ts.reduce(function (from, v) {
+      var at = Date.parse(v);
+      return at % 3600e3 && at < from ? at : from;
+    }, Infinity);
+    var boundary = isFinite(quarterFrom) ? dayKey(quarterFrom) : null;
     for (i = 0; i < ts.length; i++) {
       t = Date.parse(ts[i]);
       if (!isFinite(t) || !num(P[i])) continue;
@@ -94,6 +98,7 @@
       (days[k] = days[k] || { key: k, idx: [] }).idx.push(i);
     }
     var out = Object.keys(days).sort().map(function (k) {
+      var step = boundary && k >= boundary ? 900e3 : 3600e3;
       var d = days[k], mx = -Infinity, mn = Infinity, s = 0, hours = {};
       d.idx.forEach(function (j) {
         var v = P[j], tt = Date.parse(ts[j]), hk = Math.floor(tt / 3600e3);
@@ -118,7 +123,7 @@
       d.peakFrom = Date.parse(ts[d.idx[lo]]); d.peakTo = Date.parse(ts[d.idx[hi]]) + step;
       return d;
     });
-    return { days: out, step: step, zone: zone || "HU" };
+    return { days: out, step: boundary ? 900e3 : 3600e3, zone: zone || "HU" };
   };
 
   // Történeti összevetés: hány hónap csúcs-óraára volt magasabb 2019 óta (a folyamatban lévő, részleges hónap nélkül).
@@ -263,7 +268,7 @@
     R.days.forEach(function (d) {
       var lvl = levelFor(d.max, c);
       if (!lvl) return;
-      var rank = A.histRank(o.H, d.hourMax), dw = dayWord(d.key, o.nowMs), res = R.step < 3600e3 ? " (" + (R.step / 60e3) + tr(" perces)", " min)") : "";
+      var rank = A.histRank(o.H, d.hourMax), dw = dayWord(d.key, o.nowMs), res = d.step < 3600e3 ? " (" + (d.step / 60e3) + tr(" perces)", " min)") : "";
       var summary = tr("A legmagasabb ár", "Peak price") + res + " " + nf(d.max, 2) + " €/MWh, " + hm(d.peakFrom) + "–" + hm(d.peakTo) + tr(" körül. A közölt árak átlaga ", " Budapest time. Mean of reported prices: ") + nf(d.avg, 0) + tr(", a legalacsonyabb ", ", minimum: ") + nf(d.min, 0) + " €/MWh.";
       var hist = null;
       if (rank) {
