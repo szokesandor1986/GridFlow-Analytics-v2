@@ -2,17 +2,63 @@ name: Parallel development validation
 on:
   push:
     branches: [development/gridflow-parallel]
+    paths: ['assets/**', 'index.html', 'tests/**', '.github/workflows/parallel-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: parallel-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check assets/gfday.js && node --check assets/gfnow.js
+      - run: node --check assets/gfday.js && node --check assets/gfnow.js && node --check assets/gfiso-substation.js && node --check assets/gfengineering.js
       - run: node tests/test_gfday.js
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Test and capture actual technology component
+        run: |
+          mkdir -p visual-audit
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for width,theme in [(1280,"dark"),(390,"light")]:
+                  page=browser.new_page(viewport={"width":width,"height":900})
+                  errors=[]
+                  page.on("pageerror",lambda e: errors.append(str(e)))
+                  page.set_content('<html data-theme="'+theme+'"><body><main id="host"></main></body></html>')
+                  for name in ['gf.css','gfx.css','gfnetwork-inspector.css']:
+                      page.add_style_tag(path='assets/'+name)
+                  page.add_script_tag(path='assets/gfiso-substation.js')
+                  page.add_script_tag(path='assets/gfengineering.js')
+                  page.evaluate("GFEngineering.mount(document.getElementById('host'))")
+                  page.locator('.gf-engineering select').select_option('sub')
+                  panel=page.locator('.gfiso-sub')
+                  assert panel.locator('[data-iso-part]').count()==6
+                  assert page.locator('.engineering-scroll svg').count()==1
+                  panel.locator('button[data-id="3"]').click()
+                  assert panel.locator('[aria-live="polite"]').inner_text().startswith('Megszakító')
+                  panel.locator('[data-iso-part="4"]').focus()
+                  page.keyboard.press('Enter')
+                  assert panel.locator('[aria-live="polite"]').inner_text().startswith('Áramváltó')
+                  page.evaluate("window.GFI18n={language:'en'};document.dispatchEvent(new Event('gf-language'))")
+                  assert 'spatial equipment view' in panel.locator('h4').inner_text()
+                  panel.locator('button[data-id="5"]').click()
+                  assert panel.locator('[aria-live="polite"]').inner_text().startswith('Power transformer')
+                  assert not errors, errors
+                  assert panel.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+                  panel.screenshot(path=f'visual-audit/substation-{width}-{theme}.png',animations='disabled')
+                  page.close()
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-substation-visual-audit
+          path: visual-audit/
