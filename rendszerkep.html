@@ -100,7 +100,7 @@
         var foot = L(Q.chipHTML("measured", "ENTSO-E", hm(when)) + " termelés, fogyasztás, határáramlás");
         foot += L(Q.chipHTML("calculated", "GridFlow", "") + " nettó import, nem közölt rész (= fogyasztás − közölt termelés − nettó import)");
         foot += L(m.freq ? Q.chipHTML("measured", "Energy-Charts", hm(GF.stamp(m.freq.ts))) + " frekvencia" : "Frekvencia: nincs adat");
-        if (m.balance) foot += L(Q.chipHTML("calculated", "GridFlow", "") + " a hiányzó vagy felesleges teljesítmény = (50 Hz − mért frekvencia) × 15 000 MW/Hz. Az egész kontinentális szinkronövezetre érvényes becslés, nem magyar mérés; a tényleges frekvenciatényező ennél eltérhet.");
+        if (m.balance) foot += L(Q.chipHTML("calculated", "GridFlow", "") + " a hiányzó vagy felesleges teljesítmény = (50 Hz − mért frekvencia) × 15 000 MW/Hz. Az egész európai (kontinentális) szinkronrendszerre érvényes becslés, nem magyar mérés; a tényleges frekvenciatényező ennél eltérhet.");
         if (m.storage) foot += L("Tárolás: a nyilvános telephelylista (OpenStreetMap) akkumulátoros tárolóinak névleges teljesítménye. A pillanatnyi töltésről és kisütésről nincs nyilvános adat.");
         if (m.silent && m.silent.length) foot += L("Nem közölt határ az egész időszakban: " + GF.esc(m.silent.join(", ")) + ". A nettó import ezek nélkül számított.");
         if (!m.genComplete) foot += L("Nem minden termelési csoport közölt ebben az órában, ezért a közölt termelés összege alsó érték.");
