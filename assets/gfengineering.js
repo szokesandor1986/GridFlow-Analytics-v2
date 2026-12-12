@@ -131,6 +131,9 @@
         el("path", { d: "M" + (x + 5) + " " + (y - 6) + "l-11 6 11 6Z", fill: "#65a5b8" });
       }
       if (selected === "sub") {
+        const spatial = document.createElement("div");
+        section.insertBefore(spatial, scroll);
+        window.GFIsoSubstation?.mount(spatial);
         svg.setAttribute("viewBox", "0 0 640 300");
         const line = (d) => el("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 2 });
         const label = (x, y, t) =>
