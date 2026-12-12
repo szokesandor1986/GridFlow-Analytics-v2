@@ -73,6 +73,7 @@ ok(a0.every((r, i) => i === 0 || a0[i - 1].mw >= r.mw), "csökkenő sorrend");
 // nyílvastagság
 const w0 = P.arrowWidth(0, 100), w1 = P.arrowWidth(25, 100), w2 = P.arrowWidth(100, 100);
 ok(near(w0, 1.2, 1e-9) && near(w2, 6, 1e-9) && near(w1, 3.6, 1e-9) && w0 < w1 && w1 < w2, "a nyíl vastagsága az áramlással nő (négyzetgyökös)");
+ok(P.flowSpeed(100, 100) < P.flowSpeed(25, 100) && P.flowSpeed(25, 100) < P.flowSpeed(0, 100), "nagyobb áramlás gyorsabb mozgás (kisebb periódus)");
 ok(P.arrowWidth(null, 100) === 1.2 && P.arrowWidth(5, 0) === 1.2, "adat nélkül a legvékonyabb");
 
 // rangsor és szélsőértékek

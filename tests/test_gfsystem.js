@@ -50,7 +50,7 @@ eq(S.pickIdx(E, now), 24, "5-nél kevesebb termelési csoport: a korábbi órát
 eq(S.pickIdx(null, now), -1, "nincs adat: -1");
 eq(S.model({ E: { hourly_ts: [], load: { actual: [] }, generation: {} }, nowMs: now }), null, "üres adat: nincs modell");
 E = make();
-eq(S.pickIdx(E, Date.parse(H(10)) + 1000), 10, "a jövőbeli órát akkor sem választja, ha kevesebb mint 1 órára van");
+eq(S.pickIdx(E, Date.parse(H(10)) + 1000), 11, "a jövőbeli órát (több mint 1 órával a jelen után) nem választja");
 
 // ---- modell: teljes eset
 let m = S.model({ E: make(), nowMs: now });
@@ -123,4 +123,22 @@ eq(S.balanceText(m), "többlet ≈ 300 MW", "szöveg: többlet ≈ 300 MW");
 m = S.model({ E: make(), nowMs: now });
 eq(m.balance, null, "frekvencia nélkül nincs egyensúly-becslés");
 eq(S.balanceText(m), "nincs adat", "frekvencia nélkül „nincs adat”");
+
+// ---- időgép: a visszajátszható órák és a kiválasztott óra modellje
+{
+  const E2 = make(), ix = S.replayIdxs(E2, now, 48);
+  ok(ix.length === 26 && ix[0] === 0 && ix[ix.length - 1] === 25, "az időgép az összes közölt órát (0…25) adja, növekvő sorrendben");
+  eq(S.replayIdxs(E2, now, 10).length, 10, "legfeljebb n órát ad vissza");
+  eq(S.replayIdxs(E2, now, 10)[9], 25, "a legutóbbi n órát tartja meg");
+  const mm = S.model({ E: E2, idx: 12, nowMs: now });
+  eq(mm.idx, 12, "a kiválasztott óra szerinti pillanatkép");
+  eq(mm.ts, H(12), "a pillanatkép időbélyege a kiválasztott óráé");
+  eq(S.model({ E: E2, idx: 27, nowMs: now }), null, "közlés nélküli órára nincs pillanatkép");
+  const mn = { t0: H(10), step: 60, mean: Array.from({ length: 180 }, (_, i) => 49.9 + (i < 60 ? 0 : 0.1)) };
+  ok(Math.abs(S.hourMean(mn, Date.parse(H(10))).mean - 49.9) < 1e-9, "óránkénti frekvenciaátlag: az első órában 49,9 Hz");
+  ok(Math.abs(S.hourMean(mn, Date.parse(H(11))).mean - 50) < 1e-9, "óránkénti frekvenciaátlag: a másodikban 50,0 Hz");
+  eq(S.hourMean(mn, Date.parse(H(14))), null, "a frekvenciasoron kívüli órára nincs átlag");
+  const mf = S.model({ E: E2, F: { minute: mn }, idx: 10, nowMs: now });
+  ok(mf.freq && mf.freq.hourly && Math.abs(mf.freq.hz - 49.9) < 1e-9 && mf.balance.dir === "hiány", "visszajátszáskor a frekvencia az óra átlaga, az egyensúly ebből számolódik");
+}
 console.log("\n" + n + " ellenőrzés rendben.");
