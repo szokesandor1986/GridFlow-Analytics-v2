@@ -104,10 +104,9 @@
     } else {
       row("Fogyasztás, termelés, import", "az ENTSO-E adatai most nem érhetők el", null, "");
     }
-    row("Frekvencia", m && m.freq ? "percátlag, " + hm.format(new Date(m.freq.ts)) : "Energy-Charts", m && m.freq ? f3(m.freq.hz) : null, "Hz");
     row("Day-ahead ár (HU)", price ? "HUPX/ENTSO-E, " + hm.format(new Date(price.ts)) : "ENTSO-E", price ? f0(price.v) : null, "€/MWh");
     host.querySelector("#nowNums").innerHTML = rows.join("");
-    Array.prototype.forEach.call(host.querySelectorAll("#nowNums dd:not(.nd)"), function (d) { N.countUp(d, 900); });
+    // Operational values must remain exact throughout rendering; no numeric count-up.
     var when = host.querySelector("#nowWhen");
     if (m) {
       var lagH = (nowMs - Date.parse(m.ts)) / 36e5;
