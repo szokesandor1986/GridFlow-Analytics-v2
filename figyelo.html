@@ -82,31 +82,36 @@
   var demo = new URLSearchParams(location.search).has("demo");
   var j = function (u) { return GF.getJson(u).catch(function () { return null; }); };
   var esc = GF.esc, nf = GF.nf;
-  var tFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var dFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit" });
-  var hFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", hourCycle: "h23" });
+  const tr = (hu,en) => window.GFI18n?.language === "en" ? en : hu;
+  const locale = () => window.GFI18n?.locale() || "hu-HU";
+  let tFmt, dFmt, hFmt;
+  function formats() {
+    tFmt = new Intl.DateTimeFormat(locale(), { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    dFmt = new Intl.DateTimeFormat(locale(), { timeZone: "Europe/Budapest", month: "2-digit", day: "2-digit" });
+    hFmt = new Intl.DateTimeFormat(locale(), { timeZone: "Europe/Budapest", hour: "2-digit", hourCycle: "h23" });
+  }
   var STATE = { ok: "rendben", alert: "jelzés", nodata: "nincs adat" };
 
   function chip(q) { return q ? window.GFQ.chipHTML(q.kind, q.source, q.time) : ""; }
-  function num(v, d) { return new Intl.NumberFormat("hu-HU", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).format(v); }
+  function num(v, d) { return new Intl.NumberFormat(locale(), { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).format(v); }
 
   function chart(host, a) {
     if (!a.chart || !window.GFChart) return;
     var c = a.chart, ts = c.ts, labels = ts.map(function (t) { return tFmt.format(new Date(t)); }), ticks = [], last = null;
     ts.forEach(function (t, i) { var d = dFmt.format(new Date(t)); if (d !== last && (hFmt.format(new Date(t)) === "00" || i === 0)) { ticks.push({ i: i, label: d }); last = d; } });
     var mx = Math.max.apply(null, c.values.filter(function (v) { return v != null; }));
-    var series = [{ id: "price", label: "HU day-ahead ár", values: c.values }];
+    var series = [{ id: "price", label: tr("HU day-ahead ár","HU day-ahead price"), values: c.values }];
     var names = ["figyelem", "magas", "rendkívüli"], cols = ["var(--c4)", "var(--borange)", "var(--c8)"];
     (c.thresholds || []).forEach(function (th, k) {
-      if (th <= mx * 1.02) series.push({ id: "th" + k, label: "Küszöb: " + names[k] + " (" + num(th) + ")", values: c.values.map(function () { return th; }), color: cols[k], dash: "6 4" });
+      if (th <= mx * 1.02) series.push({ id: "th" + k, label: tr("Küszöb: ", "Threshold: ") + tr(names[k], ["watch","high","extreme"][k]) + " (" + num(th) + ")", values: c.values.map(function () { return th; }), color: cols[k], dash: "6 4" });
     });
-    window.GFChart.line(host, { labels: labels, series: series, unit: "€/MWh", dec: 0, height: 220, ticks: ticks.length ? ticks : undefined, zero: false, title: "HU day-ahead ár, €/MWh (budapesti idő)" });
+    window.GFChart.line(host, { labels: labels, series: series, unit: "€/MWh", dec: 0, height: 220, ticks: ticks.length ? ticks : undefined, zero: false, title: tr("HU day-ahead ár, €/MWh (budapesti idő)", "HU day-ahead price, €/MWh (Budapest time)") });
   }
 
   function card(a, first) {
     var el = document.createElement("article");
     el.className = "fg-card fg-" + a.level; el.setAttribute("data-alert", a.id); el.setAttribute("data-level", a.level);
-    var h = '<div class="fg-top"><span class="fg-badge">' + esc(GFAlert.LEVELS[a.level]) + '</span><span class="fg-when">' + esc(a.when) + "</span>" + chip(a.q) + "</div>";
+    var h = '<div class="fg-top"><span class="fg-badge">' + esc(tr(GFAlert.LEVELS[a.level], {info:"Watch",high:"High",extreme:"Extreme"}[a.level])) + '</span><span class="fg-when">' + esc(a.when) + "</span>" + chip(a.q) + "</div>";
     h += "<h3>" + esc(a.title) + "</h3>";
     var val = a.unit === "Hz" ? num(a.value, 3) : a.unit === "€/MWh" ? num(a.value, Math.abs(a.value) < 1000 && a.kind === "price" ? 2 : 0) : num(a.value, 0);
     var left = '<div class="fg-big">' + esc(val) + "<small>" + esc(a.unit) + "</small></div><p>" + esc(a.summary) + "</p>";
@@ -136,11 +141,22 @@
   }
 
   function render(host, R, nowMs, ref) {
+    formats();
+    const expanded = new Map(Array.from(host.querySelectorAll("details"), el => [el.closest("[data-alert]")?.dataset.alert || "checks", el.open]));
+    host.querySelectorAll(".fg-chart").forEach(el => GFChart.destroy(el));
     host.innerHTML = "";
     var nOk = R.checks.filter(function (c) { return c.state === "ok"; }).length, nNo = R.checks.filter(function (c) { return c.state === "nodata"; }).length;
     if (!R.alerts.length) {
       var calm = document.createElement("div"); calm.className = "fg-calm"; calm.setAttribute("data-state", "calm");
-      calm.innerHTML = '<span class="fg-ok" aria-hidden="true">✓</span><b>Nincs rendkívüli jelenség a figyelt mutatókban</b><span>' + nOk + " mutató rendben" + (nNo ? ", " + nNo + " mutatóhoz nincs friss adat" : "") + "</span>";
+      if (nOk) {
+        calm.innerHTML = '<span class="fg-ok" aria-hidden="true">✓</span><b>' +
+          tr("Az ellenőrzött mutatóknál nincs jelzés.", "No alerts among the indicators checked.") + "</b>";
+      } else {
+        calm.dataset.state = "nodata";
+        calm.className = "hint";
+        calm.textContent = tr("Nincs elegendő friss adat az értékeléshez. ", "Insufficient recent data for assessment. ");
+      }
+      calm.append(tr("Rendben: ", "Within thresholds: ") + nOk + tr(" · Friss adat nélkül: ", " · No recent data: ") + nNo);
       host.appendChild(calm);
     } else {
       R.alerts.forEach(function (a, i) { host.appendChild(card(a, i === 0)); });
@@ -149,7 +165,15 @@
     d.innerHTML = '<summary>Mit figyelünk, és milyen küszöbökkel</summary>' + checksTable(R);
     host.appendChild(d);
     var f = document.createElement("p"); f.className = "fg-foot";
-    f.textContent = "Ellenőrizve: " + GF.stamp(new Date(nowMs).toISOString()) + ". Források: ENTSO-E Transparency Platform, HUPX Inside Information Platform (REMIT-közlések, a nem tervezett kiesésekhez), Energy-Charts (frekvencia). Az adatok kb. 20 percenként frissülnek, a holnapi árak az aukció (kb. 13 óra) után érkeznek.";
+    f.textContent = tr("Ellenőrizve: ", "Checked at ") +
+      new Intl.DateTimeFormat(locale(), {timeZone:"Europe/Budapest", dateStyle:"medium", timeStyle:"short"}).format(nowMs) +
+      tr(" (budapesti idő). Források: ENTSO-E Transparency Platform, HUPX IIP (REMIT-közlések), Energy-Charts (frekvencia).",
+         " (Budapest time). Sources: ENTSO-E Transparency Platform, HUPX IIP (REMIT notices), Energy-Charts (frequency).") +
+      tr(" A másnapi árak az aukció után érkeznek.", " Tomorrow’s prices are published after the auction.");
+    host.querySelectorAll("details").forEach(el => {
+      const key = el.closest("[data-alert]")?.dataset.alert || "checks";
+      if (expanded.has(key)) el.open = expanded.get(key);
+    });
     host.appendChild(f);
   }
 
@@ -160,9 +184,16 @@
       var D = r[0], E = r[1], F = r[2], H = r[3], X = r[4], ref = (D && D.generated_utc) || (E && E.generated_utc);
       GF.banners($("banners"), { demo: demo || !!((D && D.demo) || (E && E.demo)), generatedUtc: ref, staleHours: 3, what: "a figyelő adatai", demoText: "A kitalált minta csak az oldal működését mutatja, a jelzések nem valósak." });
       var nowMs = demo && ref ? Date.parse(ref) : Date.now();
-      if (!D && !E && !F) { $("fg").innerHTML = '<p class="hint">A jelzésekhez szükséges adatfájlok most nem érhetők el, ezért a rendkívüli jelenségek ellenőrzése nem végezhető el. Ez nem jelent nyugodt állapotot.</p>'; return; }
-      var R = GFAlert.detect({ D: D, E: E, F: F, H: H, X: X, nowMs: nowMs });
-      render($("fg"), R, nowMs, ref);
+      const host = $("fg");
+      function update() {
+        if (!host.isConnected) {
+          document.removeEventListener("gf-language", update);
+          return;
+        }
+        render(host, GFAlert.detect({D,E,F,H,X,nowMs}), nowMs, ref);
+      }
+      update();
+      document.addEventListener("gf-language", update);
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

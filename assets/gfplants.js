@@ -101,10 +101,16 @@
         if (cap == null) capAll = false; else capSum += cap;
       });
       if (us.length) {
+        // Never add unit readings from different hours.
+        st.reporting = st.units.filter(function (x) { return x.latest && +x.latest.t === +tm; }).length;
+        st.partial = any && st.reporting < us.length;
+        if (st.partial) tot = st.units.reduce(function (sum, x) {
+          return sum + (x.latest && +x.latest.t === +tm ? x.latest.mw : 0);
+        }, 0);
         if (!any || (now - tm) > staleMs) st.state = "stale";      // az elavultságot a valódi időhöz mérjük: ha a gyűjtés leállt, az erőmű sem „termel” tovább
-        else st.state = tot > 0 ? "producing" : "idle";
+        else st.state = tot > 0 ? "producing" : st.partial || tot < 0 ? "nodata" : "idle";
         if (any) { st.mw = tot; st.t = tm; }
-        if (any && capAll && capSum > 0) { st.capKnown = capSum; st.frac = Math.max(0, tot / capSum); }
+        if (any && !st.partial && st.state !== "stale" && capAll && capSum > 0) { st.capKnown = capSum; st.frac = Math.max(0, tot / capSum); }
         var ei = any ? Math.max.apply(null, st.units.map(function (x) { return x.latest ? x.latest.i : -1; })) : -1;
         var e = P.energy24(us, ei); st.mwh = e.mwh; st.mwhN = e.n;
       }

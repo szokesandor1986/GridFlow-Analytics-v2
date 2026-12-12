@@ -139,6 +139,8 @@ ok(L.frac === 1, "a terhelési arány 1-nél nem lehet nagyobb");
 const live = n => ({ latest: { mw: n } });
 let B = P3.blocks(pk, { PA_gép1: live(240), PA_gép2: live(241), PA_gép3: live(0), PA_gép4: live(0), PA_gép5: live(250), PA_gép6: live(249), PA_gép7: live(250), PA_gép8: live(250) });
 ok(B && B.n === 4 && B.running === 3 && B.unknown === 0 && B.items[0].mw === 481 && B.items[1].on === false, "Paks: négy blokk, három termel, a második áll");
+B = P3.blocks(pk, { PA_gép1: live(0) });
+ok(B.items[0].on === null, "egyetlen nulla nem jelent blokkállást");
 B = P3.blocks(pk, {});
 ok(B && B.n === 4 && B.running === 0 && B.unknown === 4 && B.items.every(i => i.mw === null && i.on === null), "mérés nélkül a blokkok állapota ismeretlen, nem „áll”");
 B = P3.blocks(pk, { PA_gép1: live(240) });

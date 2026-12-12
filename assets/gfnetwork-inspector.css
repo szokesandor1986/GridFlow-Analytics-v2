@@ -47,3 +47,37 @@
 .gf-engineering{margin-block:18px;padding:16px;border:1px solid var(--grid);border-radius:8px}.gf-engineering select,#gfHistoryCompare input,#gfHistoryCompare button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--grid);border-radius:6px;padding:8px;max-width:100%}#gfHistoryCompare button{margin-inline-start:8px;cursor:pointer}#nowDayPower .gfc-line,#nowDayPrice .gfc-line,#nowRelations .gfc-line,#gfHistoryCompare .gfc-line{stroke-width:2.4!important}#nowDayPower,#nowDayPrice,#nowRelations{min-width:0;margin-block:12px}#gfHistoryCompare{margin-bottom:16px}#gfHistoryCompare input:focus-visible,#gfHistoryCompare button:focus-visible,.gf-engineering select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
 @media(max-width:600px){#nowMapBox .network-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#nowMapBox .network-modes button{min-height:44px;padding:5px;font-size:12px}#nowMapBox .gm-eu-view .gm-grid-eu .gm-gl{opacity:.42;stroke-width:.65px}#nowMapBox .gm-eu-view .gm-grid-eu .gm-g-110{opacity:.15}#nowMapBox .network-inspector{padding:8px}#nowMapBox .network-inspector dl:empty{display:none}#nowMapBox .network-inspector nav{gap:4px;margin-top:6px}#nowMapBox .network-inspector nav a{font-size:11px}#nowMapBox .network-mode-data{padding:8px;font-size:12px}.gf-engineering{padding:8px}.gf-engineering svg{min-width:560px}.gf-engineering .engineering-scroll{overflow-x:auto;max-width:100%}.history-coverage table{width:100%;font-size:12px}}
+
+#nowMapBox .gm-sub[role="button"] {cursor:pointer}
+#nowMapBox .gm-sub:is(.gm-active,:focus-visible) {opacity:1}
+#nowMapBox .gm-sub:is(.gm-active,:focus-visible) .gm-sub-c {
+  stroke:var(--ink);stroke-width:2px;fill:var(--borange);r:5px
+}
+#nowMapBox path.gm-sel {pointer-events:none;stroke:var(--borange);stroke-width:4px;fill:none}
+#gfHistoryCompare .history-coverage {max-width:100%;overflow:auto}
+#gfHistoryCompare .history-coverage th {overflow-wrap:anywhere;min-width:5rem}
+#gfHistoryCompare .history-coverage td {font-variant-numeric:tabular-nums}
+
+#nowMapBox .network-mode-data > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 18px}
+#nowMapBox .network-mode-data p {margin:0;line-height:1.45;font-variant-numeric:tabular-nums}
+#nowMapBox .network-mode-data button {justify-self:start;min-height:40px}
+#nowMapBox .network-mode-data h3 {margin:0 0 10px}
+#nowMapBox .network-inspector select {min-height:40px;max-width:100%;font-size:14px}
+#nowMapBox .network-modes [aria-pressed=true] {border-color:var(--borange);box-shadow:inset 0 -2px var(--borange)}
+#nowMapBox[data-map-mode=plants]:not(:has(#nlGrid:checked)) .network-inspector {display:none}
+#gfHistoryCompare {padding:clamp(10px,2vw,22px)}
+#gfHistoryCompare input,#gfHistoryCompare button {min-height:40px;margin-right:6px}
+#gfHistoryCompare .history-coverage table {white-space:normal;text-align:right}
+#gfHistoryCompare .history-coverage th {line-height:1.3}
+#gfHistoryCompare .history-coverage td:first-child {white-space:nowrap}
+@media(max-width:600px) {
+  #nowMapBox .network-modes button:last-child {grid-column:span 2}
+  #nowMapBox:has(#nowChips:not([hidden])) .network-mode-data .border-value {display:none}
+  #nowMapBox[data-map-mode=system] #nowMap:not(.gm-z3) .gm-gl {opacity:.48;stroke-width:1px}
+  #nowMapBox[data-map-mode=system] #nowMap:not(.gm-z3) .gm-cn {visibility:hidden}
+  #nowMapBox .network-mode-data > div {gap:5px}
+  #gfHistoryCompare .history-coverage table {table-layout:fixed;width:100%;font-size:11px}
+  #gfHistoryCompare .history-coverage :is(th,td) {min-width:0;white-space:normal;overflow-wrap:anywhere;padding:7px 2px}
+  #gfHistoryCompare .history-coverage :is(th,td):first-child {width:23%;text-align:left}
+  #gfHistoryCompare .history-coverage :is(th,td):last-child {width:23%}
+}

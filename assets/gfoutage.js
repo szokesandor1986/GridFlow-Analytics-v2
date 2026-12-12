@@ -199,6 +199,9 @@
   // A térkép-súgó (tooltip) sora és a képernyőolvasós szöveg a jelből.
   O.markerText = function (m) {
     if (!m) return "";
+    if (root.GFI18n?.language === "en") return "Reported outage: " +
+      (num(m.mw) ? new Intl.NumberFormat("en-GB",{maximumFractionDigits:1}).format(m.mw) + " MW, " : "") +
+      (m.planned ? "planned" : "unplanned") + " (" + m.src + ")";
     return "Közölt kiesés: " + (num(m.mw) ? NF0.format(m.mw) + " MW, " : "") + (m.planned ? "tervezett" : "nem tervezett") + " (" + m.src + ")";
   };
 

@@ -8,7 +8,12 @@
    A tiszta részek (project, radius, shapePath, entry, flowSpeed) böngésző nélkül is tesztelhetők (tests/test_gfmap.js). */
 (function (root) {
   "use strict";
-  var NS = "http://www.w3.org/2000/svg", M = {};
+  var M = {};
+  const tr = (hu,en) => root.GFI18n?.language === "en" ? en : hu;
+  M.subName = function (sub) {
+    return (sub[3] || tr("Alállomás","Substation")).replace(/ alállomás$/i, tr(" alállomás"," substation"));
+  };
+  var NS = "http://www.w3.org/2000/svg";
 
   // ------------------------------------------------------------------ vetítés
   // Gömbi Lambert-féle kúpvetület két alapparalellel; a nézet: vx=(x-ox)*s, vy=(oy-y)*s (km -> nézetpont).
@@ -114,12 +119,13 @@
     return { cell: cell, map: map, lines: lines };
   };
   // A (x,y) ponthoz legközelebbi szakasz r (nézetpont) sugáron belül: {li, d} vagy null.
-  M.nearestSeg = function (idx, x, y, r) {
+  M.nearestSeg = function (idx, x, y, r, enabled) {
     var c = idx.cell, best = null, seen = {};
     for (var cx = Math.floor((x - r) / c); cx <= Math.floor((x + r) / c); cx++) for (var cy = Math.floor((y - r) / c); cy <= Math.floor((y + r) / c); cy++) {
       var arr = idx.map[cx + "," + cy]; if (!arr) continue;
       for (var q = 0; q < arr.length; q += 2) {
         var li = arr[q], i = arr[q + 1], key = li + ":" + i; if (seen[key]) continue; seen[key] = 1;
+        if (enabled && !enabled(idx.lines[li])) continue;
         var a = idx.lines[li].pts[i], b = idx.lines[li].pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
         var t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0, d = Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
         if (d <= r && (!best || d < best.d)) best = { li: li, d: d };
@@ -361,7 +367,14 @@
       var cs = pxScale() / Z.k; L.labels.style.setProperty("--gm-fs", (11 * cs).toFixed(2) + "px");
     }
     listeners.push(rescale);
-    if (root.ResizeObserver) new ResizeObserver(rescale).observe(host); else root.addEventListener("resize", rescale);
+    const resize = root.ResizeObserver ? new ResizeObserver(rescale) : null;
+    if (resize) resize.observe(host); else root.addEventListener("resize", rescale);
+    api.destroy = function () {
+      resize?.disconnect();
+      root.removeEventListener("resize", rescale);
+      clearTimeout(api._tt);
+      clearTimeout(hintT);
+    };
     api.select = function (id, zoom) {
       if (sel && plantEls[sel]) plantEls[sel].g.classList.remove("gm-sel");
       sel = id && plantEls[id] ? id : null;
@@ -402,47 +415,72 @@
       if (huDrawn || !window.GFGridDataHU) return; huDrawn = true;
       var H = window.GFGridDataHU;
       gHU = el("g", { class: "gm-grid-hu" }, L.grid); drawLevels(H.levels, gHU);
-      (H.subs || []).forEach(function (s) {
-        var g = el("g", { class: "gm-sub gm-sg-" + s[2], transform: "translate(" + s[0] + "," + s[1] + ")" }, L.grid), inner = el("g", {}, g);
+      (H.subs || []).forEach(function (s, index) {
+        var g = el("g", { "data-sub-index":index, class: "gm-sub gm-sg-" + s[2], transform: "translate(" + s[0] + "," + s[1] + ")" }, L.grid), inner = el("g", {}, g);
         el("circle", { r: 2.6, class: "gm-sub-c" }, inner); subEls.push(inner);
-        g.addEventListener("pointerenter", function (e) { var cl = M.GRID_CLASSES.filter(function (c) { return c.k === s[2]; })[0]; showTip("<b>" + esc(s[3] || "Alállomás") + '</b><span class="t2">alállomás, ' + esc(cl ? cl.label : "") + "</span>", e.clientX, e.clientY); });
+        g.addEventListener("pointerenter", function (e) { var cl = M.GRID_CLASSES.filter(function (c) { return c.k === s[2]; })[0]; showTip("<b>" + esc(M.subName(s)) + '</b><span class="t2">' + tr("Feszültségosztály: ","Voltage class: ") + esc(cl ? cl.label : "") + "</span>", e.clientX, e.clientY); });
         g.addEventListener("pointerleave", hideTip);
       });
       gridHover(H);
       rescale();
     }
     // vezetékenkénti mutató: a 110 kV-nál nagyobb szakaszok és a határkeresztezők metaadatával (GFGridDataHU.lines)
-    var gridSel = null, SEL_PATH = el("path", { class: "gm-sel", "vector-effect": "non-scaling-stroke", d: "" }, L.pins);
+    var gridSel = null, gridSub = null, SEL_PATH = el("path", { class: "gm-sel", "vector-effect": "non-scaling-stroke", d: "" }, L.pins);
     SEL_PATH.style.display = "none";
     function parsePts(d) { var m = String(d).replace(/[ML]/g, " ").trim().split(/\s+/), out = []; for (var i = 0; i + 1 < m.length; i += 2) out.push([+m[i], +m[i + 1]]); return out; }
     function gridHover(H) {
-      var lines = (H.lines || []).map(function (ln) { var o = {}; for (var k in ln) o[k] = ln[k]; o.pts = parsePts(ln.d); return o; });
+      var lines = (H.lines || []).map(function (ln, index) { var o = {index:index}; for (var k in ln) o[k] = ln[k]; o.pts = parsePts(ln.d); return o; });
       var idx = M.buildSegIndex(lines, 24);
       api.addHover({ tag: "grid", pri: 5, r: 7,
         on: function () { return gridOn; },
-        test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 9 * k); return h && !lvlOff[lines[h.li].k] ? { d: h.d / k, data: lines[h.li] } : null; },
+        test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 9 * k, l => !lvlOff[l.k]); return h && !lvlOff[lines[h.li].k] ? { d: h.d / k, data: lines[h.li] } : null; },
         same: function (a, b) { return a === b; },
         html: function (ln) {
           var cl = M.GRID_CLASSES.filter(function (c) { return c.k === ln.k; })[0], km = ln.l;
-          var kind = ln.o && ln.o !== "HU" ? "határkeresztező távvezeték (" + esc(ln.o) + ")" : "távvezeték";
+          var kind = ln.o && ln.o !== "HU" ? tr("határkeresztező távvezeték (","cross-border transmission line (") + esc(ln.o) + ")" : tr("távvezeték","transmission line");
           return "<b>" + esc(ln.v) + " kV " + kind + "</b>" +
-            '<span class="t2">' + esc(cl ? cl.label : "") + (ln.c ? " · " + ln.c + " áramkör" : "") + (km ? " · a kivágaton " + String(km).replace(".", ",") + " km" : "") + "</span>" +
-            '<span class="t3">' + (ln.s === "osm" ? "forrás: OpenStreetMap" : ln.s === "entsoe" ? "forrás: ENTSO-E 2024-es hálózati térkép (a rajzból kiolvasva)" : "forrás: ENTSO-E térkép-kivonat (nem hivatalos)") + "</span>";
+            '<span class="t2">' + esc(cl ? cl.label : "") + (ln.c ? " · " + ln.c + tr(" áramkör",ln.c === 1 ? " circuit":" circuits") : "") + (km ? tr(" · a kivágaton "," · within extent: ") + String(km).replace(".", tr(",",".")) + " km" : "") + "</span>" +
+            '<span class="t3">' + (ln.s === "osm" ? tr("forrás: OpenStreetMap","source: OpenStreetMap") : ln.s === "entsoe" ? tr("forrás: ENTSO-E 2024-es hálózati térkép (a rajzból kiolvasva)","source: ENTSO-E 2024 map extract") : tr("forrás: ENTSO-E térkép-kivonat (nem hivatalos)","source: unofficial ENTSO-E map extract")) + "</span>";
         },
         hl: function (ln) { return ln.d; }, hlClass: "gm-hov-l",
-        click: function (ln, ev) { gridSel = gridSel === ln ? null : ln; SEL_PATH.setAttribute("d", gridSel ? gridSel.d : ""); SEL_PATH.style.display = gridSel ? "" : "none"; host.dispatchEvent(new CustomEvent("gm:select", { detail: gridSel ? { type: "line", line: gridSel } : null })); } });
+        click: function (ln) { api.selectGrid("line", gridSel?.index === ln.index ? -1 : ln.index); }
+      });
     }
-    api.clearSelection = function () { gridSel = null; SEL_PATH.style.display = "none"; };
+    api.selectGrid = function (type, index) {
+      const data = root.GFGridDataHU;
+      const line = type === "line" && data?.lines[index];
+      const sub = type === "sub" && data?.subs[index];
+      if (gridSub) {
+        gridSub.node.classList.remove("gm-active");
+        gridSub.node.setAttribute("aria-pressed","false");
+      }
+      gridSub = gridSel = null;
+      let detail = null;
+      if (gridOn && line && !lvlOff[line.k]) {
+        gridSel = {index, k:line.k};
+        detail = {type, line, index};
+      } else if (gridOn && sub && !lvlOff[sub[2]]) {
+        const node = subEls[index].parentNode;
+        gridSub = {node, k:sub[2]};
+        node.classList.add("gm-active");
+        node.setAttribute("aria-pressed","true");
+        detail = {type, sub, index};
+      }
+      SEL_PATH.setAttribute("d", gridSel ? line.d : "");
+      SEL_PATH.style.display = gridSel ? "" : "none";
+      host.dispatchEvent(new CustomEvent("gm:select", {detail}));
+    };
+    api.clearSelection = function () { api.selectGrid(null, -1); hideTip(); };
     api.setEurope = function () { return loadScript("assets/gfgrid-eu.js").then(drawEurope).catch(function () {}); };
     api.setGrid = function (on) {
       gridOn = !!on; L.grid.style.display = gridOn ? "" : "none"; host.classList.toggle("gm-grid-on", gridOn);
-      if (!gridOn) return Promise.resolve();
+      if (!gridOn) { api.clearSelection(); return Promise.resolve(); }
       var jobs = [loadScript("assets/gfgrid-hu.js").then(drawHU).catch(function () {})];
       if (world) jobs.push(api.setEurope().then(function () { return loadScript("assets/gfgrid-eu.js"); }));
       return Promise.all(jobs);
     };
     var lvlOff = {};
-    api.setGridLevel = function (k, on) { lvlOff[k] = !on; svg.classList.toggle("gm-gh-" + k, !on); if (SEL_PATH && gridSel && gridSel.k === k && !on) api.clearSelection(); };
+    api.setGridLevel = function (k, on) { lvlOff[k] = !on; svg.classList.toggle("gm-gh-" + k, !on); if (!on && (gridSel?.k === k || gridSub?.k === k)) api.clearSelection(); };
     api.highlightGrid = function (k) {
       GRID_K.forEach(function (c) { svg.classList.remove("gm-hl-" + c); }); svg.classList.toggle("gm-hl", !!k);
       if (k) svg.classList.add("gm-hl-" + k);

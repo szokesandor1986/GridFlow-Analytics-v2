@@ -184,6 +184,12 @@ ok(P.radius(0) === 3.4 && P.radius(1886.8) > P.radius(100) && P.radius(100) > P.
 console.log("\nMINDEN OK (" + n + " ellenőrzés)");
 
 // ---------------------------------------------------------------- piktogramok és összevethetőség
+const mixed = JSON.parse(JSON.stringify(engine));
+mixed.units[1].mw[29] = null;
+const partial = P.plantStates(plants,mixed,{now:nowMs}).states[PK.id];
+ok(partial.partial && partial.mw === 400 && partial.reporting === 1 && partial.frac === null, "különböző adatidők nem adhatók össze");
+mixed.units[0].mw[29] = 0;
+ok(P.plantStates(plants,mixed,{now:nowMs}).states[PK.id].state !== "idle","a részleges nulla nem igazolja az állást");
 console.log("[piktogramok]");
 {
   const f2 = Object.keys(reg.fuels);
