@@ -1084,7 +1084,7 @@ def test_rendszerkep(browser, base):
     m = F["minute"]
     mi = max(k for k in range(len(m["mean"])) if m["mean"][k] is not None)
     check(num(rows["Hálózati frekvencia"]) == rnd(m["mean"][mi], 3), "Rendszerkép: az utolsó perc átlagfrekvenciája egyezik (%s)" % rows["Hálózati frekvencia"])
-    check(rows["Tárolás"].startswith("nincs"), "Rendszerkép: a tárolásról nincs kitalált érték")
+    check(rows["Tárolás"].startswith("nincs") or "névleges" in rows["Tárolás"], "Rendszerkép: a tárolásnál a névleges teljesítmény szerepel, kitalált töltés nem")
     check(not errs, "Rendszerkép: nincs JS-hiba %s" % errs[:2])
     # --- a szöveges változat nyitható, nem rejtett kötelező információ
     check(pg.evaluate("!!document.querySelector('details summary')"), "Rendszerkép: az értékek szöveges változata nyitható")
