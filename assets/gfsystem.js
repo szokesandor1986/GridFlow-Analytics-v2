@@ -49,6 +49,7 @@
   };
 
   // A teljes modell az ábrához. Visszatérés: null, ha nincs fogyasztási és termelési adat.
+  S.K_HZ = 15000; // MW/Hz, a kontinentális szinkronövezet névleges frekvenciatényezője (ENTSO-E üzemi kézikönyv)
   S.model = function (o) {
     var E = o && o.E, D = o && o.D, F = o && o.F, idx = S.pickIdx(E, o && o.nowMs);
     if (idx < 0) return null;
@@ -94,7 +95,19 @@
     m.freq = null;
     var mn = F && F.minute;
     if (mn && mn.mean && mn.t0) { var k = lastIdx(mn.mean, function (i) { return num(mn.mean[i]); }); if (k >= 0) m.freq = { hz: mn.mean[k], ts: new Date(Date.parse(mn.t0) + k * (mn.step || 60) * 1000).toISOString() }; }
-    // eltérési ár és aktivált szabályozás: az adott órára, ennek hiányában nincs adat
+    // Teljesítmény-egyensúly: mennyi termelés hiányzik (vagy van többlet), hogy a frekvencia pontosan 50 Hz legyen.
+    // Becslés: ΔP = (50 − f) · K, ahol K a szinkronövezet hálózati teljesítmény-frekvencia tényezője (ENTSO-E: kb. 15 000 MW/Hz).
+    // Az egész kontinentális szinkronövezetre érvényes, nem csak Magyarországra; a pontossága nagyságrendi.
+    m.balance = null;
+    if (m.freq && num(m.freq.hz)) {
+      var dev = 50 - m.freq.hz, bmw = Math.round(Math.abs(dev) * S.K_HZ / 10) * 10;
+      m.balance = { mw: bmw, dir: bmw === 0 ? "ok" : dev > 0 ? "hiány" : "többlet", dev: dev };
+    }
+    // Tárolás: a közölt akkumulátoros telephelyek névleges teljesítménye (a töltés/kisütés nincs közölve).
+    m.storage = null;
+    var SP = o.P && o.P.plants ? o.P.plants.filter(function (x) { return x.kind === "storage" && num(x.mw); }) : null;
+    if (SP && SP.length) m.storage = { n: SP.length, mw: SP.reduce(function (a, x) { return a + x.mw; }, 0) };
+    // aktivált szabályozás: az adott órára, ennek hiányában nincs adat
     var I = E.imbalance || {}, B = E.balancing || {};
     m.imbalance = num(I.long && I.long[idx]) || num(I.short && I.short[idx]) ? { long: num(I.long && I.long[idx]) ? I.long[idx] : null, short: num(I.short && I.short[idx]) ? I.short[idx] : null } : null;
     m.afrr = num(B.afrr_up && B.afrr_up[idx]) || num(B.afrr_down && B.afrr_down[idx]) ? { up: num(B.afrr_up && B.afrr_up[idx]) ? B.afrr_up[idx] : null, down: num(B.afrr_down && B.afrr_down[idx]) ? B.afrr_down[idx] : null } : null;
@@ -122,8 +135,8 @@
     return el("text", a, p, s);
   }
   // több futamú szöveg (nagy szám + kis mértékegység) egy <text> elemben
-  function text2(p, x, y, runs) {
-    var t = el("text", { x: x, y: y, "class": "rk-t" }, p);
+  function text2(p, x, y, runs, attrs) {
+    var t = el("text", Object.assign({ x: x, y: y, "class": "rk-t" }, attrs || {}), p);
     runs.forEach(function (r) { el("tspan", { "class": r[1] }, t, r[0]); });
     return t;
   }
@@ -241,26 +254,31 @@
     if (m.freq) text2(g, bal.x + 16, bal.y + 66, [[nf(m.freq.hz, 3), "rk-bigm"], [" Hz", "rk-n rk-mu"]]); else text(g, bal.x + 16, bal.y + 66, "nincs adat", "rk-n rk-mu");
     text(g, bal.x + 16, bal.y + 84, "hálózati frekvencia" + (m.freq && window.GF && GF.stamp ? ", " + (/(\d{1,2}:\d{2})/.exec(GF.stamp(m.freq.ts)) || [0, ""])[1] : ""), "rk-sm rk-mu");
     freqGauge(g, bal.x + 16, bal.y + 100, bal.w - 32, m.freq ? m.freq.hz : null);
-    var ry = bal.y + 150;
-    text(g, bal.x + 16, ry, "Eltérési ár", "rk-sm rk-mu");
-    text(g, bal.x + bal.w - 16, ry, m.imbalance ? "többlet " + val(m.imbalance.long, 1) + " · hiány " + val(m.imbalance.short, 1) + " €/MWh" : "nincs adat", "rk-sm", { "text-anchor": "end" });
+    var ry = bal.y + 142;
+    text(g, bal.x + 16, ry, "Teljesítmény-egyensúly", "rk-sm rk-mu");
+    text(g, bal.x + bal.w - 16, ry, S.balanceText(m), "rk-sm", { "text-anchor": "end" });
+    text(g, bal.x + 16, ry + 15, m.balance ? "50 Hz-hez, a szinkronövezetben, becslés" : "", "rk-sm rk-mu");
+    ry += 20;
     text(g, bal.x + 16, ry + 20, "Aktivált aFRR", "rk-sm rk-mu");
     text(g, bal.x + bal.w - 16, ry + 20, m.afrr ? "fel " + val(m.afrr.up, 0) + " · le " + val(m.afrr.down, 0) + " MW" : "nincs adat", "rk-sm", { "text-anchor": "end" });
     text(g, bal.x + 16, ry + 40, "Átviteli kiesés bejelentve", "rk-sm rk-mu");
     text(g, bal.x + bal.w - 16, ry + 40, m.txCount == null ? "nincs adat" : m.txCount + " elem" + (m.txUnplanned ? ", ebből nem tervezett: " + m.txUnplanned : ""), "rk-sm", { "text-anchor": "end" });
 
-    // --- tárolás
+    // --- tárolás: a közölt akkumulátoros telephelyek névleges teljesítménye; a pillanatnyi töltés/kisütés nem mért
     box(g, sto.x, sto.y, sto.w, sto.h, { dashed: true });
+    var st = m.storage;
     if (!compact) {
-      text(g, sto.x + sto.w / 2, sto.y + 28, "Tárolás", "rk-h", { "text-anchor": "middle" });
-      text(g, sto.x + sto.w / 2, sto.y + 54, "nincs közölt adat", "rk-n rk-mu", { "text-anchor": "middle" });
-      text(g, sto.x + sto.w / 2, sto.y + 74, "az ENTSO-E nem közöl", "rk-sm rk-mu", { "text-anchor": "middle" });
-      text(g, sto.x + sto.w / 2, sto.y + 90, "magyar tárolói termelést", "rk-sm rk-mu", { "text-anchor": "middle" });
+      text(g, sto.x + sto.w / 2, sto.y + 26, "Tárolás", "rk-h", { "text-anchor": "middle" });
+      if (st) {
+        text2(g, sto.x + sto.w / 2, sto.y + 58, [[nf(st.mw, 0), "rk-bigm"], [" MW", "rk-n rk-mu"]], { "text-anchor": "middle" });
+        text(g, sto.x + sto.w / 2, sto.y + 76, "névleges, " + st.n + " tároló", "rk-sm rk-mu", { "text-anchor": "middle" });
+        text(g, sto.x + sto.w / 2, sto.y + 92, "a töltés nem mért", "rk-sm rk-mu", { "text-anchor": "middle" });
+      } else text(g, sto.x + sto.w / 2, sto.y + 54, "nincs adat", "rk-n rk-mu", { "text-anchor": "middle" });
       el("path", { d: "M" + (busX + busW) + "," + (sto.y + sto.h / 2) + " H" + sto.x, "class": "rk-wire rk-thin" }, g);
     } else {
       text(g, sto.x + 16, sto.y + 26, "Tárolás", "rk-h");
-      text(g, sto.x + 16, sto.y + 50, "nincs közölt adat", "rk-n rk-mu");
-      text(g, sto.x + 16, sto.y + 70, "az ENTSO-E nem közöl magyar tárolói termelést", "rk-sm rk-mu");
+      text(g, sto.x + 16, sto.y + 50, st ? nf(st.mw, 0) + " MW névleges, " + st.n + " akkumulátoros tároló" : "nincs adat", "rk-n" + (st ? "" : " rk-mu"));
+      text(g, sto.x + 16, sto.y + 70, st ? "a töltés és kisütés nem mért" : "", "rk-sm rk-mu");
     }
 
     // --- határkeresztező kapcsolatok
@@ -297,6 +315,12 @@
     }
   }
 
+  // „hiány ≈ 570 MW” / „többlet ≈ 570 MW”: az 50 Hz-es egyensúlyhoz hiányzó vagy felesleges teljesítmény (becslés)
+  S.balanceText = function (m) {
+    if (!m.balance) return "nincs adat";
+    return m.balance.dir === "ok" ? "kiegyensúlyozott (< 5 MW)" : m.balance.dir + " ≈ " + nf(m.balance.mw, 0) + " MW";
+  };
+
   // szöveges értékek az ábra alatt (akadálymentes és kereshető)
   S.textRows = function (m) {
     var r = [], f = nf;
@@ -307,8 +331,8 @@
     r.push(["Nettó import", m.net == null ? "nincs adat" : sg(m.net, 0) + " MW" + (m.netComplete ? "" : " (nem minden határ közölt)")]);
     r.push(["Nem közölt rész (számított)", m.residual == null ? "nincs adat" : sg(m.residual, 0) + " MW"]);
     r.push(["Hálózati frekvencia", m.freq ? f(m.freq.hz, 3) + " Hz" : "nincs adat"]);
-    r.push(["Eltérési ár", m.imbalance ? "többlet " + (m.imbalance.long == null ? "nincs adat" : f(m.imbalance.long, 1)) + ", hiány " + (m.imbalance.short == null ? "nincs adat" : f(m.imbalance.short, 1)) + " €/MWh" : "nincs adat"]);
-    r.push(["Tárolás", "nincs közölt adat"]);
+    r.push(["Teljesítmény-egyensúly (becslés)", S.balanceText(m) + (m.balance ? " az 50 Hz-hez, a szinkronövezetben" : "")]);
+    r.push(["Tárolás", m.storage ? m.storage.n + " akkumulátoros tároló, összesen " + f(m.storage.mw, 0) + " MW névleges teljesítmény (töltés és kisütés nem mért)" : "nincs adat"]);
     return r;
   };
 

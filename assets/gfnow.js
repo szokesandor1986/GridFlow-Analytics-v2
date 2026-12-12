@@ -52,7 +52,7 @@
     host.innerHTML = '<div class="now dash">' +
       '<header class="panel dash-top"><div class="dt-title"><h1>A magyar villamosenergia-rendszer állapota</h1><p class="now-lead">A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.</p></div>' +
       '<div class="dt-freq" id="dtFreq" aria-live="off"></div><div class="dt-time"><p class="now-when" id="nowWhen"></p></div><div class="dt-pano" id="dtPano"></div></header>' +
-      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a><a href="#reszletes">Részletes állapot</a></nav>' +
+      '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowNums">Mutatók</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
       '<dl class="now-nums dash-kpis" id="nowNums"><div><dt>Adatok betöltése…</dt><dd class="nd">–</dd></div></dl>' +
@@ -63,7 +63,7 @@
 
   function build(host, S) {
     var D = S.D, E = S.E, F = S.F, nowMs = S.nowMs;
-    var m = root.GFSystem ? root.GFSystem.model({ E: E, D: D, F: F, nowMs: nowMs }) : null;
+    var m = root.GFSystem ? root.GFSystem.model({ E: E, D: D, F: F, P: S.P, nowMs: nowMs }) : null;
     var price = N.priceNow(D, nowMs);
 
     // ---- kulcsszámok

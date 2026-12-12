@@ -1,4 +1,4 @@
-/* GridFlow – „A nap alakja”: a főoldali színpad ábrája (SVG, külső könyvtár nélkül).
+/* GridFlow – „Napi terhelés, termelés és ár”: a főoldali színpad ábrája (SVG, külső könyvtár nélkül).
    Számítások: assets/gfday.js; jelölések és mozgás: assets/gfquality.js.
    Rétegek: halmozott termelés típusonként (mért), fogyasztás (mért / előrejelzett), nettó terhelés (számított / előrejelzett),
    esti rámpa sávja, a day-ahead ár óránkénti átlaga. Hiányzó adat nem nulla: a görbe megszakad, a terület nem rajzolódik. */
@@ -46,7 +46,7 @@
 
     host.innerHTML =
       '<div class="sg-top"><div class="chips" role="group" aria-label="Nap kiválasztása" id="sgDays"></div><div class="gqrow" id="sgQ"></div></div>' +
-      '<div class="sg-fig" id="sgFig" tabindex="0" role="group" aria-label="A nap alakja: óránkénti fogyasztás, termelés, nettó terhelés és ár. A nyílbillentyűkkel óráról órára lépkedhetsz."></div>' +
+      '<div class="sg-fig" id="sgFig" tabindex="0" role="group" aria-label="Napi terhelés, termelés és ár: óránkénti fogyasztás, termelés, nettó terhelés és ár. A nyílbillentyűkkel óráról órára lépkedhetsz."></div>' +
       '<div class="sg-lgd" id="sgLgd"></div>' +
       '<div class="sg-steps"><div class="chips" role="group" aria-label="Magyarázat lépésenként" id="sgSteps"></div>' +
       '<p class="sg-st" id="sgStTxt" aria-live="polite"></p></div>' +
@@ -202,7 +202,7 @@
     }
 
     function summary(m) {
-      var s = "A nap alakja, " + dayLabel(m.day) + ": ";
+      var s = "Napi terhelés, termelés és ár, " + dayLabel(m.day) + ": ";
       var l = G.maxOf(m.load.actual), p = G.minOf(m.price);
       s += l !== null ? "a mért fogyasztás legnagyobb óránkénti átlaga " + nf(l, 0) + " MW" : "mért fogyasztás nincs";
       if (m.ramp) s += "; esti rámpa " + nf(m.ramp.delta, 0) + " MW három óra alatt (" + QW[m.ramp.quality] + ")";
