@@ -155,39 +155,40 @@
       sel.value = root.GFDay.localDate(m ? m.ts : new Date(nowMs).toISOString());
       if (!sel.value) sel.selectedIndex = days.length-1;
       function drawDay() {
+        var tr=function(a,b){return root.GFI18n && root.GFI18n.language==='en'?b:a;};
         var day = root.GFDay.build(E,D,sel.value);
         var labels = day.ts.map(function(t) { return hm.format(new Date(t)); });
         var longLabel = function(i) { return dhm.format(new Date(day.ts[i])) + " / " + day.ts[i]; };
         var total = day.ts.map(function(_,i) { return root.GFDay.GROUPS.every(function(k){return num(day.gen[k][i]);}) ? day.genTotal[i] : null; });
         var series = [
-          {id:"load",label:"Fogyasztás",values:day.load.actual,color:"#64748b"},
-          {id:"forecast",label:"Fogyasztási előrejelzés",values:day.load.forecast,color:"#94a3b8",dash:"5 4"},
-          {id:"gen",label:"Közölt termelés (8/8)",values:total,color:"#168779"},
-          {id:"net",label:"Nettó import (+) / export (−)",values:day.netImport,color:"#CE9069"}
+          {id:"load",label:tr("Fogyasztás","Load"),values:day.load.actual,color:"#64748b"},
+          {id:"forecast",label:tr("Fogyasztási előrejelzés","Load forecast"),values:day.load.forecast,color:"#94a3b8",dash:"5 4"},
+          {id:"gen",label:tr("Közölt termelés (8/8)","Reported generation (8/8)"),values:total,color:"#168779"},
+          {id:"net",label:tr("Nettó import (+) / export (−)","Net imports (+) / exports (−)"),values:day.netImport,color:"#CE9069"}
         ];
         var expected=0, base=Date.parse(sel.value+"T00:00:00Z");
         for(var k=-3;k<27;k++){if(root.GFDay.localDate(new Date(base+k*3600000).toISOString())===sel.value)expected++;}
         var actualCount=day.load.actual.filter(num).length;
         note.textContent = sel.value+" • "+day.n+"/"+expected+" órás időpont, "+actualCount+" közölt fogyasztási érték"+(day.n<expected||actualCount<expected?" • Részleges nap":"")+" • Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag" + (S.demo ? " • DEMO" : "");
-        root.GFChart.line(host.querySelector("#nowDayPower"),{labels:labels,longLabel:longLabel,series:series,unit:"MW",title:"Teljesítmény",height:300,zero:true});
-        root.GFChart.line(host.querySelector("#nowDayPrice"),{labels:labels,longLabel:longLabel,series:[{id:"price",label:"Day-ahead ár (HU)",values:day.price,color:"#8170B0"}],unit:"€/MWh",title:"Villamosenergia-ár",height:190,zero:true,dec:2});
+        root.GFChart.line(host.querySelector("#nowDayPower"),{labels:labels,longLabel:longLabel,series:series,unit:"MW",title:tr("Teljesítmény","Power"),height:300,zero:true});
+        root.GFChart.line(host.querySelector("#nowDayPrice"),{labels:labels,longLabel:longLabel,series:[{id:"price",label:tr("Day-ahead ár (HU)","Day-ahead price (HU)"),values:day.price,color:"#8170B0"}],unit:"€/MWh",title:tr("Villamosenergia-ár","Electricity price"),height:190,zero:true,dec:2});
         var actualNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="measured"?v:null;});
         var forecastNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="forecast"?v:null;});
         var ramp = day.ramp;
         host.querySelector("#nowRamp").textContent = ramp ? (ramp.delta>0?"Legnagyobb háromórás nettóterhelés-emelkedés": "Nincs pozitív háromórás rámpa; legnagyobb változás")+" (14–22 óra): " + f0(ramp.delta) + " MW; " + f0(ramp.avg) + " MW/h; " + labels[ramp.from] + "–" + labels[ramp.to] + (ramp.quality==="forecast"?" (előrejelzést is tartalmaz)":" (közölt adatokból számítva)") : "Az esti rámpához nincs elegendő adat.";
-        root.GFChart.line(host.querySelector("#nowRelations"),{labels:labels,longLabel:longLabel,unit:"MW",height:280,zero:true,title:"Nettó terhelés és termelési válasz",series:[
-          {id:"nl",label:"Nettó terhelés (fogyasztás − nap − szél)",values:actualNL,color:"#64748b"},
-          {id:"nlf",label:"Nettó terhelés – előrejelzett",values:forecastNL,color:"#94a3b8",dash:"5 4"},
-          {id:"gas",label:"Földgáztüzelésű termelés",values:day.gen.gas,color:"#168779"},
-          {id:"solar",label:"Napenergia",values:day.gen.solar,color:"#D8B15F"},
-          {id:"wind",label:"Szélenergia",values:day.gen.wind,color:"#76B9CA"}]});
+        root.GFChart.line(host.querySelector("#nowRelations"),{labels:labels,longLabel:longLabel,unit:"MW",height:280,zero:true,title:tr("Nettó terhelés és termelési válasz","Net load and generation response"),series:[
+          {id:"nl",label:tr("Nettó terhelés (fogyasztás − nap − szél)","Net load (load − solar − wind)"),values:actualNL,color:"#64748b"},
+          {id:"nlf",label:tr("Nettó terhelés – előrejelzett","Net load – forecast"),values:forecastNL,color:"#94a3b8",dash:"5 4"},
+          {id:"gas",label:tr("Földgáztüzelésű termelés","Gas-fired generation"),values:day.gen.gas,color:"#168779"},
+          {id:"solar",label:tr("Napenergia","Solar generation"),values:day.gen.solar,color:"#D8B15F"},
+          {id:"wind",label:tr("Szélenergia","Wind generation"),values:day.gen.wind,color:"#76B9CA"}]});
         var pairs=day.ts.map(function(t,i){return {x:day.gen.solar[i],y:day.price[i],label:longLabel(i)};}).filter(function(p){return typeof p.x==="number"&&isFinite(p.x)&&typeof p.y==="number"&&isFinite(p.y);});
         var ch=host.querySelector("#nowCorrelation");
         ch.textContent="";
         var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent="Napenergia és órás day-ahead ár: "+pairs.length+" közös adatpont. "+(pairs.length<12?"Kevés adatpont; nem reprezentatív. ":"")+"Együttjárás, nem oksági bizonyíték."; ch.appendChild(summary);
-        if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:"Napenergia",xUnit:"MW",yLabel:"Day-ahead ár",yUnit:"€/MWh",title:"Napenergia és ár",height:240});}
+        if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:tr("Napenergia","Solar generation"),xUnit:"MW",yLabel:tr("Day-ahead ár","Day-ahead price"),yUnit:"€/MWh",title:tr("Napenergia és ár","Solar generation and price"),height:240});}
       }
-      sel.addEventListener("change",drawDay); drawDay();
+      sel.addEventListener("change",drawDay); document.addEventListener("gf-language",drawDay); drawDay();
     } else { sel.disabled=true; note.textContent="A napi idősor nem érhető el."; }
 
     // ---- fejléc élő sora
