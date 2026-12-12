@@ -263,3 +263,13 @@ header.site.spa-head :is(a,button):focus-visible{outline:2px solid var(--focus);
 .spa-now .now-daily select{max-width:100%;margin:0 0 12px 6px;padding:7px;color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:5px}
 .spa-now #nowDayPower,.spa-now #nowDayPrice{min-width:0;margin-top:12px}
 .spa-now #nowDayPrice{border-top:1px solid var(--grid);padding-top:12px}
+
+/* Stage 04F: consistent hierarchy and progressive disclosure. */
+.spa-now :is(.now-detail,.now-system-panel,.now-daily,.dash-map){margin-block:14px;padding:clamp(12px,2vw,22px)}
+.spa-now :is(.now-detail,.now-more)>summary{cursor:pointer;font-weight:600;line-height:1.4;padding:8px 0}
+.spa-now .now-detail>summary{font-size:clamp(18px,2vw,24px)}
+.spa-now .now-more{margin-top:12px;border-top:1px solid var(--grid)}
+.spa-now details[open]>summary{margin-bottom:10px}
+.spa-now summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.spa-now :is(#nowSystemTitle,#nowDailyTitle,#nowMapBox,#nowWatch){scroll-margin-top:calc(var(--nav-h,100px) + 16px)}
+.spa-now .now-daily h3{margin-top:24px;padding-top:16px;border-top:1px solid var(--grid)}
