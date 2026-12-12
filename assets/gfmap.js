@@ -261,8 +261,9 @@
     function ptrList() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }); }
     function vbOf(clientX, clientY) { var r = svg.getBoundingClientRect(), s = D.w / r.width; return [(clientX - r.left) * s, (clientY - r.top) * s]; }
     svg.addEventListener("pointerdown", function (e) {
-      if (e.target.closest && e.target.closest(".gm-p")) return;
+      if (e.pointerType !== "touch" && e.target.closest && e.target.closest(".gm-p")) return;
       ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "touch") { try { svg.setPointerCapture(e.pointerId); } catch (_) {} }
       var l = ptrList();
       if (l.length === 2) {            // két ujj: csípéses nagyítás
         var d = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) || 1; pinch = { d: d, k: Z.k }; drag = null;
@@ -281,7 +282,7 @@
       Z.x = drag.zx + dx; Z.y = drag.zy + dy; applyZ();
     });
     function endDrag(e) { if (e && e.pointerId != null) delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch = null; if (!Object.keys(ptrs).length) drag = null; }
-    svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
+    svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag); svg.addEventListener("lostpointercapture", endDrag);
     svg.addEventListener("dblclick", function (e) { var q = vbOf(e.clientX, e.clientY); zoomAt(Z.k * 1.8, q[0], q[1]); });
     var hintT = null, hint = document.createElement("div"); hint.className = "gm-hint"; hint.hidden = true; hint.textContent = "Nagyítás: Ctrl + görgő, dupla kattintás vagy a +/− gombok"; host.appendChild(hint);
     svg.addEventListener("wheel", function (e) {
