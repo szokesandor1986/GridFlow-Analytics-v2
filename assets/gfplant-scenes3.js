@@ -211,43 +211,76 @@
     sensor: { name: "Szélsebesség- és irányérzékelő", group: "Szabályozás", role: "A gondola tetején a szélsebességet és a szélirányt méri. Ezek alapján a vezérlő dönti el, hogy a gép beindul-e, hogyan álljon a lapátszög és a gondola, és mikor kell szélvihar miatt leállni. Az érzékelők jegesedésre is érzékenyek.", params: [["Bekapcsolási szélsebesség", "kb. 3 m/s", J], ["Lekapcsolási szélsebesség", "kb. 25 m/s", J]], links: ["pitch", "yaw"] }
   };
 
+  // Új adatlapok és kapcsolatok a részletes szélerőmű-sémához
+  WIND_PARTS.shaft = { name: "Főtengely és főcsapágy", group: "Gondola", role: "A rotor agyát a hajtóművel összekötő lassú tengely, két főcsapágyon. A rotor teljes nyomatéka és a szél tengelyirányú terhelése itt halad át, ezért a főcsapágy a gondola egyik legterheltebb eleme. A tengely fordulatszáma megegyezik a rotoréval, vagyis percenként néhány tíz fordulat.", params: [["Rotor fordulatszáma", "kb. 8 és 18 1/min között", J]], links: ["rotor", "gearbox", "brake"] };
+  WIND_PARTS.brake = { name: "Mechanikus fék", group: "Gondola", role: "Tárcsafék, rendszerint a gyors tengelyen. A normál leállítást a lapátok zászlóba állítása (aerodinamikai fék) végzi; a mechanikus fék a rotor megtartására szolgál karbantartáskor és vészleállításnál. A fék rugóerővel zár, ezért a vezérlés vagy a hidraulika kimaradásakor is fog.", params: [["Normál leállítás módja", "lapátszög-állítás", "jelölés"]], links: ["gearbox", "pitch", "ctrl"] };
+  WIND_PARTS.cooling = { name: "Hűtés (olaj- és generátorhűtő)", group: "Gondola", role: "A hajtómű olaját, a generátort és a frekvenciaváltót hűti; a hűtő a gondola tetején a külső levegővel adja le a hőt. A veszteségek a névleges teljesítmény néhány százalékát teszik ki, ezért a hűtés kimaradásakor a gép teljesítményét csökkenteni kell, szélsőséges esetben le kell állítani.", params: [["Hajtóműolaj üzemi hőmérséklete", "kb. 50 és 70 °C között", J]], links: ["gearbox", "generator"] };
+  WIND_PARTS.ctrl = { name: "Turbinavezérlő", group: "Szabályozás", role: "A vezérlő (PLC) a szélsebesség, a fordulatszám, a teljesítmény és a hőmérsékletek alapján indítja, szabályozza és leállítja a gépet. A bekapcsolási szélsebesség fölött rákapcsolja a generátort, a névleges szélsebesség fölött a lapátszöggel tartja a teljesítményt, viharnál zászlóba állítja a lapátokat. A park felügyeleti rendszerével (SCADA) is kapcsolatban áll.", params: [["Szabályozási ciklus", "kb. 10 és 100 ms között", J]], links: ["sensor", "pitch", "yaw", "converter"] };
+  WIND_PARTS.acsw = { name: "Középfeszültségű megszakító", group: "Villamos kivezetés", role: "A transzformátor középfeszültségű oldalán választja le a gépet a gyűjtőhálózatról. Hibánál a védelem leoldja, karbantartásnál a szakaszolóval együtt biztosítja a feszültségmentes állapotot. A vákuum- vagy SF6-szigetelésű kapcsolóberendezés a torony lábánál vagy a transzformátor mellett áll.", params: [["Névleges feszültség", "kb. 20 kV (gyűjtőhálózat)", J]], links: ["trafo", "meter"] };
+  WIND_PARTS.meter = { name: "Elszámolási mérő", group: "Villamos kivezetés", role: "A betáplált villamos energiát (Wh) méri; az elszámolás a mérő adatain alapul. Szélerőműparkban rendszerint a park csatlakozási pontján van a hitelesített mérő, a gépenkénti mérés a termelés ellenőrzésére és az üzemeltetésre szolgál.", params: [["Mérési időköz", "általában 15 perc", J]], links: ["acsw"] };
+  WIND_PARTS.curve = { name: "Teljesítménygörbe", group: "Számítás", role: "A görbe a szélsebességből adja a villamos teljesítményt. A bekapcsolási sebesség alatt a gép áll; fölötte a teljesítmény nagyjából a szélsebesség köbével nő a névleges szélsebességig; onnan a lapátszög-állítás állandó névleges teljesítményre szabályoz; a lekapcsolási sebesség fölött a gép védelmi okból leáll. A rajz görbéje a csúszkák szerinti szemléltető modell, nem egy konkrét gép gyári görbéje.", params: [["Bekapcsolási szélsebesség", "kb. 3 m/s", J], ["Névleges szélsebesség", "kb. 12 m/s", J], ["Lekapcsolási szélsebesség", "kb. 25 m/s", J]], links: ["rotor", "pitch", "sensor"] };
+  WIND_PARTS.rotor.links = ["pitch", "shaft", "curve"]; WIND_PARTS.pitch.links = ["rotor", "ctrl", "brake"]; WIND_PARTS.gearbox.links = ["shaft", "generator", "brake", "cooling"];
+  WIND_PARTS.generator.links = ["gearbox", "converter", "cooling"]; WIND_PARTS.converter.links = ["generator", "trafo", "ctrl"]; WIND_PARTS.trafo.links = ["converter", "acsw"];
+  WIND_PARTS.tower.links = ["yaw", "converter"]; WIND_PARTS.yaw.links = ["tower", "sensor", "ctrl"]; WIND_PARTS.sensor.links = ["ctrl", "yaw", "curve"];
+
   function windScene(v) {
-    var c = SC.physics.wind(v.v, v.Pn, v.D), spin = c.rpm > 0, secs = spin ? Math.max(1.2, Math.min(9, 60 / c.rpm)) : 0, s = "", cx = 330, cy = 270;
+    var c = SC.physics.wind(v.v, v.Pn, v.D), spin = c.rpm > 0, secs = spin ? Math.max(1.2, Math.min(9, 60 / c.rpm)) : 0, s = "", cx = 200, cy = 240, i;
+    var FR = function (x, y, w, h) { return LN([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], "pl-thin"); };
+    var ws = secsOf(v.v, 0, 30, 3.4, 1.2), still = v.v < 1;
     s += R(0, 520, 1000, 40, "pl-earth");
-    s += PIPE([[20, 190], [220, 190]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 }) + PIPE([[20, 270], [220, 270]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 }) + PIPE([[20, 350], [220, 350]], "wind", { secs: secsOf(v.v, 0, 30, 3.4, 1.2), still: v.v < 1 });
-    s += T(30, 175, "szél: " + nf(v.v, 0) + " m/s", "v", "start");
-    // torony, gondola
-    s += PART("tower", [400, 300, 70, 220], POLY([[415, 300], [455, 300], [466, 520], [404, 520]], "pl-eq2") + T(480, 400, "torony", "b", "start"));
-    s += R(360, 250, 190, 52, "pl-eq", 8);
-    s += PART("yaw", [395, 296, 80, 22], R(400, 300, 70, 8, "pl-eq2", 2) + T(540, 316, "azimutállítás", "mu xs", "start"));
-    // rotor (három lapát, forog)
-    var blade = function (a) { return '<path class="pl-eq2" d="M' + (cx - 5) + " " + cy + " L" + cx + " " + (cy - 142) + " L" + (cx + 5) + " " + cy + ' Z" transform="rotate(' + a + " " + cx + " " + cy + ')"/>'; };
-    var rot = blade(0) + blade(120) + blade(240) + P.circle(cx, cy, 16, "pl-eq");
-    s += PART("rotor", [cx - 150, cy - 150, 300, 300], spin ? '<g class="ex-spin" style="transform-box:view-box;transform-origin:' + cx + "px " + cy + "px;animation-duration:" + secs.toFixed(2) + 's">' + rot + "</g>" : "<g>" + rot + "</g>") + T(cx - 150, cy + 150, "rotor", "b", "start");
-    s += PART("pitch", [cx - 22, cy - 22, 44, 44], T(cx, cy + 4, "pitch", "mu xs"));
-    // hajtáslánc a gondolában
-    s += G("mech", LN([[cx + 16, cy], [430, cy], [455, cy]], "pl-thick"));
-    s += PART("gearbox", [405, cy - 22, 50, 44], R(405, cy - 22, 50, 44, "pl-eq", 4) + T(430, cy + 4, "hajtómű", "mu xs"), "mech");
-    s += PART("generator", [470, cy - 24, 60, 48], SYM.gen(500, cy, 22), "mech");
-    s += G("mech", LN([[455, cy], [478, cy]], "pl-thick"));
-    // érzékelő a gondola tetején
-    s += PART("sensor", [510, 210, 50, 42], LN([[535, 250], [535, 222]], "pl-thin") + '<circle class="pl-eq" cx="535" cy="218" r="6"/>' + T(535, 206, "érzékelő", "mu xs"), "ctl");
-    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M535 212 H470 V200 H' + cx + ' V' + (cy - 22) + '"/>';
-    // villamos kivezetés lefelé a toronyban
-    s += WIRE([[500, cy + 24], [500, 330], [435, 330], [435, 490], [490, 490]], "", "el");
-    s += PART("converter", [490, 465, 90, 50], R(490, 468, 90, 44, "pl-eq", 4) + T(535, 494, "konverter", "b"), "el");
-    s += WIRE([[580, 490], [640, 490]], "", "el");
-    s += PART("trafo", [640, 455, 70, 70], SYM.trafo(675, 478, 14), "el");
-    s += T(675, 446, "transzformátor", "mu xs");
-    s += WIRE([[690, 490], [800, 490], [800, 420], [990, 420]], "", "el") + arrow(998, 420) + T(880, 410, "gyűjtőhálózat", "mu xs");
+    [150, 240, 330].forEach(function (y) { s += PIPE([[10, y], [90, y]], "wind", { secs: ws, still: still }); });
+    s += T(10, 132, "szél: " + nf(v.v, 0) + " m/s", "v", "start");
+    // ---- torony és azimutállítás
+    s += PART("tower", [338, 297, 84, 223], POLY([[350, 297], [410, 297], [422, 520], [338, 520]], "pl-eq2") + T(432, 400, "torony", "b xs", "start") + T(432, 414, "(nem méretarányos)", "mu xs", "start"));
+    s += R(215, 195, 330, 90, "pl-eq", 8);
+    s += PART("yaw", [330, 283, 110, 16], R(335, 285, 100, 10, "pl-eq2", 2) + T(450, 294, "azimutállítás", "mu xs", "start"));
+    // ---- rotor
+    var blade = function (a) { return '<path class="pl-eq2" d="M' + (cx - 6) + " " + cy + " L" + cx + " " + (cy - 120) + " L" + (cx + 6) + " " + cy + ' Z" transform="rotate(' + a + " " + cx + " " + cy + ')"/>'; };
+    var rot = blade(0) + blade(120) + blade(240) + P.circle(cx, cy, 18, "pl-eq");
+    s += PART("rotor", [cx - 122, cy - 122, 244, 244], spin ? '<g class="ex-spin" style="transform-box:view-box;transform-origin:' + cx + "px " + cy + "px;animation-duration:" + secs.toFixed(2) + 's">' + rot + "</g>" : "<g>" + rot + "</g>");
+    s += PART("pitch", [cx - 20, cy - 20, 40, 40], T(cx, cy + 3, "pitch", "mu xs"));
+    var tip = Math.PI * v.D * c.rpm / 60;
+    s += T(cx, 378, "n = " + nf(c.rpm, 1) + " 1/min", "v") + T(cx, 394, "lapátcsúcs: " + nf(tip, 0) + " m/s (λ = 7)", "mu xs");
+    // ---- hajtáslánc a gondolában
+    s += G("mech", LN([[218, cy], [300, cy]], "pl-thick") + LN([[380, cy], [439, cy]], "pl-thick"));
+    s += PART("shaft", [240, 220, 36, 44], R(245, 224, 22, 32, "pl-eq2", 3) + T(256, 273, "főcsapágy", "mu xs"), "mech");
+    s += PART("gearbox", [300, 212, 80, 56], R(300, 212, 80, 56, "pl-eq", 4) + T(340, 244, "hajtómű", "b xs"), "mech");
+    s += PART("brake", [392, 214, 24, 52], R(400, 224, 8, 32, "pl-eq2", 1) + R(396, 218, 16, 6, "pl-eq", 1) + T(404, 273, "fék", "mu xs"), "mech");
+    s += PART("generator", [437, 210, 56, 60], SYM.gen(465, cy, 26), "mech") + T(465, 204, "generátor", "mu xs");
+    s += PART("cooling", [503, 203, 36, 40], R(505, 205, 32, 28, "pl-eq", 3) + LN([[509, 211], [533, 211]], "pl-thin") + LN([[509, 219], [533, 219]], "pl-thin") + T(521, 244, "hűtő", "mu xs"));
+    // ---- érzékelő
+    s += PART("sensor", [496, 148, 50, 50], LN([[521, 195], [521, 170]], "pl-thin") + '<circle class="pl-eq" cx="521" cy="164" r="6"/>' + T(521, 150, "érzékelő", "mu xs"), "ctl");
+    // ---- villamos kivezetés a toronyban és a torony lábánál
+    s += WIRE([[465, 266], [465, 281], [380, 281], [380, 470], [498, 470]], "", "el");
+    s += PART("converter", [498, 440, 120, 60], R(498, 440, 120, 60, "pl-eq", 4) + R(506, 452, 42, 28, "pl-eq2", 2) + T(527, 470, "AC/DC", "b xs") + LN([[548, 466], [568, 466]], "pl-thin") + R(568, 452, 42, 28, "pl-eq2", 2) + T(589, 470, "DC/AC", "b xs") + T(558, 494, "frekvenciaváltó", "mu xs"), "el");
+    s += WIRE([[618, 470], [640, 470]], "", "el");
+    s += B("trafo", 640, 432, 86, 76, "Transzf.", "0,69 / 20 kV", SYM.trafo(683, 456, 10), "el");
+    s += WIRE([[726, 470], [748, 470]], "", "el") + WIRE([[776, 470], [800, 470]], "", "el") + WIRE([[824, 470], [990, 470]], "", "el") + arrow(998, 470);
+    s += PART("acsw", [748, 456, 28, 28], SYM.breaker(762, 470, true), "el") + T(762, 496, "megszakító", "mu xs");
+    s += PART("meter", [800, 456, 28, 28], P.circle(814, 470, 9, "pl-eq2") + T(814, 473, "Wh", "b xs"), "el") + T(814, 496, "mérő", "mu xs");
+    s += T(905, 458, "gyűjtőhálózat", "mu xs");
+    // ---- turbinavezérlő a torony lábánál
+    s += PART("ctrl", [190, 440, 140, 60], R(190, 440, 140, 60, "pl-eq", 4) + T(260, 466, "turbinavezérlő", "b xs") + T(260, 482, "védelem, SCADA-kapcsolat", "mu xs"), "ctl");
+    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M330 490 H498"/><path class="pl-wire pl-dash" data-l="ctl" d="M535 164 H590 V420 H300 V440"/>';
+    // ---- teljesítménygörbe
+    var px = function (vv) { return 660 + vv * 10; }, py = function (el) { return 214 - 130 * Math.min(1, el / v.Pn); };
+    var cv = [];
+    for (i = 0; i <= 60; i++) cv.push([px(i * 0.5), py(SC.physics.wind(i * 0.5, v.Pn, v.D).el)]);
+    var curve = FR(610, 20, 380, 240) + T(620, 38, "Teljesítménygörbe (szemléltető)", "b", "start");
+    curve += LN([[660, 70], [660, 214], [975, 214]], "pl-thin") + T(654, 74, nf(v.Pn, 1) + " MW", "mu xs", "end") + T(654, 217, "0", "mu xs", "end");
+    [3, 12, 25].forEach(function (q) { curve += LN([[px(q), 70], [px(q), 214]], "pl-thin") + T(px(q), 228, nf(q, 0), "mu xs"); });
+    curve += T(975, 246, "szélsebesség (m/s)", "mu xs", "end") + LN(cv, "pl-thick");
+    curve += '<circle class="pl-eq" cx="' + px(v.v).toFixed(1) + '" cy="' + py(c.el).toFixed(1) + '" r="6"/>';
+    curve += T(975, 60, "P = " + nf(c.el, 2) + " MW (a névleges " + nf(100 * c.el / v.Pn, 0) + " %-a)", "v", "end");
+    s += PART("curve", [610, 20, 380, 240], curve);
     return s;
   }
 
   SC.wind = {
     id: "wind", title: "Szélerőmű – részletes séma (hajtóműves, frekvenciaváltós turbina)",
-    lead: "A szél útja a rotorig, a mechanikai lánc a gondolában, a villamos kivezetés a toronyban a transzformátorig, valamint a szabályozás érzékelője. Kattints egy elemre az adatlapjáért; a csúszkákkal a szélsebességet, a névleges teljesítményt és a rotorátmérőt állíthatod.",
-    viewBox: "0 40 1000 520",
-    alt: "Szélturbina rajza kattintható elemekkel: rotor, lapátszög-állítás, hajtómű, generátor, frekvenciaváltó, transzformátor, torony, azimutállítás, szélsebesség- és irányérzékelő",
+    lead: "A szél útja a rotorig, a mechanikai lánc a gondolában (főtengely, hajtómű, fék, generátor, hűtés), a villamos kivezetés a toronyban a frekvenciaváltón és a transzformátoron át a hálózatig, a szabályozás érzékelője és vezérlője, valamint a teljesítménygörbe. Kattints egy elemre az adatlapjáért; a csúszkákkal a szélsebességet, a névleges teljesítményt és a rotorátmérőt állíthatod.",
+    viewBox: "0 0 1000 560",
+    alt: "Szélturbina rajza kattintható elemekkel: rotor, lapátszög-állítás, főtengely és főcsapágy, hajtómű, mechanikus fék, generátor, hűtő, frekvenciaváltó, transzformátor, megszakító, mérő, torony, azimutállítás, szélsebesség- és irányérzékelő, turbinavezérlő és teljesítménygörbe",
     layers: [{ id: "wind", label: "Szél", color: "var(--c3)" }, { id: "mech", label: "Mechanikus lánc", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Szabályozás (érzékelő)", color: "var(--c4)" }],
     parts: WIND_PARTS,
     controls: [{ id: "v", label: "Szélsebesség az agymagasságban", min: 0, max: 30, step: 1, value: 9, unit: "m/s" }, { id: "Pn", label: "Névleges teljesítmény", min: 0.5, max: 6, step: 0.5, value: 2, unit: "MW", dec: 1 }, { id: "D", label: "Rotorátmérő", min: 40, max: 150, step: 5, value: 90, unit: "m" }],
