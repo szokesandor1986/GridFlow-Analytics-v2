@@ -47,6 +47,14 @@
 .rk-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 .rk-tbl th,.rk-tbl td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:left}
 .rk-tbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rk-tm{display:flex;align-items:center;gap:12px;max-width:1100px;margin:10px auto 0;padding:8px 12px;border:1px solid var(--grid);border-radius:12px;background:linear-gradient(180deg,var(--surface),transparent)}
+.rk-tm[hidden]{display:none}
+.rk-tm button{font:600 13px var(--sans,system-ui);color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:999px;padding:6px 12px;cursor:pointer;min-width:40px}
+.rk-tm button:hover{border-color:var(--ink2)}
+.rk-tm input[type=range]{flex:1;min-width:80px;accent-color:var(--brass,#d6a85a)}
+.rk-tm output{font:600 13px var(--sans,system-ui);font-variant-numeric:tabular-nums;color:var(--ink);min-width:150px;text-align:right}
+.rk-tm .tm-past{color:var(--brass,#d6a85a)}
+@media (max-width:640px){.rk-tm{flex-wrap:wrap}.rk-tm output{min-width:0;flex:1 1 100%;text-align:left;order:3}}
 @media (prefers-reduced-motion:reduce){.rk-run{animation:none!important}}
 </style>
 </head>
@@ -62,6 +70,12 @@
   <noscript><p class="card plain">A rendszerábra böngészőben, JavaScripttel jelenik meg. Az értékek a Részletes rendszerállapotban táblázatos formában is elérhetők.</p></noscript>
   <section class="card rk-card" id="rkCard" aria-label="A villamosenergia-rendszer összetevői">
     <div id="rk"><p class="hint">A rendszerábra betöltése…</p></div>
+    <div class="rk-tm" id="rkTm" role="group" aria-label="Időgép: az elmúlt órák visszajátszása" hidden>
+      <button type="button" id="tmPlay" aria-label="Visszajátszás indítása">▶ Lejátszás</button>
+      <input type="range" id="tmRange" min="0" max="0" step="1" value="0" aria-label="A megjelenített óra">
+      <output id="tmLbl" for="tmRange" aria-live="polite"></output>
+      <button type="button" id="tmNow" aria-label="Vissza a legutóbbi közölt órához">Legutóbbi</button>
+    </div>
     <div class="rk-foot" id="rkFoot"></div>
     <details class="how"><summary>Az ábra értékei szövegesen</summary><div id="rkText"></div></details>
   </section>
@@ -90,17 +104,19 @@
           var cur = GFSystem.pickIdx(E, nowMs), alt = GFSystem.pickIdx(f.E, nowMs);
           if (alt >= 0 && (cur < 0 || Date.parse(f.E.hourly_ts[alt]) > Date.parse(E.hourly_ts[cur]))) { Em = f.E; Dm = f.D || D; note = "A friss rendszerirányítói fájl most nem érhető el vagy nem friss: az érték a történeti tárból származik, határonkénti bontás nélkül."; }
         }
-        var m = GFSystem.mount($("rk"), { E: Em, D: Dm, F: F, P: P, nowMs: nowMs });
-        if (!m) { $("meta").textContent = ""; return; }
+        var defIdx = null;
+        function show(idx) {
+        var past = idx != null && idx !== defIdx;
+        var m = GFSystem.mount($("rk"), { E: Em, D: Dm, F: F, P: P, nowMs: nowMs, idx: idx });
+        if (!m) { $("meta").textContent = ""; return null; }
         var when = GF.stamp(m.ts), hm = function (x) { var q = /(\d{1,2}:\d{2})/.exec(x); return q ? q[1] : x; };
-        GF.banners($("banners"), Object.assign({}, bOpt, { dataUtc: m.ts, now: nowMs }));
-        var metaGen = note ? null : ((Em && Em.generated_utc) || ref);
-        $("meta").innerHTML = GF.timeMetaHTML({ dataUtc: m.ts, generatedUtc: metaGen, now: nowMs }) +
-          "<span>Forrás: ENTSO-E Transparency Platform, Energy-Charts (frekvencia)</span>";
+        var lag = GF.lagH(m.ts, nowMs), lagTxt = lag != null && lag >= 0.5 ? " <span>(az óra vége " + GF.esc(GF.ageText(lag)) + " volt)</span>" : "";
+        if (!past) GF.banners($("banners"), Object.assign({}, bOpt, { dataUtc: m.ts, now: nowMs }));
+        $("meta").innerHTML = "<span><b>" + (past ? "Visszajátszás, a megjelenített óra:" : "Utolsó közölt óra:") + "</b> " + GF.esc(when) + (past ? "" : lagTxt) + "</span><span>Forrás: ENTSO-E Transparency Platform, Energy-Charts (frekvencia)</span>";
         var L = function (x) { return "<p>" + x + "</p>"; };
         var foot = L(Q.chipHTML("measured", "ENTSO-E", hm(when)) + " termelés, fogyasztás, határáramlás");
         foot += L(Q.chipHTML("calculated", "GridFlow", "") + " nettó import, nem közölt rész (= fogyasztás − közölt termelés − nettó import)");
-        foot += L(m.freq ? Q.chipHTML("measured", "Energy-Charts", hm(GF.stamp(m.freq.ts))) + " frekvencia" : "Frekvencia: nincs adat");
+        foot += L(m.freq ? Q.chipHTML("measured", "Energy-Charts", hm(GF.stamp(m.freq.ts))) + " frekvencia" : (past ? "Frekvencia: erre az órára nincs adat (a percenkénti frekvenciasor csak az elmúlt 24 órát fedi)." : "Frekvencia: nincs adat"));
         if (m.balance) foot += L(Q.chipHTML("calculated", "GridFlow", "") + " a hiányzó vagy felesleges teljesítmény = (50 Hz − mért frekvencia) × 15 000 MW/Hz. Az egész európai (kontinentális) szinkronrendszerre érvényes becslés, nem magyar mérés; a tényleges frekvenciatényező ennél eltérhet.");
         if (m.storage) foot += L("Tárolás: a nyilvános telephelylista (OpenStreetMap) akkumulátoros tárolóinak névleges teljesítménye. A pillanatnyi töltésről és kisütésről nincs nyilvános adat.");
         if (m.silent && m.silent.length) foot += L("Nem közölt határ az egész időszakban: " + GF.esc(m.silent.join(", ")) + ". A nettó import ezek nélkül számított.");
@@ -109,6 +125,32 @@
         $("rkFoot").innerHTML = foot;
         var h = '<table class="rk-tbl"><tbody>' + GFSystem.textRows(m).map(function (x) { return "<tr><th scope=\"row\">" + GF.esc(x[0]) + "</th><td>" + GF.esc(x[1]) + "</td></tr>"; }).join("") + "</tbody></table>";
         $("rkText").innerHTML = h;
+        return m;
+        }
+        var m0 = show(null); if (!m0) return;
+        defIdx = m0.idx;
+        // ---- Időgép: az elmúlt 48 közölt óra visszajátszása ugyanazon az ábrán (csak a közölt, valós órák)
+        var ix = GFSystem.replayIdxs(Em, nowMs, 48);
+        if (ix.length >= 3) {
+          var tm = $("rkTm"), rg = $("tmRange"), lb = $("tmLbl"), pl = $("tmPlay"), nw = $("tmNow"), timer = null, pos = Math.max(0, ix.indexOf(defIdx));
+          tm.hidden = false; rg.max = String(ix.length - 1);
+          var label = function () {
+            var k = +rg.value, isNow = ix[k] === defIdx;
+            lb.innerHTML = GF.esc(GF.stamp(Em.hourly_ts[ix[k]])) + (isNow ? "" : ' <span class="tm-past">· visszajátszás</span>');
+            nw.disabled = isNow;
+          };
+          var go = function (k) { rg.value = String(k); label(); show(ix[k] === defIdx ? null : ix[k]); };
+          var stop = function () { if (timer) { clearInterval(timer); timer = null; } pl.textContent = "▶ Lejátszás"; pl.setAttribute("aria-label", "Visszajátszás indítása"); };
+          rg.value = String(pos); label();
+          rg.addEventListener("input", function () { stop(); go(+rg.value); });
+          nw.addEventListener("click", function () { stop(); go(Math.max(0, ix.indexOf(defIdx))); });
+          pl.addEventListener("click", function () {
+            if (timer) { stop(); return; }
+            if (+rg.value >= ix.length - 1) go(0);
+            pl.textContent = "❚❚ Szünet"; pl.setAttribute("aria-label", "Visszajátszás szüneteltetése");
+            timer = setInterval(function () { var k = +rg.value + 1; if (k >= ix.length) { stop(); return; } go(k); }, 750);
+          });
+        }
       });
     });
   }
