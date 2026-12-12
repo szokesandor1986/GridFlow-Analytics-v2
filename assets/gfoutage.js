@@ -317,9 +317,10 @@
   function parsePts(d) { var m = String(d).replace(/[ML]/g, " ").trim().split(/\s+/), out = []; for (var i = 0; i + 1 < m.length; i += 2) out.push([+m[i], +m[i + 1]]); return out; }
   O.mountMap = function (host, S, X) {
     var G = root.GFMap, D = root.GFMapData, box = host.querySelector("#ouMap"), note = host.querySelector("#ouMapNote");
-    if (!box || !G || !D || !G.create) { var w = host.querySelector(".ou-mapw"); if (w) w.hidden = true; return; }
-    var map = G.create(box, { label: "A közölt erőmű- és határvezeték-kiesések a magyar hálózati térképen", cities: false, counties: false, rivers: false, neighbours: true });
+    if ((!box && !S.map) || !G || !D || !G.create) { var w = host.querySelector(".ou-mapw"); if (w) w.hidden = true; return; }
+    var map = S.map || G.create(box, { label: "A közölt erőmű- és határvezeték-kiesések a magyar hálózati térképen", cities: false, counties: false, rivers: false, neighbours: true });
     if (!map) { host.querySelector(".ou-mapw").hidden = true; return; }
+    if (S.map) note = S.mapNote || { textContent: "" };
     var byId = {}; X.plants.forEach(function (p) { byId[p.id] = p; });
     var pl = Object.keys(X.mk).filter(function (id) { return byId[id] && num(byId[id].lat) && num(byId[id].lon); }).map(function (id) {
       var p = byId[id], m = X.mk[id];
@@ -357,6 +358,7 @@
       bits.push(nTx ? nTx + " határ korlátozása (kiemelt vonal; " + (shown ? "a határ összes vezetéke" : "a vezetékek helye nem elérhető") + ")" : "");
       note.textContent = bits.filter(Boolean).join(" · ") + ". Vidd az egeret a jelre vagy a vonalra az adatokért; erőműre kattintva az erőműnézet nyílik. A tervezett és a nem tervezett eltérő színű.";
     }
+    if (S.map) { paint(); return; }   // közös térkép: a hálózati réteget és a szinteket a hívó állítja be
     var ready = map.setGrid ? map.setGrid(true) : Promise.resolve();
     Promise.resolve(ready).then(function () { try { map.setGridLevel("110", false); map.setGridLevel("220", false); } catch (e) { /* nem kötelező */ } paint(); });
     paint();
@@ -374,7 +376,7 @@
     var srcs = Object.keys(sm);
     var hl = O.headline(sm);
     h += '<div class="ou-top">' + (srcs.length ? sumTile(hl) : '<div class="ou-sum"><span class="ou-big">0<small> MW</small></span><span class="ou-sub">Egyik forrás sem közöl most érvényes kiesést' + (C.hasX ? "" : " (a HUPX-fájl nem érhető el)") + ".</span></div>") + "</div>";
-    if (hasMap) h += '<div class="ou-mapw"><div class="ou-map" id="ouMap"></div><p class="ou-mapnote" id="ouMapNote"></p></div>';
+    if (hasMap && !S.map) h += '<div class="ou-mapw"><div class="ou-map" id="ouMap"></div><p class="ou-mapnote" id="ouMapNote"></p></div>';
     if (C.hupxStale) h += '<p class="ou-warn">A HUPX-közlések fájlja ' + Math.round(C.hupxAgeH) + " órával régebbi: a lista nem biztosan friss.</p>";
     if (act.length) {
       var maxNom = act.reduce(function (m, e) { return Math.max(m, num(e.nominalMw) ? e.nominalMw : (num(e.unavailMw) ? e.unavailMw : 0)); }, 0);

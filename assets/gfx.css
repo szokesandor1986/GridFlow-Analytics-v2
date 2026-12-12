@@ -363,7 +363,7 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
 .cn-mapw{min-width:0}
 .cn-map .gm-svg{display:block;width:100%;height:auto}
 .cn-ms{fill:none;stroke-width:3.4;stroke-linecap:round;cursor:pointer;opacity:.9;pointer-events:stroke}
-.cn-ms-t{stroke:var(--bad,#e5584b)}.cn-ms-m{stroke:var(--brass,#d9a441)}.cn-ms-l{stroke:var(--turq,#3fb8a8)}.cn-ms-n{stroke:var(--ink2)}
+.cn-ms-t{stroke:var(--c2)}.cn-ms-m{stroke:var(--c4)}.cn-ms-l{stroke:var(--c1)}.cn-ms-n{stroke:var(--ink2)}
 .cn-ms.is-sel{stroke-width:6;opacity:1;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
 .cn-mc{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-dasharray:6 5;stroke-linecap:round;opacity:.85;pointer-events:none}
 .cn-mn{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}
@@ -387,3 +387,28 @@ button.ou-nm:hover{color:var(--link);text-decoration-color:var(--link)}
 .euall{margin-top:6px}
 .euall>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--ink)}
 .euall>summary:hover{color:var(--turq)}
+
+/* ---- Közös hálózati térkép: kiesések és korlátozó elemek */
+.net{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+.net-side{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.net-main{min-width:0}
+.net-ctl{display:flex;flex-wrap:wrap;gap:6px}
+.net-ctl button{font:600 13px var(--sans);padding:6px 12px;border:1px solid var(--grid);border-radius:999px;background:transparent;color:var(--ink2);cursor:pointer}
+.net-ctl button[aria-pressed="true"]{background:var(--neutral);color:var(--ink);border-color:var(--ink2)}
+.net-map{min-width:0}
+.net-map .gm-svg{display:block;width:100%;height:auto}
+.net-map .gm-grid-hu path,.net-map .gm-grid-eu path{opacity:.32}
+.net-map .gm-sub-c{opacity:.5}
+.net-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font:400 12.5px var(--sans);color:var(--ink2)}
+.net-key li{display:flex;align-items:center;gap:6px}
+.nk{display:inline-block;width:22px;height:0;border-top:4px solid var(--ink2);border-radius:2px}
+.nk-t{border-color:var(--c2)}.nk-m{border-color:var(--c4)}.nk-l{border-color:var(--c1)}
+.nk-u{border-color:var(--bad,#e5584b)}.nk-p{border-color:var(--brass,#d9a441);border-top-style:dashed}
+.net-detail{max-height:60vh;overflow:auto}
+.cn-grid.cn-one{grid-template-columns:minmax(0,1fr)}
+@media (min-width:1000px){
+  .net-side{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr);grid-template-areas:"ctl ctl" "map det" "key key" "note note";align-items:stretch}
+  .net-ctl{grid-area:ctl}.net-map{grid-area:map}.net-key{grid-area:key}.net-side>.ou-mapnote{grid-area:note}
+  .net-detail{grid-area:det;contain:size;max-height:none;min-height:300px}
+}
+.net-nocn .net-key li:nth-child(-n+3){display:none}

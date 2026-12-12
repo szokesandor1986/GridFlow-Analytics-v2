@@ -271,9 +271,9 @@
         tile("Legszűkebb magyar elem", sm.tight ? pct(C.margin(sm.tight)) : "—", sm.tight ? " RAM/Fmax" : "", sm.tight ? C.pair(sm.tight.cneName) + " · " + (sm.tight.contName ? "N−1: " + C.pair(sm.tight.contName) : "alaphelyzet (N)") : "nincs magyar korlátozó elem") + "</div>";
       h += '<div class="cn-ctl"><div class="chips2" role="group" aria-label="Elemek szűrése">' +
         chip("hu", "Magyar elemek", sm.mavir) + chip("foreign", "Külföldi elemek, amelyek a magyar pozíciót is érintik", sm.foreign) + chip("all", "Mind", sm.total) + "</div></div>";
-      h += '<div class="cn-grid"><div class="cn-lw"><p class="cn-hint">Szűk → tágabb: a RAM és az Fmax aránya szerint. A függőleges jel a referencia-terhelés (Fref).</p><ul class="cn-list">' +
+      h += '<div class="cn-grid' + (S.map ? " cn-one" : "") + '"><div class="cn-lw"><p class="cn-hint">Szűk → tágabb: a RAM és az Fmax aránya szerint. A függőleges jel a referencia-terhelés (Fref).</p><ul class="cn-list">' +
         (list.length ? list.slice(0, 40).map(function (r, i) { return rowHtml(r, i, i === selI); }).join("") : '<li class="cn-none">Ebben a szűrésben nincs elem.</li>') +
-        "</ul>" + (list.length > 40 ? '<p class="cn-hint">A legszűkebb 40 elem látszik a(z) ' + list.length + "-ből.</p>" : "") + '</div><div class="cn-rw"><div class="cn-mapw"><div class="cn-map" id="cnMap"></div><p class="cn-hint" id="cnMapNote"></p></div><div class="cn-dw" id="cnDetail" aria-live="polite">' + (list[selI] ? detail(list[selI]) : "") + "</div></div></div>";
+        "</ul>" + (list.length > 40 ? '<p class="cn-hint">A legszűkebb 40 elem látszik a(z) ' + list.length + "-ből.</p>" : "") + '</div><div class="cn-rw">' + (S.map ? '<p class="cn-hint" id="cnMapNote"></p>' : '<div class="cn-mapw"><div class="cn-map" id="cnMap"></div><p class="cn-hint" id="cnMapNote"></p></div><div class="cn-dw" id="cnDetail" aria-live="polite">' + (list[selI] ? detail(list[selI]) : "") + "</div>") + "</div></div>";
       h += '<h4 class="cn-h4">Nettó pozíciók a Core-régióban</h4><div class="cn-two"><div>' + (netChart(J) || '<p class="hint">A nettó pozíciók nem érhetők el.</p>') +
         '<p class="cn-hint">Pozitív: nettó export, negatív: nettó import. A kiválasztott óra: ' + esc(DH.format(new Date(sm.mtuMs))) + ".</p></div>" +
         "<div><h5 class=\"cn-h5\">A magyar nettó pozíció −24 és +24 óra között</h5>" + (huSeries(J) || '<p class="hint">Az órás sor nem érhető el.</p>') + '<p class="cn-hint">A függőleges vonal a kiválasztott óra; az órák a day-ahead piaci eredményből valók (a 15 perces értékek órás átlaga), nem mérések.</p></div></div>';
@@ -287,11 +287,22 @@
       h += '<p class="cn-note">Ez a Core-régió <b>napi előre számított</b> kapacitása (flow-based), nem mért terhelés. A piaci órát ' + esc(DH.format(new Date(sm.mtuMs))) + " mutatja" +
         (J.last_modified ? ", a JAO utolsó módosítása: " + esc(DH.format(new Date(ms(J.last_modified)))) : "") + ". Forrás: JAO Publication Tool (Core), forrásmegjelöléssel; a feldolgozás és a szűrés saját.</p>";
       host.innerHTML = h;
+      setDetail();
       buildMap();
     }
     // ---- térkép: a korlátozó elemek a 400 kV-os távvezeték-hálózaton (a végpontokat egyenes vonal köti össze: ez séma, nem a tényleges nyomvonal)
     var cnMap = null, locate = null;
+    var LY = S.map ? "cnec" : "flows";
+    function setDetail() {
+      var d = S.map ? S.detail : host.querySelector("#cnDetail"); if (!d) return;
+      d.innerHTML = list[selI] ? detail(list[selI]) : '<p class="cn-hint">Válassz ki egy elemet a listából vagy a térképen.</p>';
+    }
     function buildMap() {
+      if (S.map) {
+        cnMap = S.map; var H0 = root.GFGridDataHU;
+        locate = C.makeLocator(H0 && H0.subs, function (la, lo) { return cnMap.project(la, lo); });
+        paintMap(); return;
+      }
       var mh = host.querySelector("#cnMap"); cnMap = null; locate = null;
       if (!mh) return;
       if (!root.GFMap || !root.GFMapData || !root.GFMap.create) { mh.parentNode.hidden = true; return; }
@@ -309,8 +320,8 @@
     }
     function paintMap() {
       var map = cnMap; if (!map || !locate) return;
-      var R = C.mapSegments(list, locate, list[selI] || null), layer = map.layers.flows;
-      map.clear("flows");
+      var R = C.mapSegments(list, locate, list[selI] || null), layer = map.layers[LY];
+      map.clear(LY);
       var nodes = {};
       function seg(a, b, cls, extra) { var e = map.el("path", { d: "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1), class: cls, "vector-effect": "non-scaling-stroke" }, layer); if (extra) for (var k in extra) e.setAttribute(k, extra[k]); return e; }
       if (R.cont) seg(R.cont.a, R.cont.b, "cn-mc");
@@ -318,11 +329,12 @@
         var e = seg(g.a, g.b, "cn-ms cn-ms-" + g.tone + (g.sel ? " is-sel" : ""), { "data-key": g.key });
         nodes[g.ka] = [g.a, g.na]; nodes[g.kb] = [g.b, g.nb];
       });
-      if (root.GFMap.lineHover) root.GFMap.lineHover(map, { tag: "cnec", pri: 9, items: R.segs.map(function (g) { return { pts: [g.a, g.b], d: "M" + g.a.join(" ") + "L" + g.b.join(" "), g: g }; }),
+      if (root.GFMap.lineHover) root.GFMap.lineHover(map, { tag: "cnec", pri: 10, items: R.segs.map(function (g) { return { pts: [g.a, g.b], d: "M" + g.a.join(" ") + "L" + g.b.join(" "), g: g }; }),
         html: function (it) {
           var g = it.g, r = g.row;
           return "<b>" + esc(g.na + " – " + g.nb) + "</b><span class=\"t2\">" + esc(C.typeName(r.elementType)) + " · " + esc(C.kv(r.u)) + " · " + esc(C.tsoName(r.tso)) + "</span>" +
             "<span class=\"t2\">RAM " + esc(mw(r.ram)) + " az Fmax " + esc(mw(r.fmax)) + "-ból (" + esc(pct(g.m)) + ", " + TONE_TXT[g.tone] + ")</span>" +
+            (num(r.fref) && num(r.fmax) && r.fmax > 0 ? "<span class=\"t2\">Referencia-terhelés (Fref): " + esc(mw(r.fref)) + " = " + esc(pct(Math.abs(r.fref) / r.fmax)) + " az Fmax-ból" + (Math.abs(r.fref) / r.fmax < 0.02 ? " – gyakorlatilag nem terhelt" : "") + "</span>" : "") +
             "<span class=\"t3\">" + (g.n > 1 ? g.n + " meghibásodási eset; a legszűkebb: " : "") + esc(C.contingency(r)) + " · kattintásra a részletek</span>";
         } });
       Object.keys(nodes).forEach(function (k) {
@@ -339,13 +351,18 @@
     host.addEventListener("click", function (e) {
       var b = e.target.closest("[data-mode]"); if (b) { mode = b.getAttribute("data-mode"); selI = 0; draw(); return; }
       var r = e.target.closest("[data-i]"); if (r) { selI = +r.getAttribute("data-i"); [].forEach.call(host.querySelectorAll(".cn-row"), function (x) { var on = x === r; x.classList.toggle("is-sel", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
-        var d = host.querySelector("#cnDetail"); if (d && list[selI]) d.innerHTML = detail(list[selI]); paintMap(); return; }
+        setDetail(); paintMap(); if (S.map && S.map.host && S.map.host.getBoundingClientRect) { var rc = S.map.host.getBoundingClientRect(); if (rc.top < 60 || rc.bottom > (window.innerHeight || 800)) S.map.host.scrollIntoView({ behavior: "smooth", block: "center" }); } return; }
       var ms2 = e.target.closest && e.target.closest(".cn-ms"); if (ms2) {
         var kk = ms2.getAttribute("data-key"), hit = -1; list.some(function (r, ix) { var a = C.nodeKey(r.substationFrom), b = C.nodeKey(r.substationTo); if ((a < b ? a + "|" + b : b + "|" + a) === kk) { hit = ix; return true; } return false; });
         if (hit >= 0 && hit < 40) { selI = hit; draw(); var el = host.querySelector('.cn-row[data-i="' + hit + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); }
       }
     });
     draw();
+    if (S.map && S.map.host && S.map.host.addEventListener) S.map.host.addEventListener("click", function (e) {
+      var ms2 = e.target.closest && e.target.closest(".cn-ms"); if (!ms2) return;
+      var kk = ms2.getAttribute("data-key"), hit = -1; list.some(function (r, ix) { var a = C.nodeKey(r.substationFrom), b = C.nodeKey(r.substationTo); if ((a < b ? a + "|" + b : b + "|" + a) === kk) { hit = ix; return true; } return false; });
+      if (hit >= 0 && hit < 40) { selI = hit; draw(); }
+    });
     return sm;
   };
 

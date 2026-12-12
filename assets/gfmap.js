@@ -99,7 +99,7 @@
     var items = o.items || [], idx = M.buildSegIndex(items, 24);
     api.removeHover(o.tag);
     if (!items.length) return;
-    api.addHover({ tag: o.tag, pri: o.pri || 9, r: o.r || 8,
+    api.addHover({ tag: o.tag, pri: o.pri || 9, r: o.r || 8, on: o.on || function () { return !(api.__hide && api.__hide[o.tag]); },
       test: function (x, y, k) { var h = M.nearestSeg(idx, x, y, 10 * k); return h ? { d: h.d / k, data: items[h.li] } : null; },
       same: function (a, b) { return a === b; }, html: o.html, hl: function (it) { return it.d; }, hlClass: "gm-hov-l", click: o.click });
   };
@@ -188,7 +188,7 @@
     var svg = el("svg", { viewBox: "0 0 " + D.w + " " + D.h, class: "gm-svg", role: "group", "aria-label": opts.label || "Magyarország térképe", preserveAspectRatio: "xMidYMid meet" });
     var vp = el("g", { class: "gm-vp" }, svg);                     // nagyítható/húzható csoport
     var L = {};
-    ["europe", "land", "field", "water", "borders", "grid", "labels", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
+    ["europe", "land", "field", "water", "borders", "grid", "labels", "cnec", "flows", "plants", "pins"].forEach(function (n) { L[n] = el("g", { class: "gm-l gm-l-" + n }, vp); });
 
     // alap: szomszédos országok, Magyarország, megyék, vizek, városok
     var hu = M.parsePath(D.hu);
