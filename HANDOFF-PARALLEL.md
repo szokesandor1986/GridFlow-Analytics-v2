@@ -14,3 +14,9 @@ Branch: `development/gridflow-parallel`, based on `3e26e9fd1c4c935281d1879dd9372
 4. Continue remaining approved v3 requirements in AGENTS.md; retain detailed existing SVG scenes and data pipelines. No repeat full audit, no deployment or main merge without permission.
 
 No database changes, data recollection, or production publication performed.
+
+## Validation follow-up
+- `846aed1`: isolated push-triggered CI workflow, read-only permissions, no deployment; checks gfday/gfnow syntax and runs test_gfday.js.
+- `7d0d71c`: solar generation share observations require all eight generation groups.
+- `1d2f6c1`: regression assertion for incomplete generation mix.
+- Check latest parallel-validation workflow result before integration; browser tests remain outstanding.
