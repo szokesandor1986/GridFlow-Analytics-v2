@@ -169,13 +169,13 @@
         var expected=0, base=Date.parse(sel.value+"T00:00:00Z");
         for(var k=-3;k<27;k++){if(root.GFDay.localDate(new Date(base+k*3600000).toISOString())===sel.value)expected++;}
         var actualCount=day.load.actual.filter(num).length;
-        note.textContent = sel.value+" • "+day.n+"/"+expected+" órás időpont, "+actualCount+" közölt fogyasztási érték"+(day.n<expected||actualCount<expected?" • Részleges nap":"")+" • Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag" + (S.demo ? " • DEMO" : "");
+        note.textContent = sel.value+" • "+day.n+"/"+expected+tr(" órás időpont, "," hourly slots, ")+actualCount+tr(" közölt fogyasztási érték"," reported load values")+(day.n<expected||actualCount<expected?tr(" • Részleges nap"," • Partial day"):"")+tr(" • Órás adatok • budapesti idő • hiányzó érték: megszakított görbe • ár: órás átlag"," • Hourly data • Budapest time • missing values: gaps • price: hourly average") + (S.demo ? " • DEMO" : "");
         root.GFChart.line(host.querySelector("#nowDayPower"),{labels:labels,longLabel:longLabel,series:series,unit:"MW",title:tr("Teljesítmény","Power"),height:300,zero:true});
         root.GFChart.line(host.querySelector("#nowDayPrice"),{labels:labels,longLabel:longLabel,series:[{id:"price",label:tr("Day-ahead ár (HU)","Day-ahead price (HU)"),values:day.price,color:"#8170B0"}],unit:"€/MWh",title:tr("Villamosenergia-ár","Electricity price"),height:190,zero:true,dec:2});
         var actualNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="measured"?v:null;});
         var forecastNL = day.nl.values.map(function(v,i){return day.nl.src[i]==="forecast"?v:null;});
         var ramp = day.ramp;
-        host.querySelector("#nowRamp").textContent = ramp ? (ramp.delta>0?"Legnagyobb háromórás nettóterhelés-emelkedés": "Nincs pozitív háromórás rámpa; legnagyobb változás")+" (14–22 óra): " + f0(ramp.delta) + " MW; " + f0(ramp.avg) + " MW/h; " + labels[ramp.from] + "–" + labels[ramp.to] + (ramp.quality==="forecast"?" (előrejelzést is tartalmaz)":" (közölt adatokból számítva)") : "Az esti rámpához nincs elegendő adat.";
+        host.querySelector("#nowRamp").textContent = ramp ? (ramp.delta>0?tr("Legnagyobb háromórás nettóterhelés-emelkedés","Largest three-hour net load increase"):tr("Nincs pozitív háromórás rámpa; legnagyobb változás","No positive three-hour ramp; largest change"))+tr(" (14–22 óra): "," (14:00–22:00): ") + f0(ramp.delta) + " MW; " + f0(ramp.avg) + " MW/h; " + labels[ramp.from] + "–" + labels[ramp.to] + (ramp.quality==="forecast"?tr(" (előrejelzést is tartalmaz)"," (includes forecasts)"):tr(" (közölt adatokból számítva)"," (calculated from reported data)")) : tr("Az esti rámpához nincs elegendő adat.","Insufficient data for the evening ramp.");
         root.GFChart.line(host.querySelector("#nowRelations"),{labels:labels,longLabel:longLabel,unit:"MW",height:280,zero:true,title:tr("Nettó terhelés és termelési válasz","Net load and generation response"),series:[
           {id:"nl",label:tr("Nettó terhelés (fogyasztás − nap − szél)","Net load (load − solar − wind)"),values:actualNL,color:"#64748b"},
           {id:"nlf",label:tr("Nettó terhelés – előrejelzett","Net load – forecast"),values:forecastNL,color:"#94a3b8",dash:"5 4"},
@@ -185,7 +185,7 @@
         var pairs=day.ts.map(function(t,i){return {x:day.gen.solar[i],y:day.price[i],label:longLabel(i)};}).filter(function(p){return typeof p.x==="number"&&isFinite(p.x)&&typeof p.y==="number"&&isFinite(p.y);});
         var ch=host.querySelector("#nowCorrelation");
         ch.textContent="";
-        var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent="Napenergia és órás day-ahead ár: "+pairs.length+" közös adatpont. "+(pairs.length<12?"Kevés adatpont; nem reprezentatív. ":"")+"Együttjárás, nem oksági bizonyíték."; ch.appendChild(summary);
+        var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent=tr("Napenergia és órás day-ahead ár: ","Solar generation and hourly day-ahead price: ")+pairs.length+tr(" közös adatpont. "," paired observations. ")+(pairs.length<12?tr("Kevés adatpont; nem reprezentatív. ","Few observations; not representative. "):"")+tr("Együttjárás, nem oksági bizonyíték.","Association, not evidence of causation."); ch.appendChild(summary);
         if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:tr("Napenergia","Solar generation"),xUnit:"MW",yLabel:tr("Day-ahead ár","Day-ahead price"),yUnit:"€/MWh",title:tr("Napenergia és ár","Solar generation and price"),height:240});}
       }
       sel.addEventListener("change",drawDay); document.addEventListener("gf-language",drawDay); drawDay();
@@ -293,7 +293,7 @@
         o.label = p.name + ", " + (p.mw != null ? f0(p.mw) + " MW névleges" : "névleges teljesítmény nem ismert") + (st.mw != null ? ", most " + f0(st.mw) + " MW" : ", nincs élő mérés") + (o.out ? ". " + root.GFOutage.markerText(o.out) : ""); return o; });
       map.setPlants(mp, {
         onSelect: function(id){ if(networkModes) networkModes.plant(id); else openPlant(id); },
-        tipHTML: function (p) { var st = ST[p.id] || {}; return "<b>" + esc(p.name) + '</b><span class="t2">' + (st.mw != null ? "most " + f0(st.mw) + " MW (" + esc(hm.format(st.t)) + ")" : "nincs élő mérés") + (p.mw != null ? ", névleges " + f0(p.mw) + " MW" : "") + "</span>" + (p.out ? '<span class="t3 t-out">' + esc(root.GFOutage.markerText(p.out)) + "</span>" : "") + "Kattintásra az Erőművek szakasz nyílik."; }
+        tipHTML: function (p) { var st = ST[p.id] || {}; return "<b>" + esc(p.name) + '</b><span class="t2">' + (st.mw != null ? "most " + f0(st.mw) + " MW (" + esc(hm.format(st.t)) + ")" : "nincs élő mérés") + (p.mw != null ? ", névleges " + f0(p.mw) + " MW" : "") + "</span>" + (p.out ? '<span class="t3 t-out">' + esc(root.GFOutage.markerText(p.out)) + "</span>" : "") + "Kattintásra az erőmű műszaki adatlapja jelenik meg."; }
       });
       host.querySelector("#nowLegend").innerHTML = S.P.kinds.map(function (k) { return '<li class="pv-k-' + k.k + '" style="--kc:var(' + root.GFMap.KIND_VAR[k.k] + ')"><svg viewBox="-9 -9 18 18" aria-hidden="true"><path d="' + root.GFMap.shapePath(k.k, 6) + '" fill="var(--kc)"/></svg>' + esc(k.l) + "</li>"; }).join("");
     }
