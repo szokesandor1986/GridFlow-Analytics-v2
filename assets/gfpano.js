@@ -17,7 +17,7 @@
     keys.forEach(function (k) {
       var g = m && m.gen ? m.gen.filter(function (x) { return x.key === k; })[0] : null, mw = g && num(g.mw) ? g.mw : null;
       var inst = g && num(g.installed) && g.installed > 0 ? g.installed : null;
-      out.kinds[k] = { mw: mw, known: mw != null, on: mw != null && mw > 0.5, frac: mw != null && inst ? clamp(mw / inst, 0, 1) : (mw != null && mw > 0.5 ? 0.5 : (mw != null ? 0 : null)) };
+      out.kinds[k] = { mw: mw, installed: inst, known: mw != null, on: mw != null && mw > 0.5, frac: mw != null && inst ? clamp(mw / inst, 0, 1) : (mw != null && mw > 0.5 ? 0.5 : (mw != null ? 0 : null)) };
     });
     if (m && num(m.net)) {
       out.grid.net = m.net; out.grid.dir = Math.abs(m.net) < 1 ? null : m.net > 0 ? "import" : "export";
@@ -88,11 +88,11 @@
     svg += '<g class="pk pk-grid' + (g.net == null ? " off" : "") + '">' + grid(g) + "</g></svg>";
     var items = [["wind", "Szél", K.wind], ["solar", "Nap", K.solar], ["gas", "Földgáz", K.gas], ["nuclear", "Atom", K.nuclear]].map(function (r) {
       var k = r[2];
-      return '<li class="pk-' + r[0] + '"><i aria-hidden="true"></i>' + r[1] + " <b>" + (k.known ? f0(k.mw) + " MW" : "nincs adat") + "</b>" + (k.known && k.frac != null && k.mw > 0.5 ? '<small>' + f0(100 * k.frac) + " %</small>" : "") + "</li>";
+      return '<li class="pk-' + r[0] + '"><i aria-hidden="true"></i>' + r[1] + " <b>" + (k.known ? f0(k.mw) + " MW" : "nincs adat") + "</b>" + (k.known && k.installed != null ? '<small>' + f0(100 * k.mw / k.installed) + " %</small>" : "") + "</li>";
     });
     items.push('<li class="pk-grid"><i aria-hidden="true"></i>' + (g.dir === "export" ? "Nettó export" : "Nettó import") + " <b>" + (g.net != null ? f0(Math.abs(g.net)) + " MW" : "nincs adat") + "</b><small>" + (g.dir === "import" ? "← a határról" : g.dir === "export" ? "a határra →" : "") + "</small></li>");
     return svg + '<ul class="pano-leg" aria-label="A panoráma értékei">' + items.join("") + "</ul>" +
-      '<p class="pano-note">Szemléltető rajz, nem térkép. A gépek forgása, a nap fénye és a füst a pillanatkép órájának termeléséhez igazodik' + (opts.when ? " (" + esc(opts.when) + ")" : "") + '; a százalék a beépített teljesítményhez viszonyít. Hiányzó adatnál az elem szürke és áll.</p>';
+      '<p class="pano-note">Szemléltető rajz, nem térkép. A gépek forgása, a nap fénye és a füst a pillanatkép órájának termeléséhez igazodik' + (opts.when ? " (" + esc(opts.when) + ")" : "") + '; a százalék a közölt beépített teljesítményhez viszonyít; az animáció szemléltető, nem gépfordulatszám-mérés. Hiányzó adatnál az elem szürke és áll.</p>';
   };
   P.alt = function (M) {
     var K = M.kinds, t = function (k) { return k.known ? Math.round(k.mw) + " MW" : "nincs adat"; };
