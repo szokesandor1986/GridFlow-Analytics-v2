@@ -26,3 +26,9 @@ No database changes, data recollection, or production publication performed.
 - `3e567f8`: generationSummary integrates technology-specific MWh, calculates shares on identical complete nonnegative eight-group hours, excludes duplicate timestamps, reports observed hourly load extrema and coverage.
 - `b2fcf2d`: bilingual responsive mix strip, eight technology rows and UTC/local load extrema. Shares and individual energy sums intentionally have separate coverage bases.
 - Added nine regression assertions. Latest CI and browser layout still require verification. No deploy.
+
+## Visual refinement – substation
+- Latest daily generation package CI runs 49033243801, 49033279896, 49033307774, 49033313026 all verified successful (unit/syntax only).
+- `1089259`: editable axonometric substation SVG with six selectable equipment groups, HU/EN detail text and keyboard support. Conceptual layout only, not a real station, live values or switching instructions.
+- `1645363`: index loads the standalone scene script; `28d2114`: integrated before the existing single-line view in GFEngineering's substation mode. Both remain available. When merging Codex local scene changes, preserve its richer scene selector and add GFIsoSubstation.mount at the substation view, rather than overwriting either implementation.
+- Next: visual verification, then improve existing CCGT/nuclear/solar/wind/storage scenes; do not expand unrelated KPI sections. User wants substantial changes disclosed before implementation, routine fixes autonomous. No deploy/main merge.
