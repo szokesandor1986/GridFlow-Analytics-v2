@@ -640,7 +640,8 @@ def test_magyarazo(browser, base):
         d = pg.evaluate("""(k) => { const r = document.querySelector('#x_' + k + ' .ex'), s = r.querySelector('svg.ex-svg');
             return {dots: r.querySelectorAll('.ex-dot').length, vb: s ? s.viewBox.baseVal.width : 0, alt: s ? s.getAttribute('aria-label') : '', role: s ? s.getAttribute('role') : '',
                     src: document.getElementById('x_' + k).getAttribute('data-src') || '', note: !!r.querySelector('.ex-note'), live: r.querySelector('.ex-live') ? r.querySelector('.ex-live').innerText : ''}; }""", k)
-        check(d["dots"] == steps and d["vb"] == 720 and d["role"] == "img" and len(d["alt"]) > 20, "%s: %s lépéspötty, nézetablak, alternatív szöveg (%s)" % (k, steps, d["dots"]))
+        expected_width = 920 if k == "balance" else 800
+        check(d["dots"] == steps and d["vb"] == expected_width and d["role"] == "img" and len(d["alt"]) > 20, "%s: %s lépéspötty, nézetablak, alternatív szöveg (%s)" % (k, steps, d["dots"]))
         check("Elv:" in d["src"] and d["note"], "%s: a forrás és a szemléltető jelleg kimondva" % k)
         titles = set(); okon = True
         for i in range(1, steps + 1):
@@ -665,6 +666,7 @@ def test_magyarazo(browser, base):
     check(len(pk) >= 1 and all(u["name"] in txt and ("%s MW" % hu(lastv(u["mw"])[0])) in txt for u in pk if lastv(u["mw"])[0] is not None), "atom: a Paks-blokkok blokkszintű értéke a fájlból jelenik meg (%d egység)" % len(pk))
     fv, fi = lastv(F["minute"]["mean"]); ft = pg.evaluate("document.querySelector('#x_balance .ex-live').innerText")
     check(("%s Hz" % ("%.3f" % fv).replace(".", ",")) in ft and "Energy-Charts" in ft or "szintetikus" in ft, "rendszeregyensúly: a frekvencia a fájl utolsó perces értéke (%.3f Hz)" % fv)
+    check("kontinentális európai szinkronrendszer" in ft, "rendszeregyensúly: az élő frekvencia nem kizárólag Magyarországra vonatkozik")
 
     # ---- kivitelváltás
     t1 = pg.evaluate("(() => { document.querySelector('#x_wind .ex-dot[data-i=\"3\"]').click(); return document.querySelector('#x_wind .ex-st').textContent; })()")
@@ -723,6 +725,8 @@ def test_magyarazo(browser, base):
     check(not errs and overflow(pg) <= 1, "Hogyan működik / mobil: nincs JS-hiba és nincs vízszintes túlcsordulás (%s)" % overflow(pg))
     w = pg.evaluate("(() => { const r = document.querySelector('#x_nuclear .ex-svg').getBoundingClientRect(); return [r.width, document.querySelector('#x_nuclear .ex-body').scrollWidth <= document.documentElement.clientWidth]; })()")
     check(w[0] > 250 and w[1], "Hogyan működik / mobil: az ábra egy oszlopban, a szöveg alatt/felett látszik (%d px)" % w[0])
+    bw = pg.evaluate("Math.round(document.querySelector('#x_balance .ex-svg').getBoundingClientRect().width)")
+    check(bw > 250 and overflow(pg) <= 1, "Hogyan működik / mobil: a frekvencia-ábra olvasható szélességű (%d px)" % bw)
     check(pg.evaluate("[...document.querySelectorAll('.ex-btn,.ex-chip,.ex-dot')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 22 && r.height >= 22; })"), "Hogyan működik / mobil: a gombok és a pöttyök érinthető méretűek (legalább 22 px)")
     pg.close()
 
