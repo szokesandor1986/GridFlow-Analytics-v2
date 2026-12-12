@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   var N = {};
-  function num(v) { return v != null && isFinite(v); }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
   var NF0 = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 0 });
   function f0(v) { return num(v) ? NF0.format(Math.round(v)) : "–"; }
   function f3(v) { return num(v) ? new Intl.NumberFormat("hu-HU", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v) : "–"; }
@@ -83,10 +83,9 @@
       '<nav class="dash-anchors" aria-label="Ugrás ezen a fejezeten belül"><a href="#nowMapBox">Térkép</a><a href="#nowSystemTitle">Termelés</a><a href="#nowDailyTitle">Napi elemzés</a><a href="#nowWatch">Figyelő</a></nav>' +
       '<div class="panel now-map dash-map" id="nowMapBox"><div class="now-map-heading"><h2>Magyarország energetikai térképe</h2><p>Erőművek · átviteli hálózat · fizikai határáramlások</p></div><div class="now-ctl" role="group" aria-label="Térképrétegek"><label><input type="checkbox" id="nlFlow" checked> Határáramlások</label><label><input type="checkbox" id="nlPlants" checked> Erőművek</label><label><input type="checkbox" id="nlGrid" checked> Átviteli hálózat</label><span class="now-ctl-h">Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa</span></div>' +
       '<div id="nowMap"></div><ul class="dash-chips" id="nowChips" aria-label="Határáramlások országonként" hidden></ul><div id="nowGridLg"></div><ul class="gm-legend" id="nowLegend" aria-label="Jelmagyarázat"></ul><p class="gm-key" id="nowKey"></p></div>' +
-      '</div>' +
       '<section class="panel now-system-panel" aria-labelledby="nowSystemTitle"><h2 id="nowSystemTitle">A rendszer összetevői</h2><div class="dt-pano" id="dtPano"></div><details class="now-more"><summary>Termelés és beépített teljesítmény technológiánként</summary><p class="now-detail-note" id="nowMixNote"></p><div class="now-mix" id="nowMix"></div></details></section>' +
       '<section class="panel now-daily" aria-labelledby="nowDailyTitle"><h2 id="nowDailyTitle">Napon belüli teljesítmény és ár</h2><label>Nap: <select id="nowDaySelect"></select></label><p class="now-detail-note" id="nowDayNote"></p><div id="nowDayPower"></div><div id="nowDayPrice"></div><h3>Energetikai összefüggések</h3><p class="now-detail-note" id="nowRamp"></p><div id="nowRelations"></div><div id="nowCorrelation"></div></section>' +
-      '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div>';
+      '<div class="watch panel" id="nowWatch" aria-live="polite"><h2>Figyelő</h2><p>A rendkívüli jelenségek ellenőrzése…</p></div></div>';
     root.GFPlants3.shared().then(function (S) { build(host, S); });
   };
 
@@ -183,7 +182,7 @@
         var ch=host.querySelector("#nowCorrelation");
         ch.textContent="";
         var summary=document.createElement("p"); summary.className="now-detail-note"; summary.textContent="Napenergia és órás day-ahead ár: "+pairs.length+" közös adatpont. Együttjárás, nem oksági bizonyíték."; ch.appendChild(summary);
-        if(pairs.length>=2){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:"Napenergia",xUnit:"MW",yLabel:"Day-ahead ár",yUnit:"€/MWh",title:"Napenergia és ár",height:240});}
+        if(pairs.length>=3){var plot=document.createElement("div");ch.appendChild(plot);root.GFChart.scatter(plot,{points:pairs,xLabel:"Napenergia",xUnit:"MW",yLabel:"Day-ahead ár",yUnit:"€/MWh",title:"Napenergia és ár",height:240});}
       }
       sel.addEventListener("change",drawDay); drawDay();
     } else { sel.disabled=true; note.textContent="A napi idősor nem érhető el."; }
