@@ -153,4 +153,11 @@ eq(G.flips({n:2,ts:[slots[0],slots[2]],netImport:[1,-1]}),[],"csak szomszédos �
 eq(G.eveningRamp({n:4,hour:[14,15,16,17],ts:[0,1,2,3].map(i=>new Date(Date.UTC(2026,1,1,i)).toISOString()),nl:{values:[1,null,3,4],src:[]}}),null,"belső adathiány esetén nincs rámpa");
 const earlier = new Date(Date.parse(slots[0])-864e5).toISOString();
 eq(G.hourlyPrice({prices:{ts:[earlier,...slots],zones:{HU:[3,0,-2,2,4,900]}}},[earlier,slots[0],slots[4]]),[3,1,null],"vegyes felbontásnál a korábbi órás ár megmarad");
+const em = G.energySummary({ts:["2026-11-24T00:00:00Z","2026-11-24T01:00:00Z","2026-11-24T02:00:00Z","2026-11-24T02:00:00Z"],load:{actual:[100,200,999,999]},gen:{solar:[0,null,999,999],wind:[null,null,999,999]},netImport:[50,-20,999,999],price:[-1,0,-1,-1]});
+eq(em.load,{mwh:300,n:2},"energia: duplikált órák kizárása");
+eq(em.solar,{mwh:0,n:1},"mért nulla és hiány megkülönböztetése");
+eq(em.wind,{mwh:null,n:0},"hiányzó energia nem nulla");
+eq(em.netImport,{mwh:50,n:2},"pozitív nettó importórák integrálása");
+eq(em.netExport,{mwh:20,n:2},"negatív nettó importórák integrálása");
+eq(em.negativePrice,{n:1,valid:2},"negatív órás átlagár és lefedettség");
 console.log("\n%d ellenőrzés rendben", n);
