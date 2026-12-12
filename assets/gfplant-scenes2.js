@@ -176,47 +176,101 @@
     trafo: { name: "Transzformátor és hálózati csatlakozás", group: "Villamos oldal", role: "A generátor feszültségét a csatlakozási szintre (jellemzően 10 vagy 20 kV) emeli, és a megszakítón át kapcsolja a középfeszültségű hálózatra. A kis egységek mérése és védelme egyszerűsített, de a hálózati csatlakozás feltételeit teljesíteniük kell.", params: [["Csatlakozási feszültség", "10 vagy 20 kV", J]], links: ["generator"] }
   };
 
+  // Új adatlapok és kapcsolatok a részletes geotermikus sémához
+  GEO_PARTS.wellhead = { name: "Kútfej, szűrő és gáztalanító", group: "Földalatti kör", role: "A termálvíz a kútfejen át jut a felszíni körbe. A szűrő a homokot és a kivált sórészecskéket fogja meg, a gáztalanító az oldott gázokat választja le, hogy a hőcserélőben ne rakódjon le vízkő és ne korrodáljon a cső. A kút nyomását úgy tartják, hogy a víz a hőcserélőben ne forrjon fel, mert a gőzképződés lerakódást és szivattyúkárosodást okozna.", params: [["Kútfej nyomása", "kb. 5 és 20 bar között", J], ["Szűrő szemcseméret", "kb. 50 és 200 μm között", J]], links: ["prod", "evap", "dcs"] };
+  GEO_PARTS.tank = { name: "Munkaközeg-tartály", group: "ORC-kör", role: "A zárt körben keringő munkaközeg készlete és kiegyenlítő térfogata. A tartályból szívja el a közegszivattyú a lecsapódott folyadékot; a tartály nyugalmi szintje biztosítja, hogy a szivattyú ne kapjon gőzt (kavitációvédelem). A közeg gyúlékony lehet, ezért a körön gázérzékelés és szivárgásfigyelés van.", params: [["Közeg", "szénhidrogén vagy hűtőközeg, a tervezéstől függ", "jelölés"]], links: ["cond", "fpump"] };
+  GEO_PARTS.ts = { name: "Hőmérséklet–entrópia (T–s) diagram", group: "Termodinamika", role: "Az ábra a munkaközeg körfolyamatát mutatja. A harang alakú görbe alatt van a gőz és a folyadék keveréke; a száraz közegnél (szénhidrogén) a gőzoldali ág jobbra hajlik, ezért a turbinában kitáguló gőz szárazon, túlhevítve marad, és nem csapódik le a lapátokon. A körfolyamat négy szakasza: folyadék melegítése, elpárologtatás, expanzió a turbinában, lecsapódás a léghűtésű kondenzátorban. Az ábra szemléltető, nem egy konkrét közeg adatsora; a két hőmérséklet a számításból jön.", params: [["Párolgási hőmérséklet", "a termálvíz belépő hőmérséklete mínusz 10 K", "jelölés"], ["Lecsapódási hőmérséklet", "a környezeti hőmérséklet plusz 15 K", "jelölés"]], links: ["evap", "turbine", "cond"] };
+  GEO_PARTS.dcs = { name: "Folyamatirányítás (DCS)", group: "Szabályozás", role: "Folyamatosan méri a kútfej nyomását és hőmérsékletét, a termálvíz hozamát, a közeg hőmérsékletét és nyomását, valamint a turbina fordulatszámát. Az elpárologtató kimeneténél a túlhevítést tartja, a kútszivattyú fordulatszámát a hozamhoz igazítja, és védelmi leoldást ad, ha a nyomás vagy a hőmérséklet kilép a megengedett sávból.", params: [["Mérések száma", "néhány tucat", J]], links: ["wellhead", "evap", "turbine"] };
+  GEO_PARTS.acsw = { name: "Generátor-megszakító", group: "Villamos oldal", role: "A generátort választja le a hálózatról. Hálózati hiba vagy belső hiba esetén a védelem leoldja, indításkor a szinkronizálás után zárja. Karbantartásnál a megszakító és a mellette lévő szakaszoló biztosítja a feszültségmentes állapotot.", params: [["Névleges feszültség", "kb. 0,4 és 10 kV között", J]], links: ["generator", "trafo"] };
+  GEO_PARTS.meter = { name: "Elszámolási mérő", group: "Villamos oldal", role: "A csatlakozási pontnál méri a hálózatba táplált villamos energiát (Wh). A mérőt hitelesítik, és az értékesítés elszámolása erre épül. A mérő a bruttó termelésből már levonja a segédüzem (kútszivattyú, ventilátorok) fogyasztását, ha az a mérés előtt csatlakozik.", params: [["Mérési időköz", "általában 15 perc", J]], links: ["trafo"] };
+  GEO_PARTS.balance = { name: "Hőmérleg", group: "Mérleg", role: "A termálvízből kivett hőteljesítmény két részre oszlik: a zöld rész villamos teljesítmény, a narancssárga rész a léghűtésnek leadott hő. Kis hőmérsékletű forrásnál a Carnot-hatásfok eleve kicsi, ezért a hő nagy része elvész, és a hatásfok a hőmérséklettel gyorsan nő. A kútszivattyú és a ventilátorok saját fogyasztása a nettó termelést tovább csökkenti.", params: [["Villamos hatásfok kis hőmérsékletű forrásnál", "kb. 8 és 15 % között", J]], links: ["evap", "cond", "ts"] };
+  GEO_PARTS.prod.links = ["pump", "wellhead", "inject"]; GEO_PARTS.pump.links = ["prod", "wellhead"]; GEO_PARTS.evap.links = ["wellhead", "turbine", "fpump", "ts"];
+  GEO_PARTS.turbine.links = ["evap", "generator", "cond", "ts"]; GEO_PARTS.generator.links = ["turbine", "acsw"]; GEO_PARTS.cond.links = ["turbine", "tank", "balance"];
+  GEO_PARTS.fpump.links = ["tank", "evap"]; GEO_PARTS.inject.links = ["evap", "prod"]; GEO_PARTS.trafo.links = ["acsw", "meter"];
+
+  // A munkaközeg harangja a T–s diagramon (szemléltető, száraz közeg): hőmérséklet (°C) → vízszintes hely
+  var DOME_L = [[0, 95], [10, 100], [80, 140], [130, 175], [170, 205], [185, 225]];
+  var DOME_R = [[0, 250], [10, 255], [40, 270], [70, 280], [110, 286], [140, 282], [165, 262], [185, 225]];
+  function domeX(tab, T) {
+    var i, a, b;
+    T = Math.max(0, Math.min(185, T));
+    for (i = 1; i < tab.length; i++) if (T <= tab[i][0]) { a = tab[i - 1]; b = tab[i]; return a[1] + (b[1] - a[1]) * (T - a[0]) / (b[0] - a[0]); }
+    return tab[tab.length - 1][1];
+  }
+
   function geoScene(v) {
-    var sp = secsOf(v.m, 10, 120, 3.6, 1.4), s = "";
-    s += R(0, 340, 1000, 160, "pl-earth");
-    // kutak (földalatti kör)
-    s += LN([[120, 340], [120, 470]], "pl-thick") + LN([[300, 340], [300, 470]], "pl-thick");
-    s += PIPE([[120, 470], [120, 300], [120, 250], [400, 250]], "brine", { secs: sp });
-    s += PIPE([[400, 290], [300, 290], [300, 470]], "brine", { secs: sp });
-    s += PART("prod", [60, 330, 120, 150], T(120, 500, "termelőkút", "b") + SYM.pump(120, 420, 13));
-    s += PART("pump", [180, 380, 90, 90], T(225, 430, "kútszivattyú", "mu xs") + SYM.motor(225, 405, 12));
-    s += PART("inject", [250, 330, 100, 150], T(300, 500, "visszasajtoló kút", "b"));
-    s += T(215, 200, "termálvíz (forró)", "mu xs") + T(350, 310, "visszasajtolt (hideg)", "mu xs", "start");
-    // ORC kör
-    s += PART("evap", [400, 220, 150, 100], R(400, 220, 150, 100, "pl-eq", 6) + LN([[415, 250], [535, 250]], "pl-thin") + LN([[415, 290], [535, 290]], "pl-thin") + T(475, 306, "elpárologtató", "b"));
-    s += PIPE([[550, 245], [620, 245], [620, 170], [660, 170]], "steam", { secs: sp }) + T(595, 160, "közeggőz", "mu xs");
-    s += PART("turbine", [660, 130, 120, 80], POLY([[660, 150], [780, 130], [780, 210], [660, 190]], "pl-eq2") + SYM.rotor(715, 170, 17, sp * 1.1) + T(720, 226, "ORC-turbina", "b"));
-    s += G("mech", LN([[780, 170], [820, 170]], "pl-thick"));
-    s += PART("generator", [820, 135, 80, 70], SYM.gen(860, 170, 28) + T(860, 220, "Generátor", "b"), "mech");
-    s += PIPE([[720, 210], [720, 250], [760, 250]], "steam", { secs: sp });
-    s += PART("cond", [760, 230, 160, 70], R(760, 230, 160, 70, "pl-eq", 6) + SYM.rotor(800, 268, 14, sp * 0.8) + SYM.rotor(850, 268, 14, sp * 0.8, true) + T(840, 292, "léghűtéses kondenzátor", "mu xs"));
-    s += PIPE([[760, 280], [640, 280], [640, 330], [590, 330]], "water", { secs: sp });
-    s += PART("fpump", [560, 310, 70, 50], SYM.pump(600, 335, 12) + T(600, 372, "közegszivattyú", "mu xs"));
-    s += PIPE([[590, 330], [470, 330], [470, 320]], "water", { secs: sp });
-    s += WIRE([[900, 170], [940, 170], [940, 190]], "", "el");
-    s += PART("trafo", [915, 190, 50, 70], SYM.trafo(940, 215, 12), "el");
-    s += WIRE([[940, 240], [940, 300], [990, 300]], "", "el") + arrow(998, 300);
+    var sp = secsOf(v.m, 10, 120, 3.6, 1.4), s = "", i;
+    var r = SC.physics.geo(v.m, v.Tin, v.Tamb), Th = v.Tin - 10, Tc = v.Tamb + 15;
+    var FR = function (x, y, w, h) { return LN([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], "pl-thin"); };
+    // ---- földalatti kör
+    s += R(0, 330, 430, 230, "pl-earth") + R(0, 470, 430, 50, "pl-eq2");
+    s += T(215, 513, "termálvízadó réteg (a mélység nem méretarányos)", "mu xs");
+    s += LN([[70, 330], [70, 495]], "pl-thick") + LN([[360, 330], [360, 495]], "pl-thick");
+    s += PIPE([[360, 495], [70, 495]], "brine", { secs: sp * 2.2 });
+    s += PIPE([[70, 495], [70, 330], [70, 215], [100, 215]], "brine", { secs: sp });
+    s += PIPE([[200, 215], [240, 215]], "brine", { secs: sp });
+    s += PIPE([[240, 275], [215, 275], [215, 312], [360, 312], [360, 495]], "brine", { secs: sp });
+    s += PART("prod", [40, 335, 60, 150], T(70, 548, "termelőkút", "b xs"));
+    s += PART("pump", [46, 384, 48, 40], SYM.pump(70, 404, 13) + T(106, 408, "kútszivattyú", "mu xs", "start"));
+    s += PART("inject", [330, 335, 60, 150], T(360, 548, "visszasajtoló kút", "b xs"));
+    s += T(78, 270, "termálvíz " + nf(v.Tin, 0) + " °C", "mu xs", "start") + T(222, 324, "visszasajtolt, kb. 60 °C", "mu xs", "start");
+    s += PART("wellhead", [100, 190, 100, 50], R(100, 190, 100, 50, "pl-eq", 6) + T(150, 212, "kútfej, szűrő,", "b xs") + T(150, 226, "gáztalanító", "b xs"));
+    // ---- hőcserélő (előmelegítő + elpárologtató)
+    s += PART("evap", [240, 190, 170, 110], R(240, 190, 170, 110, "pl-eq", 6) + LN([[240, 245], [410, 245]], "pl-thin") + T(325, 203, "elpárologtató", "b xs") + T(325, 259, "előmelegítő", "b xs"));
+    s += PIPE([[240, 215], [395, 215], [395, 275], [240, 275]], "brine", { secs: sp });
+    s += PIPE([[410, 288], [260, 288], [260, 247]], "water", { secs: sp }) + PIPE([[260, 247], [260, 228], [410, 228], [470, 228], [470, 150], [520, 150]], "steam", { secs: sp });
+    s += T(478, 205, "közeggőz", "mu xs", "start") + T(456, 322, "folyékony közeg", "mu xs", "start");
+    // ---- ORC turbina, generátor
+    s += PART("turbine", [520, 108, 120, 84], POLY([[520, 130], [640, 110], [640, 190], [520, 170]], "pl-eq2") + SYM.rotor(580, 150, 17, sp * 1.1) + T(580, 104, "ORC-turbina", "b xs"));
+    s += G("mech", LN([[640, 150], [672, 150]], "pl-thick"));
+    s += PART("generator", [670, 115, 60, 85], SYM.gen(700, 150, 28) + T(700, 196, "Generátor", "b xs"), "mech");
+    s += PIPE([[610, 190], [610, 235]], "steam", { secs: sp });
+    s += PART("cond", [570, 235, 250, 70], R(570, 235, 250, 70, "pl-eq", 6) + SYM.rotor(640, 270, 14, sp * 0.8) + SYM.rotor(740, 270, 14, sp * 0.8, true) + T(695, 299, "léghűtéses kondenzátor", "mu xs"));
+    s += PIPE([[760, 305], [760, 345], [640, 345]], "water", { secs: sp });
+    s += PART("tank", [560, 325, 80, 40], R(560, 325, 80, 40, "pl-eq", 4) + T(600, 349, "közegtartály", "mu xs"));
+    s += PIPE([[560, 345], [480, 345], [450, 345], [450, 288], [410, 288]], "water", { secs: sp });
+    s += PART("fpump", [470, 325, 60, 40], SYM.pump(500, 345, 12) + T(500, 380, "közegszivattyú", "mu xs"));
+    // ---- villamos kivezetés
+    s += WIRE([[730, 150], [752, 150]], "", "el") + WIRE([[780, 150], [800, 150]], "", "el") + WIRE([[885, 150], [898, 150]], "", "el") + WIRE([[926, 150], [990, 150]], "", "el") + arrow(998, 150);
+    s += PART("acsw", [752, 136, 28, 28], SYM.breaker(766, 150, true), "el") + T(766, 176, "megszakító", "mu xs");
+    s += B("trafo", 800, 108, 85, 84, "Transzf.", "10 / 20 kV", SYM.trafo(842, 136, 10), "el");
+    s += PART("meter", [898, 136, 28, 28], P.circle(912, 150, 9, "pl-eq2") + T(912, 153, "Wh", "b xs"), "el") + T(912, 176, "mérő", "mu xs");
+    // ---- szabályozás
+    s += PART("dcs", [440, 20, 260, 56], R(440, 24, 260, 48, "pl-eq", 4) + T(570, 44, "folyamatirányítás (DCS)", "b") + T(570, 60, "kútfej, hőmérséklet, fordulatszám", "mu xs"), "ctl");
+    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M535 72 V125"/><path class="pl-wire pl-dash" data-l="ctl" d="M440 48 H425 V196 H410"/>';
+    // ---- T–s diagram
+    var yT = function (T) { return 156 - 0.55 * T; };
+    var pts = function (tab) { return tab.map(function (q) { return [q[1], yT(q[0])]; }); };
+    var ts = FR(10, 20, 380, 160) + T(20, 38, "T–s diagram (szemléltető)", "b", "start");
+    ts += LN([[60, 50], [60, 156], [380, 156]], "pl-thin") + T(54, 159, "0", "mu xs", "end") + T(54, yT(100) + 3, "100", "mu xs", "end") + T(52, 56, "°C", "mu xs", "end") + T(380, 170, "entrópia", "mu xs", "end");
+    ts += LN(pts(DOME_L).concat(pts(DOME_R).reverse()), "pl-thin");
+    var x1 = domeX(DOME_L, Tc), x2 = domeX(DOME_L, Th), x3 = domeX(DOME_R, Th);
+    ts += LN([[x1, yT(Tc)], [x2, yT(Th)], [x3, yT(Th)], [x3, yT(Tc)], [x1, yT(Tc)]], "pl-thick");
+    ts += T(x1 - 6, yT(Tc) + 12, "1", "b xs", "end") + T(x2 - 6, yT(Th) - 3, "2", "b xs", "end") + T(x3 + 6, yT(Th) - 3, "3", "b xs", "start") + T(x3 + 6, yT(Tc) + 12, "4", "b xs", "start");
+    ts += T(300, 64, "párolgás: " + nf(Th, 0) + " °C", "mu xs", "start") + T(300, 76, "lecsapódás: " + nf(Tc, 0) + " °C", "mu xs", "start");
+    s += PART("ts", [10, 20, 380, 160], ts);
+    // ---- hőmérleg (a csúszkák szerint)
+    var TH = 50, W = 280, wTh = W * Math.min(1, r.th / TH), wEl = wTh * r.eta;
+    s += FR(660, 380, 330, 170) + T(670, 398, "Hőmérleg (számított)", "b", "start");
+    s += LN([[690, 450], [690 + W, 450]], "pl-thin") + LN([[690, 444], [690, 456]], "pl-thin") + LN([[690 + W, 444], [690 + W, 456]], "pl-thin") + T(690, 468, "0", "mu xs") + T(690 + W, 468, "50 MW", "mu xs", "end");
+    if (wTh > 0) s += '<rect class="pl-eq" x="690" y="418" width="' + wEl.toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--c6) 55%,var(--surface))"/><rect class="pl-eq" x="' + (690 + wEl).toFixed(1) + '" y="418" width="' + (wTh - wEl).toFixed(1) + '" height="26" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
+    s += PART("balance", [660, 380, 330, 170], T(690, 488, "bruttó villamos teljesítmény: " + nf(r.el, 2) + " MW (zöld)", "v", "start") + T(690, 506, "léghűtésnek leadott hő: " + nf(r.waste, 1) + " MW (narancs)", "mu", "start") + T(690, 524, "hatásfok: " + nf(100 * r.eta, 1) + " %", "mu", "start") + T(690, 540, "a kútszivattyú és a ventilátorok fogyasztása nincs levonva", "mu xs", "start"));
     return s;
   }
 
   SC.geo = {
     id: "geo", title: "Geotermikus erőmű – részletes séma (kis hőmérsékletű, ORC-s elv)",
-    lead: "A termálvíz útja a mélyből a hőcserélőn át vissza a rétegbe, a zárt ORC-kör (elpárologtató, turbina, kondenzátor, szivattyú) és a villamos kivezetés. Kattints egy elemre az adatlapjáért; a csúszkákkal a vízhozamot, a hőmérsékletet és a környezeti hőmérsékletet állíthatod.",
-    viewBox: "0 80 1000 440",
-    alt: "Geotermikus (ORC-s) erőmű rajza kattintható elemekkel: termelőkút, kútszivattyú, visszasajtoló kút, elpárologtató, ORC-turbina, generátor, léghűtéses kondenzátor, közegszivattyú, transzformátor",
-    layers: [{ id: "brine", label: "Termálvíz", color: "var(--c2)" }, { id: "steam", label: "Munkaközeg (gőz)", color: "var(--c2)" }, { id: "water", label: "Munkaközeg (folyadék)", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }],
+    lead: "A termálvíz útja a mélyből a kútfejen és a hőcserélőn át vissza a rétegbe, a zárt ORC-kör (elpárologtató, turbina, kondenzátor, tartály, szivattyú), a T–s diagram, a villamos kivezetés és a számított hőmérleg. Kattints egy elemre az adatlapjáért; a csúszkákkal a vízhozamot, a hőmérsékletet és a környezeti hőmérsékletet állíthatod.",
+    viewBox: "0 0 1000 560",
+    alt: "Geotermikus (ORC-s) erőmű rajza kattintható elemekkel: termelőkút szivattyúval, kútfej és szűrő, visszasajtoló kút, előmelegítő és elpárologtató, ORC-turbina, generátor, léghűtéses kondenzátor, közegtartály, közegszivattyú, megszakító, transzformátor, mérő, folyamatirányítás, T–s diagram és hőmérleg",
+    layers: [{ id: "brine", label: "Termálvíz", color: "var(--c2)" }, { id: "steam", label: "Munkaközeg (gőz)", color: "var(--c2)" }, { id: "water", label: "Munkaközeg (folyadék)", color: "var(--c1)" }, { id: "mech", label: "Turbina–generátor tengely", color: "var(--ink2)" }, { id: "el", label: "Villamos kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Mérés és szabályozás", color: "var(--ink2)" }],
     parts: GEO_PARTS,
     controls: [{ id: "m", label: "Termálvíz hozama", min: 10, max: 120, step: 5, value: 50, unit: "kg/s" }, { id: "Tin", label: "Termálvíz hőmérséklete a felszínen", min: 90, max: 160, step: 5, value: 120, unit: "°C" }, { id: "Tamb", label: "Környezeti hőmérséklet", min: -10, max: 35, step: 1, value: 10, unit: "°C" }],
     scene: function (vals) { return geoScene(vals); },
     calc: function (vals) {
       var r = SC.physics.geo(vals.m, vals.Tin, vals.Tamb);
       return {
-        rows: [["A termálvízből kivett hőteljesítmény", nf(r.th, 1) + " MW"], ["Carnot-hatásfok (a két hőmérséklet között)", nf(100 * r.carnot, 1) + " %"], ["Becsült villamos hatásfok", nf(100 * r.eta, 1) + " %"], ["Villamos teljesítmény (bruttó)", nf(r.el, 2) + " MW"], ["A léghűtésnek leadott hő", nf(r.waste, 1) + " MW"]],
+        rows: [["A termálvízből kivett hőteljesítmény", nf(r.th, 1) + " MW"], ["Carnot-hatásfok (a két hőmérséklet között)", nf(100 * r.carnot, 1) + " %"], ["Becsült villamos hatásfok", nf(100 * r.eta, 1) + " %"], ["Villamos teljesítmény (bruttó)", nf(r.el, 2) + " MW"], ["A léghűtésnek leadott hő", nf(r.waste, 1) + " MW"], ["A munkaközeg párolgási hőmérséklete", nf(vals.Tin - 10, 0) + " °C"], ["A munkaközeg lecsapódási hőmérséklete", nf(vals.Tamb + 15, 0) + " °C"]],
         formula: "P<sub>hő</sub> = m · c · (T<sub>be</sub> − 60 °C);  η ≈ 0,45 · (1 − T<sub>hideg</sub> / T<sub>meleg</sub>) (kelvinben)",
         assume: "Feltevések (nagyságrendek, nem egy konkrét erőmű adatai): c = 4,2 kJ/(kg·K), a visszasajtolt víz hőmérséklete 60 °C, T<sub>meleg</sub> = a belépő hőmérséklet mínusz 10 K, T<sub>hideg</sub> = a környezeti hőmérséklet plusz 15 K, a valós hatásfok a Carnot-hatásfok 45 %-a. A kútszivattyú és a közegszivattyú fogyasztását nem vontuk le."
       };

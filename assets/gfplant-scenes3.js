@@ -277,34 +277,80 @@
     ems: { name: "Energiagazdálkodó rendszer (EMS)", group: "Szabályozás", role: "A tároló agya: a piaci jelekből és a rendszerirányító utasításából dönti el, mikor töltsön és mikor adjon le. Kezeli a töltöttségi szintet, és a rendszerszintű szolgáltatásokhoz (frekvenciaszabályozás) is kapcsolódik.", params: [["Parancs-válasz idő", "kb. 1 s alatt", J]], links: ["bms", "pcs"] }
   };
 
+  // Új adatlapok és kapcsolatok a részletes tárolósémához
+  ST_PARTS.cells = { name: "Cella, modul és rack", group: "Akkumulátor", role: "A lítium-vas-foszfát (LFP) cella névleges feszültsége kb. 3,2 V. A cellákat modulokba kötik (sorosan és párhuzamosan), a modulokat sorba kapcsolják rackké, így a rack egyenfeszültsége ezer volt körüli. A rackeket párhuzamosan kötik a gyűjtősínre; a rack a legkisebb egység, amelyet a felügyelet külön le tud kapcsolni.", params: [["Cellafeszültség (LFP)", "kb. 3,2 V", J], ["Rack egyenfeszültsége", "kb. 1000 és 1300 V között", J]], links: ["racks", "bms"] };
+  ST_PARTS.vent = { name: "Robbanás-szellőztetés és gázelvezetés", group: "Segédrendszerek", role: "Cellahibánál (hőeszkaláció) gyúlékony gázok szabadulhatnak fel. A konténer tetején lévő, nyomásra kinyíló szellőzőpanel és a gázelszívás a robbanóképes keverék kialakulását és a túlnyomást akadályozza; a gázérzékelők jele leállítja a töltést. A tűzvédelmi koncepciót a tároló létesítésekor külön szakértői vizsgálat ellenőrzi.", params: [["Szellőzőpanel nyitónyomása", "kb. 1 és 3 kPa között", J]], links: ["fire", "thermal"] };
+  ST_PARTS.acsw = { name: "Váltakozó áramú megszakító (inverter kimenet)", group: "Váltakozó áramú oldal", role: "A kétirányú inverter kimenetét védi, és leválasztja a transzformátor kisfeszültségű oldaláról. Zárlatnál leold, karbantartásnál lehetővé teszi a biztonságos szakaszolást. A tároló felvesz és betáplál is, ezért a védelmet mindkét áramirányra méretezik.", params: [["Névleges feszültség", "kb. 0,4 és 0,7 kV között", J]], links: ["pcs", "mvtrafo"] };
+  ST_PARTS.meter = { name: "Elszámolási mérő", group: "Villamos kivezetés", role: "A csatlakozási pontnál külön méri a hálózatból felvett (töltés) és a betáplált (kisütés) villamos energiát, mert a kettő eltérő elszámolás alá esik; a különbség a tároló vesztesége. A mérőt a hálózati szabályzat előírásai szerint hitelesítik.", params: [["Mérési időköz", "általában 15 perc", J]], links: ["mvswitch", "balance"] };
+  ST_PARTS.signal = { name: "Rendszerirányítói és piaci jelek", group: "Szabályozás", role: "A tároló működését kívülről a piaci menetrend (például a másnapi piac árai) és a rendszerirányító parancsai adják: frekvenciatartó tartalék aktiválása vagy kiegyenlítő energia. Az EMS ezeket a jeleket fordítja teljesítményparancsra; a rendszerbiztonságot érintő rendszerirányítói parancs általában elsőbbséget élvez a piaci menetrenddel szemben.", params: [["Frekvenciatartó parancs frissítése", "kb. 2 és 10 s között", J]], links: ["ems", "pcs"] };
+  ST_PARTS.balance = { name: "Energiamérleg és veszteségek", group: "Mérleg", role: "A hálózatból felvett energia egy része hő formájában elvész, mielőtt a tároló visszaadná. A veszteség forrásai: az akkumulátor belső ellenállása, az inverter és a transzformátor, valamint a hűtés és a segédüzem fogyasztása. A körfolyamat-hatásfok (hálózat – akkumulátor – hálózat) a teljes ciklus veszteségét egyetlen számban fejezi ki; ezt mutatja a rajzon a sáv zöld része.", params: [["Körfolyamat-hatásfok", "kb. 80 és 92 % között", J]], links: ["pcs", "meter", "thermal"] };
+  ST_PARTS.racks.links = ["cells", "bms", "dcbus"]; ST_PARTS.bms.links = ["racks", "cells", "ems"]; ST_PARTS.dcbus.links = ["racks", "pcs"]; ST_PARTS.pcs.links = ["dcbus", "acsw", "ems"];
+  ST_PARTS.mvtrafo.links = ["acsw", "mvswitch"]; ST_PARTS.mvswitch.links = ["mvtrafo", "meter"]; ST_PARTS.thermal.links = ["racks", "vent"]; ST_PARTS.fire.links = ["vent", "bms"]; ST_PARTS.ems.links = ["bms", "pcs", "signal"];
+
   function storageScene(v) {
-    var P_ = v.P, dir = P_ >= 0, still = P_ === 0, sp = secsOf(Math.abs(P_), 0, 100, 3.4, 1.2), s = "";
-    s += R(0, 380, 1000, 40, "pl-earth");
-    s += R(30, 60, 330, 250, "pl-eq2", 8) + T(195, 78, "akkumulátor-konténer", "mu xs");
-    for (var i = 0; i < 4; i++) s += R(48 + i * 78, 96, 66, 120, "pl-eq", 4) + LN([[56 + i * 78, 114], [96 + i * 78, 114]], "pl-thin") + LN([[56 + i * 78, 130], [96 + i * 78, 130]], "pl-thin");
-    s += PART("racks", [40, 86, 320, 140], T(195, 240, "akkumulátor-rackek (modulok)", "b"));
-    s += B("bms", 40, 256, 140, 48, "BMS", "cellafelügyelet", "", "ctl");
-    s += B("thermal", 200, 256, 150, 48, "Hűtés", "légkondicionálás", "", "therm");
-    s += PIPE([[360, 150], [420, 150]], "dc", { secs: sp, still: still, rev: !dir });
-    s += PART("dcbus", [360, 120, 70, 60], SYM.breaker(395, 150, true) + T(395, 176, "DC-védelem", "mu xs"));
-    s += B("pcs", 440, 100, 130, 100, "Kétirányú inverter", "(PCS)", T(505, 135, "DC ⇄ AC", "big"));
-    s += WIRE([[570, 150], [620, 150]], "", "el");
-    s += B("mvtrafo", 620, 100, 110, 100, "Transzformátor", null, SYM.trafo(675, 140, 13), "el");
-    s += WIRE([[730, 150], [780, 150]], "", "el");
-    s += B("mvswitch", 780, 100, 120, 100, "Kapcsolóberendezés", "védelem, mérés", SYM.breaker(840, 135), "el");
-    s += WIRE([[900, 150], [990, 150]], "", "el") + arrow(998, 150) + T(940, 140, "hálózat", "mu xs");
-    s += B("fire", 380, 256, 150, 48, "Tűzjelzés, oltás", null, "", "ctl");
-    s += B("ems", 620, 250, 160, 56, "Energiagazdálkodás", "(EMS)", "", "ctl");
-    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M700 250 V225 H505 V200"/><path class="pl-wire pl-dash" data-l="ctl" d="M700 306 V330 H110 V304"/>';
-    s += T(500, 362, dir ? (still ? "készenlét" : "kisütés: a tároló a hálózatba táplál") : "töltés: a tároló a hálózatból vesz fel", "v");
+    var P_ = v.P, dir = P_ >= 0, still = P_ === 0, sp = secsOf(Math.abs(P_), 0, 100, 3.4, 1.2), s = "", i, rev = !dir;
+    var FR = function (x, y, w, h) { return LN([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], "pl-thin"); };
+    // ---- 1. konténer metszete
+    s += FR(10, 20, 395, 284) + T(20, 38, "Akkumulátor-konténer (metszet, elvi)", "b", "start");
+    s += R(24, 48, 368, 238, "pl-eq2", 6);
+    s += PART("thermal", [34, 54, 348, 36], R(38, 58, 340, 24, "pl-eq", 3) + T(208, 74, "légkondicionálás / folyadékhűtés", "mu xs"), "therm");
+    s += PIPE([[208, 82], [208, 226]], "cool", { layer: "therm", secs: 2.8 }) + PIPE([[60, 226], [60, 90], [90, 90]], "cool", { layer: "therm", secs: 2.8, rev: true }) + PIPE([[356, 226], [356, 90], [326, 90]], "cool", { layer: "therm", secs: 2.8, rev: true });
+    var rx = [44, 94, 144, 236, 286, 336], rk = "";
+    rx.forEach(function (x) {
+      rk += R(x, 100, 40, 116, "pl-eq", 3);
+      for (i = 0; i < 8; i++) rk += LN([[x + 4, 108 + i * 13.5], [x + 36, 108 + i * 13.5]], "pl-thin");
+    });
+    s += PART("racks", [38, 96, 316, 124], rk);
+    s += PART("cells", [38, 96, 40, 124], "");
+    s += PIPE([[64, 216], [64, 232], [356, 232]], "dc", { secs: sp, still: still, rev: rev });
+    [114, 164, 256, 306].forEach(function (x) { s += PIPE([[x, 216], [x, 232]], "dc", { still: true }); });
+    s += LN([[44, 244], [376, 244]], "pl-thin pl-dash") + G("ctl", LN([[44, 244], [376, 244]], "pl-thin pl-dash"));
+    s += T(44, 258, "BMS-busz (CAN, Ethernet)", "mu xs", "start");
+    s += PART("fire", [150, 262, 150, 22], T(225, 278, "füst-, gázérzékelők · oltóanyag", "mu xs"), "ctl");
+    s += PART("vent", [322, 40, 70, 16], R(332, 44, 50, 6, "pl-eq", 2) + T(357, 36, "szellőzőpanel", "mu xs"));
+    s += PART("dcbus", [380, 214, 66, 36], PIPE([[356, 232], [440, 232]], "dc", { secs: sp, still: still, rev: rev }) + SYM.breaker(412, 232, true) + T(412, 252, "DC-védelem", "mu xs"));
+    // ---- 2. cella – modul – rack
+    s += FR(10, 314, 395, 226) + T(20, 332, "Cella → modul → rack, felügyeleti szintek", "b", "start");
+    s += R(30, 354, 30, 56, "pl-eq", 8) + T(45, 426, "cella", "b xs") + T(45, 438, "kb. 3,2 V", "mu xs");
+    s += LN([[64, 382], [88, 382]], "pl-thin");
+    s += R(92, 354, 96, 56, "pl-eq2", 3);
+    for (i = 0; i < 4; i++) s += R(98 + i * 22, 362, 16, 40, "pl-eq", 4);
+    s += T(140, 426, "modul", "b xs") + T(140, 438, "kb. 45 V", "mu xs");
+    s += LN([[192, 382], [216, 382]], "pl-thin");
+    s += R(220, 340, 64, 86, "pl-eq", 3);
+    for (i = 0; i < 7; i++) s += LN([[224, 350 + i * 11], [280, 350 + i * 11]], "pl-thin");
+    s += T(252, 440, "rack", "b xs") + T(252, 452, "kb. 1000–1300 V", "mu xs");
+    s += T(300, 378, "több rack", "mu xs", "start") + T(300, 390, "párhuzamosan", "mu xs", "start");
+    s += PART("bms", [24, 464, 360, 66], R(30, 470, 92, 30, "pl-eq", 3) + T(76, 482, "cella-", "b xs") + T(76, 493, "felügyelet", "b xs") + LN([[124, 485], [142, 485]], "pl-thin") + R(146, 470, 92, 30, "pl-eq", 3) + T(192, 482, "rack-", "b xs") + T(192, 493, "BMS", "b xs") + LN([[240, 485], [258, 485]], "pl-thin") + R(262, 470, 112, 30, "pl-eq", 3) + T(318, 482, "rendszer-", "b xs") + T(318, 493, "BMS", "b xs") + T(204, 520, "cellafeszültség, hőmérséklet → kiegyenlítés, védelem → EMS", "mu xs"), "ctl");
+    // ---- 3. inverter és váltakozó áramú oldal
+    s += R(470, 150, 210, 168, "pl-eq", 6);
+    s += PART("pcs", [470, 150, 210, 168], T(575, 170, "Kétirányú inverter (PCS)", "b") + T(575, 184, "töltés és kisütés is", "mu xs") + R(480, 205, 56, 44, "pl-eq2", 3) + T(508, 224, "DC-kör", "b xs") + T(508, 236, "kond.", "mu xs") + R(544, 205, 56, 44, "pl-eq2", 3) + T(572, 224, "IGBT", "b xs") + T(572, 236, "híd", "mu xs") + R(608, 205, 62, 44, "pl-eq2", 3) + T(639, 224, "LCL", "b xs") + T(639, 236, "szűrő", "mu xs") + T(575, 290, "kétirányú teljesítményáramlás", "mu xs") + T(575, 304, "hatásfok kb. 98 %", "mu xs"));
+    s += PIPE([[440, 232], [470, 232]], "dc", { secs: sp, still: still, rev: rev }) + PIPE([[536, 227], [544, 227]], "dc", { still: true }) + WIRE([[600, 227], [608, 227]], "", "el");
+    s += WIRE([[680, 227], [704, 227]], "", "el") + WIRE([[718, 227], [724, 227]], "", "el");
+    s += PART("acsw", [700, 213, 26, 28], SYM.breaker(711, 227, true), "el") + T(722, 262, "megszakító", "mu xs", "end");
+    s += B("mvtrafo", 724, 188, 104, 80, "Transzformátor", "0,6 / 20 kV", SYM.trafo(776, 214, 10), "el");
+    s += WIRE([[828, 227], [835, 227]], "", "el") + WIRE([[851, 227], [860, 227]], "", "el");
+    s += PART("meter", [833, 212, 20, 30], P.circle(843, 227, 8, "pl-eq2") + T(843, 230, "Wh", "b xs"), "el") + T(843, 252, "mérő", "mu xs");
+    s += B("mvswitch", 860, 188, 122, 80, "Kapcsolóberendezés", "20 kV, hálózat felé", SYM.breaker(921, 214, true), "el");
+    s += WIRE([[982, 227], [990, 227]], "", "el") + arrow(998, 227);
+    // ---- 4. EMS és külső jelek
+    s += PART("ems", [520, 40, 160, 60], R(525, 46, 150, 48, "pl-eq", 4) + T(600, 64, "energiagazdálkodás (EMS)", "b") + T(600, 80, "töltöttség, teljesítménycél", "mu xs"), "ctl");
+    s += PART("signal", [730, 40, 230, 60], R(735, 46, 220, 48, "pl-eq", 4) + T(845, 64, "rendszerirányítói és piaci jelek", "b") + T(845, 80, "menetrend, tartalék-aktiválás", "mu xs"), "ctl");
+    s += '<path class="pl-wire pl-dash" data-l="ctl" d="M735 70 H680"/><path class="pl-wire pl-dash" data-l="ctl" d="M600 94 V150"/><path class="pl-wire pl-dash" data-l="ctl" d="M525 70 H440 V244 H376"/>';
+    // ---- 5. energiamérleg (a csúszkák szerint)
+    var E = Math.abs(P_) * v.t, eta = v.eta / 100, Emax = 400, W = 480, wE = W * Math.min(1, E / Emax), wB = wE * eta;
+    s += FR(440, 340, 550, 200) + T(450, 358, "Energiamérleg az időtartam alatt (számított)", "b", "start");
+    s += LN([[470, 410], [470 + W, 410]], "pl-thin") + LN([[470, 404], [470, 416]], "pl-thin") + LN([[470 + W, 404], [470 + W, 416]], "pl-thin") + T(470, 428, "0", "mu xs") + T(470 + W, 428, "400 MWh", "mu xs", "end");
+    if (E > 0) s += '<rect class="pl-eq" x="470" y="376" width="' + wB.toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c6) 55%,var(--surface))"/><rect class="pl-eq" x="' + (470 + wB).toFixed(1) + '" y="376" width="' + (wE - wB).toFixed(1) + '" height="28" style="fill:color-mix(in srgb,var(--c2) 55%,var(--surface))"/>';
+    s += PART("balance", [440, 340, 550, 200], T(470, 452, dir ? (still ? "készenlét: nincs energiaáramlás" : "kisütés: a tároló a hálózatba táplál") : "töltés: a tároló a hálózatból vesz fel", "v", "start") + T(470, 474, "átvitt energia: " + nf(E, 0) + " MWh", "v", "start") + T(470, 492, "visszanyerhető: " + nf(E * eta, 0) + " MWh (zöld)", "mu", "start") + T(470, 510, "veszteség hő formájában: " + nf(E * (1 - eta), 0) + " MWh (narancs)", "mu", "start") + T(470, 528, "forrásai: akkumulátor, inverter, transzformátor, hűtés és segédüzem", "mu xs", "start"));
     return s;
   }
 
   SC.storage = {
     id: "storage", title: "Akkumulátoros tároló – részletes séma (konténeres, lítium-ion)",
-    lead: "Az akkumulátor-rackek, a felügyelet és a hűtés, az egyenáramú kör, a kétirányú inverter, a transzformátor és a hálózati kapcsolat. A mozgás iránya a töltést vagy a kisütést mutatja. Kattints egy elemre az adatlapjáért; a csúszkákkal a teljesítményt, az időtartamot és a hatásfokot állíthatod.",
-    viewBox: "0 40 1000 380",
-    alt: "Akkumulátoros energiatároló rajza kattintható elemekkel: akkumulátor-rackek, BMS, hűtés, egyenáramú védelem, kétirányú inverter, transzformátor, kapcsolóberendezés, tűzjelzés, energiagazdálkodó rendszer",
+    lead: "A konténer metszete (rackek, hűtés, tűzjelzés, szellőzőpanel), a cellától a rackig vezető felépítés és a háromszintű felügyelet, az egyenáramú kör, a kétirányú inverter, a transzformátor, a mérő és a hálózati kapcsolat, az EMS a külső jelekkel, valamint a számított energiamérleg. A mozgás iránya a töltést vagy a kisütést mutatja. Kattints egy elemre az adatlapjáért; a csúszkákkal a teljesítményt, az időtartamot és a hatásfokot állíthatod.",
+    viewBox: "0 0 1000 560",
+    alt: "Akkumulátoros energiatároló rajza kattintható elemekkel: konténer metszete rackekkel, hűtés, tűzjelzés és szellőztetés, cella–modul–rack hierarchia, háromszintű felügyelet (BMS), egyenáramú védelem, kétirányú inverter, megszakító, transzformátor, mérő, kapcsolóberendezés, energiagazdálkodó rendszer, rendszerirányítói jelek, energiamérleg",
     layers: [{ id: "dc", label: "Egyenáramú oldal", color: "var(--c5)" }, { id: "el", label: "Váltakozó áramú oldal, kivezetés", color: "var(--c6)" }, { id: "ctl", label: "Felügyelet és szabályozás", color: "var(--ink2)" }, { id: "therm", label: "Hűtés", color: "var(--c3)" }],
     parts: ST_PARTS,
     controls: [{ id: "P", label: "Teljesítmény (pozitív: betáplál, negatív: tölt)", min: -100, max: 100, step: 10, value: 50, unit: "MW" }, { id: "t", label: "Időtartam", min: 1, max: 4, step: 1, value: 2, unit: "óra" }, { id: "eta", label: "Körfolyamat-hatásfok (hálózat – akkumulátor – hálózat)", min: 80, max: 92, step: 1, value: 86, unit: "%" }],
