@@ -273,3 +273,13 @@ header.site.spa-head :is(a,button):focus-visible{outline:2px solid var(--focus);
 .spa-now summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .spa-now :is(#nowSystemTitle,#nowDailyTitle,#nowMapBox,#nowWatch){scroll-margin-top:calc(var(--nav-h,100px) + 16px)}
 .spa-now .now-daily h3{margin-top:24px;padding-top:16px;border-top:1px solid var(--grid)}
+
+/* 04G mobile audit: compact existing heading and legend without hiding information. */
+@media(max-width:600px){
+ .spa-now .dash-top{padding:12px;gap:8px}
+ .spa-now .dt-title h1{font-size:clamp(20px,5.5vw,25px);line-height:1.15;margin-bottom:6px}
+ .spa-now .now-lead{font-size:12px;line-height:1.35;margin-block:4px}
+ .spa-now .gm-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;line-height:1.3}
+ .spa-now .gm-legend li{margin:0}
+ .spa-now .now-ctl-h{font-size:11px;line-height:1.3}
+}
