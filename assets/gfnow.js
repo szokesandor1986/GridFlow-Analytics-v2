@@ -59,11 +59,14 @@
     var q = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : null; if (!q) return false;
     var orig = q.nodeValue, p = N.parseHu(orig); if (!p) return false;
     var mm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: no-preference)"); if (!mm || !mm.matches) return false;
-    var fmt = new Intl.NumberFormat("hu-HU", { minimumFractionDigits: p.d, maximumFractionDigits: p.d }), t0 = null;
+    if (root.document && root.document.hidden) return false;
+    var fmt = new Intl.NumberFormat("hu-HU", { minimumFractionDigits: p.d, maximumFractionDigits: p.d }), t0 = null, done = false;
+    root.setTimeout(function () { done = true; q.nodeValue = orig; }, (ms || 800) + 250); // háttérlapon a rAF áll: az eredeti szöveg mindenképp visszakerül
     function step(ts) {
+      if (done) return;
       if (t0 == null) t0 = ts;
       var k = (ts - t0) / (ms || 800);
-      if (k >= 1) { q.nodeValue = orig; return; }
+      if (k >= 1) { done = true; q.nodeValue = orig; return; }
       q.nodeValue = fmt.format(p.v * N.easeOut(k));
       root.requestAnimationFrame(step);
     }
