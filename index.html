@@ -96,7 +96,30 @@
     <div id="nowHost"><p class="hint">A rendszerállapot betöltése…</p></div>
 
     <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Mely erőművek nem termelnek most, mennyi kapacitás hiányzik, és mikor áll vissza. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
-    <div id="outHost" class="ou"><p class="hint">A kiesések betöltése…</p></div>
+    <div class="net" id="net">
+      <aside class="net-side" id="netSide">
+        <div class="net-ctl" id="netCtl" role="group" aria-label="A térkép rétegei">
+          <button type="button" data-ly="plants" aria-pressed="true">Erőmű-kiesések</button>
+          <button type="button" data-ly="flows" aria-pressed="true">Határ-kiesések</button>
+          <button type="button" data-ly="cnec" aria-pressed="true">Korlátozó elemek</button>
+        </div>
+        <div class="net-map" id="netMap"></div>
+        <ul class="net-key" aria-label="Jelmagyarázat">
+          <li><i class="nk nk-t"></i>szűk (a RAM az Fmax kevesebb mint fele)</li>
+          <li><i class="nk nk-m"></i>közepes</li>
+          <li><i class="nk nk-l"></i>tágabb</li>
+          <li><i class="nk nk-u"></i>nem tervezett határ-kiesés</li>
+          <li><i class="nk nk-p"></i>tervezett határ-kiesés</li>
+        </ul>
+        <p class="ou-mapnote" id="netNote"></p>
+        <div class="cn-dw net-detail" id="netDetail" aria-live="polite"><p class="cn-hint">Kattints egy korlátozó elemre (színes vonal) a térképen vagy a listában: itt látod a részleteit.</p></div>
+      </aside>
+      <div class="net-main">
+        <div id="outHost" class="ou"><p class="hint">A kiesések betöltése…</p></div>
+        <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként. A térképen a színes vonalak a terheltséget mutatják.</p></header>
+        <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
+      </div>
+    </div>
 
     <div class="mod" id="reszletes" data-notitle data-hide="#kpis,#nowhint" data-src="fooldal.html"><p class="hint">A nap alakjának betöltése…</p></div>
 
@@ -126,8 +149,6 @@
   <section id="halozat" class="spa-sec" aria-labelledby="h-halozat">
     <header class="sec-head"><h2 id="h-halozat">Hálózat</h2><p class="sec-sub">Hogyan tartja egyensúlyban a rendszer a termelést és a fogyasztást, és mi történik, ha ez megbillen.</p></header>
     <div class="mod" data-notitle data-src="rendszerkep.html"><p class="hint">A rendszerkép betöltése…</p></div>
-    <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként.</p></header>
-    <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
     <details class="mod-fold" open><summary>Hogyan működik az egyensúly és a frekvencia?<small>lépésenként</small></summary><div class="mod" data-notitle data-only="#x_balance" data-src="magyarazo.html"></div></details>
     <details class="mod-fold"><summary>Forgó tömeg (becslés)</summary><div class="mod" data-notitle data-nav data-src="forgotomeg.html"></div></details>
     <details class="mod-fold" open><summary>Stresszradar: mennyire feszes a rendszer<small>kiegyenlítő energia ára</small></summary><div class="mod" data-notitle data-src="stresszradar.html"></div></details>
@@ -176,6 +197,7 @@
 <script>
 (function () {
   "use strict";
+  var root0 = window;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var demo = new URLSearchParams(location.search).has("demo");
   var KEY = "gf-theme", root = document.documentElement;
@@ -258,18 +280,35 @@
   run("pvHost", function () { GFPlants3.mount($("#pvHost")); });
   run("wxHost", function () { GFWx3.mount($("#wxHost")); });
   run("gzHost", function () { GFGas3.mount($("#gzHost")); });
+  // közös hálózati térkép: a kiesések és a korlátozó elemek ugyanazon a térképen
+  var netReady = new Promise(function (res) {
+    try {
+      var box = $("#netMap"), map = root0.GFMap && root0.GFMap.create && root0.GFMap.create(box, { label: "Kiesések és korlátozó hálózati elemek a magyar hálózati térképen", cities: false, counties: false, rivers: false, neighbours: true, zoomControls: true });
+      if (!map) { res(null); return; }
+      Promise.resolve(map.setGrid ? map.setGrid(true) : null).then(function () { try { map.setGridLevel("110", false); map.setGridLevel("220", false); } catch (e) {} res(map); }, function () { res(map); });
+      $("#netCtl").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-ly]"); if (!b) return;
+        var ly = b.getAttribute("data-ly"), on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", String(on)); map.layers[ly].style.display = on ? "" : "none";
+        map.__hide = map.__hide || {}; map.__hide[ly === "flows" ? "outtx" : ly] = !on;
+      });
+    } catch (e) { res(null); }
+  });
   run("outHost", function () {
     var host = $("#outHost"), gh = $("#gzOutHost");
-    GFPlants3.shared().then(function (S) {
-      GFOutage.mount(host, { E: S.E, X: S.X, P: S.P, nowMs: S.nowMs, onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+    Promise.all([GFPlants3.shared(), netReady]).then(function (a) {
+      var S = a[0], map = a[1];
+      GFOutage.mount(host, { E: S.E, X: S.X, P: S.P, nowMs: S.nowMs, map: map, mapNote: $("#netNote"), onSelectPlant: function (id) { GFSpa.ensure("eromuvek"); GFPlants3.requestSelect(id); var t = document.getElementById("eromuvek"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
       GFOutage.mountGas(gh, { E: S.E, X: S.X, nowMs: S.nowMs });
     }).catch(function () { host.innerHTML = '<p class="nodata" role="alert">A kiesések most nem érhetők el.</p>'; gh.innerHTML = ""; });
   });
   run("cnHost", function () {
     var host = $("#cnHost"), demo = /[?&]demo\b/.test(location.search);
-    GF.getJson(demo ? "demo-jao-core.json" : "jao_core.json").then(function (J) {
-      GFCnec.mount(host, { J: J, nowMs: demo && J && J.generated_utc ? Date.parse(J.generated_utc) : Date.now(), demo: demo });
-    }).catch(function () { GFCnec.mount(host, { J: null }); });
+    Promise.all([GF.getJson(demo ? "demo-jao-core.json" : "jao_core.json").catch(function () { return null; }), netReady]).then(function (a) {
+      var J = a[0], map = a[1];
+      GFCnec.mount(host, { J: J, nowMs: demo && J && J.generated_utc ? Date.parse(J.generated_utc) : Date.now(), demo: demo, map: map, detail: $("#netDetail") });
+      if (!J) $("#net").classList.add("net-nocn");
+    });
   });
   run("prHost", function () { GFMarket3.mount($("#prHost")).then(function (okk) { if (!okk) GFNow.mountPrices($("#prHost")); }, function () { GFNow.mountPrices($("#prHost")); }); });
 })();
