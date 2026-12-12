@@ -1,0 +1,16 @@
+# GridFlow v3 – parallel development handoff
+
+Branch: `development/gridflow-parallel`, based on `3e26e9fd1c4c935281d1879dd9372cf7eac51b65` of `development/gridflow-visual`.
+
+## Completed (committed, integration not yet verified)
+- `4d433bd`: GFDay.energySummary integrates unique valid hourly MW values into MWh, separates positive and negative hourly net exchange, counts negative hourly average prices. Missing data remains null; no extrapolation.
+- `b9abf1f`: bilingual daily energy KPI cards in gfnow.js with per-metric coverage and partial-day labels.
+- Added six regression assertions to tests/test_gfday.js for missing, zero, duplicates, imports, exports and negative prices.
+
+## Next
+1. Save Codex local changes on its original branch before integration. Do not overwrite them.
+2. Review/cherry-pick the parallel commits in order, resolve any conflicts in gfnow.js and tests without losing either feature set.
+3. Run `node tests/test_gfday.js`, syntax checks, and existing browser integration on merged development state. Verify HU/EN, partial days, DEMO labels, 23/25-hour days and mobile layout. No test run claimed yet.
+4. Continue remaining approved v3 requirements in AGENTS.md; retain detailed existing SVG scenes and data pipelines. No repeat full audit, no deployment or main merge without permission.
+
+No database changes, data recollection, or production publication performed.
