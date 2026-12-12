@@ -199,8 +199,28 @@
     return out;
   }
 
+  // Per-technology energy and common-hour mix. Partial totals are never extrapolated.
+  function generationSummary(m) {
+    var counts=new Map(), by={}, common=0, total=0, peak=null, low=null, loadN=0;
+    GROUPS.forEach(function(g){by[g]={mwh:0,n:0,commonMwh:0,share:null};});
+    m.ts.forEach(function(t){var k=Date.parse(t);counts.set(k,(counts.get(k)||0)+1);});
+    m.ts.forEach(function(t,i){
+      var k=Date.parse(t);if(!Number.isFinite(k)||k%H||counts.get(k)!==1)return;
+      var l=m.load.actual[i];
+      if(isNum(l)){loadN++;if(!peak||l>peak.mw)peak={mw:l,ts:t};if(!low||l<low.mw)low={mw:l,ts:t};}
+      var all=GROUPS.every(function(g){return isNum(m.gen[g][i])&&m.gen[g][i]>=0;});
+      if(all)common++;
+      GROUPS.forEach(function(g){
+        var v=m.gen[g][i],s=by[g];if(isNum(v)){s.mwh+=v;s.n++;}
+        if(all){s.commonMwh+=v;total+=v;}
+      });
+    });
+    GROUPS.forEach(function(g){var s=by[g];if(!s.n)s.mwh=null;if(!common)s.commonMwh=null;if(total>0)s.share=100*s.commonMwh/total;});
+    return {by:by,commonHours:common,commonTotal:common?total:null,peak:peak,low:low,loadHours:loadN};
+  }
+
   root.GFDay = {
-    energySummary: energySummary, GROUPS: GROUPS, localDate: localDate, localHour: localHour, dayIndices: dayIndices, days: days, hourlyPrice: hourlyPrice, netImportHourly: netImportHourly,
+    generationSummary: generationSummary, energySummary: energySummary, GROUPS: GROUPS, localDate: localDate, localHour: localHour, dayIndices: dayIndices, days: days, hourlyPrice: hourlyPrice, netImportHourly: netImportHourly,
     build: build, eveningRamp: eveningRamp, niceTicks: niceTicks, solarPeak: solarPeak, flips: flips, observation: observation, MIN_REF_DAYS: MIN_REF_DAYS,
     minOf: minOf, maxOf: maxOf
   };
