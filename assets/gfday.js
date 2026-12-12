@@ -184,8 +184,23 @@
     return null;
   }
 
+  // Integrate only unique, valid one-hour slots; never extrapolate missing hours.
+  function energySummary(m) {
+    var counts = new Map();
+    m.ts.forEach(function(t){var k=Date.parse(t);counts.set(k,(counts.get(k)||0)+1);});
+    var out={load:{mwh:0,n:0},solar:{mwh:0,n:0},wind:{mwh:0,n:0},netImport:{mwh:0,n:0},netExport:{mwh:0,n:0},negativePrice:{n:0,valid:0}};
+    m.ts.forEach(function(t,i){
+      var k=Date.parse(t);if(!Number.isFinite(k)||k%H||counts.get(k)!==1)return;
+      [["load",m.load.actual[i]],["solar",m.gen.solar[i]],["wind",m.gen.wind[i]]].forEach(function(p){if(isNum(p[1])){out[p[0]].mwh+=p[1];out[p[0]].n++;}});
+      var v=m.netImport[i];if(isNum(v)){out.netImport.mwh+=Math.max(v,0);out.netExport.mwh+=Math.max(-v,0);out.netImport.n++;out.netExport.n++;}
+      var p=m.price[i];if(isNum(p)){out.negativePrice.valid++;if(p<0)out.negativePrice.n++;}
+    });
+    Object.keys(out).forEach(function(k){if("mwh" in out[k]&&!out[k].n)out[k].mwh=null;});
+    return out;
+  }
+
   root.GFDay = {
-    GROUPS: GROUPS, localDate: localDate, localHour: localHour, dayIndices: dayIndices, days: days, hourlyPrice: hourlyPrice, netImportHourly: netImportHourly,
+    energySummary: energySummary, GROUPS: GROUPS, localDate: localDate, localHour: localHour, dayIndices: dayIndices, days: days, hourlyPrice: hourlyPrice, netImportHourly: netImportHourly,
     build: build, eveningRamp: eveningRamp, niceTicks: niceTicks, solarPeak: solarPeak, flips: flips, observation: observation, MIN_REF_DAYS: MIN_REF_DAYS,
     minOf: minOf, maxOf: maxOf
   };
