@@ -242,10 +242,11 @@ ul.lim li{margin:3px 0}
   // ------------------------------------------------------------ közös
   function tickList(t) {
     const n = t.length, span = n / 24, out = [];
+    const date = localFormat({month:"short", day:"numeric"});
     t.forEach((k, i) => {
       const hr = GFHist.hourOfDay(k), dd = +GFHist.day(k).slice(8);
       if (span <= 2.2 ? hr % 3 === 0 : span <= 9 ? hr === 0 || hr === 12 : dd % (span <= 16 ? 1 : 3) === 0 && hr === 0)
-        out.push({ i: i, label: span <= 2.2 ? ("0" + hr).slice(-2) + ":00" : GFHist.day(k).slice(5).replace("-", ".") + "." + (span <= 9 && hr === 12 ? " 12h" : "") });
+        out.push({ i: i, label: span <= 2.2 ? ("0" + hr).slice(-2) + ":00" : date.format(new Date(k * 1000)) + (span <= 9 && hr === 12 ? " 12:00" : "") });
     });
     return out.length ? out : null;
   }
