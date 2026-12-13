@@ -75,7 +75,18 @@
     function still() {
       ctx.clearRect(0, 0, W0, H0); if (!state.wind) return;
       var m = map.vp.getScreenCTM(), hr = host.getBoundingClientRect(), v = vis(); initParts(); ctx.lineWidth = 1.1; ctx.lineCap = "round";
-      parts.forEach(function (p) { ctx.beginPath(); var f = true; for (var s = 0; s < 14; s++) { var ox = p.x, oy = p.y; if (!Fd.step(p, VG, v, rnd, 0.9, tmp)) break; var c = Fd.windColor(p.sp || 0); ctx.strokeStyle = "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ",0.5)"; ctx.moveTo(m.a * ox + m.c * oy + m.e - hr.left, m.b * ox + m.d * oy + m.f - hr.top); ctx.lineTo(m.a * p.x + m.c * p.y + m.e - hr.left, m.b * p.x + m.d * p.y + m.f - hr.top); ctx.stroke(); f = false; } });
+      parts.forEach(function (p) {
+        ctx.beginPath();
+        for (var i = 0; i < 7; i++) {
+          var ox = p.x, oy = p.y;
+          if (!Fd.step(p, VG, v, rnd, 0.25, tmp)) break;
+          var c = Fd.windColor(p.sp || 0);
+          ctx.strokeStyle = "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ",0.25)";
+          ctx.moveTo(m.a * ox + m.c * oy + m.e - hr.left, m.b * ox + m.d * oy + m.f - hr.top);
+          ctx.lineTo(m.a * p.x + m.c * p.y + m.e - hr.left, m.b * p.x + m.d * p.y + m.f - hr.top);
+        }
+        ctx.stroke();
+      });
     }
     function refreshWind() { cv.style.display = state.wind ? "" : "none"; if (!state.wind) { stop(); ctx.clearRect(0, 0, W0, H0); return; } if (reduce) { still(); return; } start(); }
     resize(); fillWind(); initParts(); queueRaster();
@@ -86,12 +97,23 @@
 
     // ---- mutató (hover): a mutató alatti hely értékei az éppen látott időpontban
     function probeHTML(d) {
-      var s = W.sample(G, state.ti, d.lat, d.lon), L = Fd.LAYERS, name = W.nearestCity(D, d.x, d.y), main = L[state.layer];
-      var head = '<b>' + (name ? esc(name) + " környéke" : fmt(d.lat, 2) + " °É, " + fmt(d.lon, 2) + " °K") + '</b>';
-      var mv = state.layer === "wind_speed_120m" ? s.wind_speed_120m : s[state.layer];
-      var line = '<span class="t2">' + esc(main ? main.label : state.layer) + ": <b>" + fmt(mv, main ? main.digits : 1) + " " + esc(main ? main.unit : "") + "</b>" + (state.layer.indexOf("wind") === 0 && s.dir != null ? ", " + Fd.dirName(s.dir) + "-i szél" : "") + "</span>";
-      var rest = ['<span class="t3">hőm. ' + fmt(s.temperature_2m, 1) + " °C · szél " + fmt(s.wind_speed_10m, 1) + " m/s " + (s.dir != null ? Fd.dirName(s.dir) : "") + " · csap. " + fmt(s.precipitation, 1) + " mm/ó · sugárzás " + fmt(s.shortwave_radiation, 0) + " W/m² · felhő " + fmt(s.cloud_cover, 0) + " %</span>"];
-      return head + line + rest.join("") + '<span class="t3">' + esc(W.when(G.tms[Math.round(state.ti)] || G.tms[0])) + (G.demo ? " · demo adat" : "") + "</span>";
+      var s = W.sample(G, state.ti, d.lat, d.lon), main = Fd.LAYERS[state.layer], name = W.nearestCity(D, d.x, d.y);
+      var locale = o.locale;
+      var tr = locale ? locale.tr : function (hu) { return hu; };
+      var number = locale ? locale.number : fmt;
+      var dir = s.dir == null ? "" : locale ? locale.direction(s.dir) : Fd.dirName(s.dir);
+      var place = name ? tr(name + " környéke", "Near " + name) : number(d.lat, 2) + tr(" °É, ", " °N, ") + number(d.lon, 2) + tr(" °K", " °E");
+      var label = locale ? locale.layer(state.layer) : main.label;
+      var unit = locale ? locale.unit(state.layer) : main.unit;
+      var time = (locale ? locale.time : W.when)(G.tms[Math.round(state.ti)] || G.tms[0]);
+      var windDir = state.layer.indexOf("wind") === 0 && dir ? tr(", " + dir + "-i szél", ", wind from " + dir) : "";
+      return '<b>' + esc(place) + '</b><span class="t2">' + esc(label) + ': <b>' +
+        number(s[state.layer], main.digits) + ' ' + esc(unit) + '</b>' + windDir +
+        '</span><span class="t3">' + tr("hőm. ", "temp. ") + number(s.temperature_2m, 1) +
+        tr(" °C · szél ", " °C · wind ") + number(s.wind_speed_10m, 1) + " m/s " + dir +
+        tr(" · csap. ", " · precip. ") + number(s.precipitation, 1) + tr(" mm/ó · sugárzás ", " mm/h · irradiance ") +
+        number(s.shortwave_radiation, 0) + tr(" W/m² · felhő ", " W/m² · cloud ") + number(s.cloud_cover, 0) +
+        ' %</span><span class="t3">' + esc(time) + (G.demo ? tr(" · demo adat", " · demo data") : "") + "</span>";
     }
     var probeItem = map.addHover({ tag: "wx", pri: 1, r: 1e9, on: function () { return state.probe; },
       test: function (x, y) { var ll = map.unproject(x, y); if (!Fd.inGrid(G, ll[0], ll[1])) return null; return { d: 0, data: { lat: ll[0], lon: ll[1], x: x, y: y } }; },

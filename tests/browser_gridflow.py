@@ -113,6 +113,43 @@ def check(browser, url, width, theme):
     p.evaluate("GFI18n.set('en')")
     assert "Countries ranked by price" in loc("#pmRank").inner_text()
     settle()
+    loc("#wxRange").wait_for()
+    rain = loc('#wxHost [data-l="precipitation"]')
+    rain.click()
+    loc("#wxRange").press("Home")
+    loc("#wxParks").check()
+    plant = loc("#wxMap .gm-p").first
+    plant.press("Enter")
+    selected = loc("#wxPick h3").inner_text()
+    assert loc("#wxMap .gm-p.gm-sel").count() == 1
+    def weather_probe():
+        loc("#wxMap .gm-svg").evaluate("""svg=>{
+          const pin = svg.querySelector(".gm-wxpin");
+          const point = svg.createSVGPoint().matrixTransform(pin.getScreenCTM());
+          svg.dispatchEvent(new PointerEvent("pointermove", {
+            pointerType:"mouse", clientX:point.x, clientY:point.y, bubbles:true
+          }));
+        }""")
+        return loc("#wxMap .gm-tip").inner_text()
+
+    assert "Precipitation:" in weather_probe()
+    assert "Source: synthetic demo data" in loc("#wxSrc").inner_text()
+    assert "Precipitation (mm/h)" in loc("#wxLegend").inner_text()
+    assert loc("#wxRange").get_attribute("aria-label") == "Forecast time"
+    assert "Estimated generation for this hour" in loc("#wxEst").inner_text()
+    p.evaluate("GFI18n.set('hu')")
+    assert "Csapadék (mm/óra)" in loc("#wxLegend").inner_text()
+    assert "Csapadék:" in weather_probe()
+    assert loc("#wxPick h3").inner_text() == selected
+    assert loc("#wxMap .gm-p.gm-sel").count() == 1
+    assert rain.get_attribute("aria-pressed") == "true"
+    assert loc("#wxRange").input_value() == "0"
+    assert loc("#wxParks").is_checked()
+    p.evaluate("GFI18n.set('en')")
+    assert "national average and selected location" in loc("#wxChart svg").get_attribute("aria-label")
+    assert "Precipitation (mm/h)" in loc("#wxLegend").inner_text()
+    settle()
+    snapshot("#wxHost", "weather")
     for tech in ["ccgt", "nuclear", "wind", "solar", "sub", "battery"]:
         loc(".gf-engineering select").first.select_option(tech)
         assert loc(".gf-engineering svg").first.get_attribute("aria-label")

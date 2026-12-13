@@ -7,9 +7,12 @@
   var X = {};
   function num(v) { return v != null && isFinite(v); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function nf(d) { return new Intl.NumberFormat("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  var NF = [nf(0), nf(1), nf(2)];
-  function f(v, d) { return num(v) ? NF[d || 0].format(v) : "–"; }
+  function english() { return root.GFI18n?.language === "en"; }
+  function tr(hu, en) { return english() ? en : hu; }
+  function nf(d, locale) { return new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  var NF = { hu: [0, 1, 2].map(function (d) { return nf(d, "hu-HU"); }),
+    en: [0, 1, 2].map(function (d) { return nf(d, "en-GB"); }) };
+  function f(v, d) { return num(v) ? NF[tr("hu", "en")][d || 0].format(v) : "–"; }
 
   // ------------------------------------------------------------------ fizikai modell
   // Szélturbina: 3 MW-os, 120 m rotorátmérőjű gép (jellemző új telepítés, fajlagos teljesítmény ≈ 265 W/m²). Be: 3 m/s, ki: 25 m/s, Cp ≈ 0,45.
@@ -72,35 +75,61 @@
   };
 
   // ------------------------------------------------------------------ idő
-  var DAY = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", weekday: "long" });
-  var HM = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var DH = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  function dates(locale) {
+    var weekday = { timeZone: "Europe/Budapest", weekday: "long" };
+    return {
+      day: new Intl.DateTimeFormat(locale, weekday),
+      time: new Intl.DateTimeFormat(locale, { ...weekday, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    };
+  }
+  var TIME = { hu: dates("hu-HU"), en: dates("en-GB") };
+  function localTime() { return TIME[tr("hu", "en")]; }
   var YMD = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Budapest", year: "numeric", month: "2-digit", day: "2-digit" });
-  X.whenLabel = function (ms) { return DH.format(new Date(ms)); };
+  X.whenLabel = function (ms) { return localTime().time.format(new Date(ms)); };
   // Helyi (budapesti) éjfélek az idősorban: [{i (tört időindex), label}] – a napok elválasztásához.
   X.midnights = function (G) {
     var out = [], prev = null;
-    G.tms.forEach(function (ms, i) { var d = YMD.format(new Date(ms)); if (prev != null && d !== prev) out.push({ i: i, label: DAY.format(new Date(ms)) }); prev = d; });
+    G.tms.forEach(function (ms, i) { var d = YMD.format(new Date(ms)); if (prev != null && d !== prev) out.push({ i: i, label: localTime().day.format(new Date(ms)) }); prev = d; });
     return out;
   };
-  X.firstDay = function (G) { return DAY.format(new Date(G.tms[0])); };
+  X.firstDay = function (G) { return localTime().day.format(new Date(G.tms[0])); };
 
   // ------------------------------------------------------------------ nézet
-  var LAYERS = [["wind_speed_10m", "Szél"], ["precipitation", "Csapadék"], ["shortwave_radiation", "Napsugárzás"], ["cloud_cover", "Felhőzet"], ["temperature_2m", "Hőmérséklet"]];
-  var HELP = {
-    wind_speed_10m: "A térkép a 10 méteres magasságra számított szélsebességet mutatja. A szélerőművi termelés becsléséhez a rotor magasságában jellemző szél és a turbina teljesítménygörbéje szükséges.",
-    precipitation: "A csapadék közvetve számít: felhőt és hűvösebb időt jelent (kevesebb napenergia), a folyók vízhozamán át pedig a vízerőműveket is érinti.",
-    shortwave_radiation: "A napelemek teljesítménye közel arányos a felületükre érkező sugárzással. Téli napokon a hazai napsugárzás a nyári töredéke, ezért is más a rendszer télen.",
-    cloud_cover: "A felhő a napsugárzást gyengíti: a teljesen borult ég a derült égnek csak töredékét engedi át. A felhőtakaró változása a napelemes termelés gyors ingadozását okozza.",
-    temperature_2m: "A hőmérséklet a fogyasztást mozgatja: hidegben a fűtés, nyáron a hűtés növeli. A forró nap a napelemek hatásfokát is rontja."
+  var LAYERS = {
+    wind_speed_10m: ["Szél", "Wind"],
+    precipitation: ["Csapadék", "Precipitation"],
+    shortwave_radiation: ["Napsugárzás", "Solar irradiance"],
+    cloud_cover: ["Felhőzet", "Cloud cover"],
+    temperature_2m: ["Hőmérséklet", "Temperature"]
   };
+  var HELP = {
+    wind_speed_10m: ["A térkép a 10 méteres magasságra számított szélsebességet mutatja. A szélerőművi termelés becsléséhez a rotor magasságában jellemző szél és a turbina teljesítménygörbéje szükséges.", "The map shows modelled wind speed 10 metres above ground. Estimating wind generation requires wind at rotor height and the turbine power curve."],
+    precipitation: ["A csapadék közvetve számít: felhőt és hűvösebb időt jelent (kevesebb napenergia), a folyók vízhozamán át pedig a vízerőműveket is érinti.", "Precipitation often accompanies cloud cover, which reduces solar generation. It can also affect hydropower through river discharge."],
+    shortwave_radiation: ["A napelemek teljesítménye közel arányos a felületükre érkező sugárzással. Téli napokon a hazai napsugárzás a nyári töredéke, ezért is más a rendszer télen.", "Solar PV output roughly follows the irradiance on the panels. In Hungary, daily irradiation is much lower in winter than in summer."],
+    cloud_cover: ["A felhőzet csökkenti a felszínre jutó napsugárzást. A felhőtakaró változása a napelemes termelés gyors ingadozását okozhatja.", "Cloud cover reduces the solar irradiance reaching the surface. Changes in cloud cover can cause rapid fluctuations in solar PV output."],
+    temperature_2m: ["A hőmérséklet a fogyasztást mozgatja: hidegben a fűtés, nyáron a hűtés növeli. A forró nap a napelemek hatásfokát is rontja.", "Temperature affects demand through heating in cold weather and cooling in hot weather. Higher panel temperatures also reduce solar PV efficiency."]
+  };
+  function layerLabel(name) { return tr(...LAYERS[name]); }
+  function layerUnit(name) { return name === "precipitation" ? tr("mm/óra", "mm/h") : root.GFField.LAYERS[name].unit; }
 
   X.mount = function (host) {
-    host.innerHTML = '<p class="hint">Az időjárási adatok betöltése…</p>';
+    var unavailable = false;
+    function message() {
+      if (!host.isConnected) { document.removeEventListener("gf-language", message); return; }
+      host.innerHTML = unavailable ? '<div class="panel wx-empty"><h3>' +
+        tr("Az időjárás-térkép adata nem érhető el", "Weather map data is unavailable") + '</h3><p>' +
+        tr('A rácsos előrejelzést háromóránként frissítjük. A <a href="?demo=1#idojaras">demó nézet</a> szintetikus adatokkal működik.',
+          'The forecast grid is refreshed every three hours. The <a href="?demo=1#idojaras">demo view</a> uses synthetic data.') + '</p></div>' :
+        '<p class="hint">' + tr("Az időjárási adatok betöltése…", "Loading weather data…") + '</p>';
+    }
+    message();
+    document.addEventListener("gf-language", message);
     var demo = /[?&]demo\b/.test(location.search);
     Promise.all([GF.getJson(demo ? "demo-wxgrid.json" : "wxgrid.json").catch(function () { return null; }), GF.getJson("plants3.json", { static: true }).catch(function () { return null; })]).then(function (r) {
-      if (!r[0] || !root.GFField.parse(r[0])) { host.innerHTML = '<div class="panel wx-empty"><h3>Az időjárás-térkép adata még nem érhető el</h3><p>A rácsos előrejelzést háromóránként tölti le egy automatikus munkafolyamat. Amint az első futás lefutott, itt megjelenik a szél, a csapadék, a napsugárzás, a felhőzet és a hőmérséklet. Addig a <a href="?demo=1#idojaras">demo nézet</a> megmutatja, hogyan fog kinézni (szintetikus adattal).</p></div>'; return; }
-      build(host, root.GFField.parse(r[0]), r[1], demo);
+      var grid = r[0] && root.GFField.parse(r[0]);
+      if (!grid) { unavailable = true; message(); return; }
+      document.removeEventListener("gf-language", message);
+      if (host.isConnected) build(host, grid, r[1], demo);
     });
   };
 
@@ -115,9 +144,9 @@
     host.innerHTML =
       '<div class="wx">' +
       '<div class="panel wx-main">' +
-      '<div class="wx-bar"><div class="wx-seg" role="group" aria-label="Térképréteg">' + LAYERS.map(function (l, i) { return '<button type="button" data-l="' + l[0] + '"' + (i === 0 ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + l[1] + '</button>'; }).join("") + '</div>' +
-      '<label class="wx-chk"><input type="checkbox" id="wxWind" checked> Szélrészecskék</label><label class="wx-chk"><input type="checkbox" id="wxParks"> Szél- és naperőművek becsült termelése</label></div>' +
-      '<div class="wx-mapbox"><div id="wxMap"></div><div class="wx-legend" id="wxLegend" aria-hidden="true"></div>' + (demo ? '<span class="wx-demo">demo adat</span>' : "") + '</div>' +
+      '<div class="wx-bar"><div class="wx-seg" role="group" aria-label="Térképréteg">' + Object.keys(LAYERS).map(function (name, i) { return '<button type="button" data-l="' + name + '"' + (i === 0 ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + layerLabel(name) + '</button>'; }).join("") + '</div>' +
+      '<label class="wx-chk"><input type="checkbox" id="wxWind" checked> <span id="wxWindLabel"></span></label><label class="wx-chk"><input type="checkbox" id="wxParks"> <span id="wxParksLabel"></span></label></div>' +
+      '<div class="wx-mapbox"><div id="wxMap"></div><div class="wx-legend" id="wxLegend" aria-hidden="true"></div>' + (demo ? '<span class="wx-demo"></span>' : "") + '</div>' +
       '<div class="wx-time"><button type="button" class="wx-play" id="wxPlay" aria-label="Lejátszás">▶</button><div class="wx-chart" id="wxChart"></div><div class="wx-when"><b id="wxWhen"></b><small id="wxKind"></small></div></div>' +
       '<input type="range" class="wx-range" id="wxRange" min="0" max="' + (G.nt - 1) + '" step="1" value="' + st.ti + '" aria-label="Időpont">' +
       '<p class="wx-help" id="wxHelp"></p></div>' +
@@ -128,15 +157,19 @@
       '<p class="wx-src" id="wxSrc"></p>';
     var $ = function (s) { return host.querySelector(s); };
 
-    var map = M.create($("#wxMap"), { cities: "major", label: "Időjárás-térkép Magyarországról: " + LAYERS.map(function (l) { return l[1].toLowerCase(); }).join(", ") });
-    var wx = W.attach(map, G, { layer: st.layer, ti: st.ti, wind: true, onPick: function (la, lo) { doPick(la, lo, null); } });
+    var map = M.create($("#wxMap"), { cities: "major", label: tr("Magyarország időjárástérképe", "Weather map of Hungary") });
+    var wx = W.attach(map, G, {
+      layer: st.layer, ti: st.ti, wind: true,
+      locale: { tr: tr, number: f, time: X.whenLabel, layer: layerLabel, unit: layerUnit, direction: direction },
+      onPick: function (la, lo) { doPick(la, lo, null); }
+    });
     map.setGrid(false);
 
     // ---- vezérlők
     function setLayer(name) {
       st.layer = name; wx.setLayer(name);
       host.querySelectorAll(".wx-seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-l") === name)); });
-      $("#wxHelp").textContent = HELP[name]; legend(); chart(); pickPanel();
+      $("#wxHelp").textContent = tr(...HELP[name]); legend(); chart(); pickPanel();
     }
     host.querySelector(".wx-seg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setLayer(b.getAttribute("data-l")); });
     $("#wxWind").addEventListener("change", function () { wx.setWind(this.checked); });
@@ -144,13 +177,13 @@
     function legend() {
       var L = F.LAYERS[st.layer], ramp = F.ramp(st.layer), lo = L.legend[0], hi = L.legend[L.legend.length - 1], stops = [];
       for (var i = 0; i <= 12; i++) { var c = ramp(lo + (hi - lo) * i / 12); stops.push("rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + Math.max(0.12, c[3] / 255).toFixed(2) + ") " + (i * 100 / 12).toFixed(0) + "%"); }
-      $("#wxLegend").innerHTML = '<b>' + esc(L.label) + ' (' + esc(L.unit) + ')</b><span class="bar" style="background:linear-gradient(to right,' + stops.join(",") + ')"></span><span class="ticks">' + L.legend.map(function (v) { return "<i>" + esc(String(v).replace(".", ",")) + "</i>"; }).join("") + '</span>';
+      $("#wxLegend").innerHTML = '<b>' + esc(layerLabel(st.layer)) + ' (' + esc(layerUnit(st.layer)) + ')</b><span class="bar" style="background:linear-gradient(to right,' + stops.join(",") + ')"></span><span class="ticks">' + L.legend.map(function (v) { return "<i>" + f(v, v % 1 ? L.digits : 0) + "</i>"; }).join("") + '</span>';
     }
     function setTime(ti, fromPlay) {
       st.ti = Math.max(0, Math.min(G.nt - 1, ti)); wx.setTime(st.ti);
       $("#wxRange").value = Math.round(st.ti);
       $("#wxWhen").textContent = X.whenLabel(G.tms[Math.round(st.ti)]); var past = Math.round(st.ti) < nowIdx - 0.5, same = Math.abs(Math.round(st.ti) - nowIdx) < 0.5;
-      $("#wxKind").textContent = demo ? "demo" : same ? "a legutóbbi óra" : past ? "visszamenőleg (modell)" : "előrejelzés";
+      $("#wxKind").textContent = demo ? "demo" : same ? tr("a legutóbbi óra", "latest hour") : past ? tr("visszamenőleg (modell)", "past hour (model)") : tr("előrejelzés", "forecast");
       cursor(); pickPanel(); estPanel(); if (st.parks) drawParks();
     }
     $("#wxRange").addEventListener("input", function () { setTime(+this.value); });
@@ -166,14 +199,14 @@
       var pad = (hi - lo) * 0.08; if (st.layer !== "cloud_cover" && st.layer !== "precipitation" && st.layer !== "shortwave_radiation") lo -= pad; hi += pad;
       function yOf(v) { return PT + (CH - PT - PB) * (1 - (v - lo) / (hi - lo)); }
       function path(a) { var d = "", pen = false; a.forEach(function (v, i) { if (!num(v)) { pen = false; return; } d += (pen ? "L" : "M") + xOf(i).toFixed(1) + " " + yOf(v).toFixed(1); pen = true; }); return d; }
-      var L = F.LAYERS[st.layer], nm = X.midnights(G), s = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" class="wxc" role="img" aria-label="' + esc(L.label) + ' alakulása az elkövetkező napokban: országos átlag és a kiválasztott hely">';
+      var L = F.LAYERS[st.layer], nm = X.midnights(G), s = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" class="wxc" role="img" aria-label="' + esc(layerLabel(st.layer)) + tr(" – országos átlag és a kiválasztott hely", " – national average and selected location") + '">';
       nm.forEach(function (m) { s += '<line class="day" x1="' + xOf(m.i).toFixed(1) + '" x2="' + xOf(m.i).toFixed(1) + '" y1="' + PT + '" y2="' + (CH - PB) + '"/><text class="dl" x="' + (xOf(m.i) + 4).toFixed(1) + '" y="' + (CH - 6) + '">' + esc(m.label) + '</text>'; });
       s += '<text class="dl" x="' + (PL + 2) + '" y="' + (CH - 6) + '">' + esc(X.firstDay(G)) + '</text>';
       s += '<path class="area" d="' + path(nat) + "L" + xOf(G.nt - 1).toFixed(1) + " " + yOf(lo).toFixed(1) + "L" + xOf(0).toFixed(1) + " " + yOf(lo).toFixed(1) + 'Z"/><path class="nat" d="' + path(nat) + '"/><path class="pt" d="' + path(pt) + '"/>';
-      s += '<text class="yl" x="' + (CW - PR) + '" y="' + (PT + 8) + '" text-anchor="end">' + f(hi, L.digits) + '</text><text class="yl" x="' + (CW - PR) + '" y="' + (CH - PB - 2) + '" text-anchor="end">' + f(lo, L.digits) + ' ' + esc(L.unit) + '</text>';
-      if (!demo && nowIdx > 0 && nowIdx < G.nt - 1) s += '<line class="now" x1="' + xOf(nowIdx).toFixed(1) + '" x2="' + xOf(nowIdx).toFixed(1) + '" y1="' + PT + '" y2="' + (CH - PB) + '"/><text class="nl" x="' + (xOf(nowIdx) - 3).toFixed(1) + '" y="' + (PT + 8) + '" text-anchor="end">most</text>';
+      s += '<text class="yl" x="' + (CW - PR) + '" y="' + (PT + 8) + '" text-anchor="end">' + f(hi, L.digits) + '</text><text class="yl" x="' + (CW - PR) + '" y="' + (CH - PB - 2) + '" text-anchor="end">' + f(lo, L.digits) + ' ' + esc(layerUnit(st.layer)) + '</text>';
+      if (!demo && nowIdx > 0 && nowIdx < G.nt - 1) s += '<line class="now" x1="' + xOf(nowIdx).toFixed(1) + '" x2="' + xOf(nowIdx).toFixed(1) + '" y1="' + PT + '" y2="' + (CH - PB) + '"/><text class="nl" x="' + (xOf(nowIdx) - 3).toFixed(1) + '" y="' + (PT + 8) + '" text-anchor="end">' + tr("most", "now") + '</text>';
       s += '<g class="cur"><line x1="0" x2="0" y1="' + PT + '" y2="' + (CH - PB) + '"/><circle class="c1" r="3.4"/><circle class="c2" r="3.4"/></g></svg>' +
-        '<div class="wxc-leg"><i class="k nat"></i> országos átlag <i class="k pt"></i> ' + esc(st.pick.name || "kiválasztott hely") + '</div>';
+        '<div class="wxc-leg"><i class="k nat"></i> ' + tr("országos átlag", "national average") + ' <i class="k pt"></i> ' + esc(pickName()) + '</div>';
       chartHost.innerHTML = s; chartHost._y = yOf; chartHost._nat = nat; chartHost._pt = pt; ccur = chartHost.querySelector(".cur"); cursor();
     }
     function cursor() {
@@ -191,7 +224,7 @@
 
     // ---- lejátszás
     var raf = 0, lastT = 0;
-    function stopPlay() { st.playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; var b = $("#wxPlay"); b.textContent = "▶"; b.setAttribute("aria-label", "Lejátszás"); }
+    function stopPlay() { st.playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; var b = $("#wxPlay"); b.textContent = "▶"; b.setAttribute("aria-label", tr("Lejátszás", "Play")); }
     function tick(ts) {
       if (!st.playing) return; var dt = Math.min(0.1, (ts - (lastT || ts)) / 1000); lastT = ts;
       var n = st.ti + dt * 5; if (n >= G.nt - 1) { n = 0; }     // az idősor végén elölről kezdi
@@ -199,56 +232,101 @@
     }
     $("#wxPlay").addEventListener("click", function () {
       if (st.playing) { stopPlay(); return; }
-      st.playing = true; lastT = 0; this.textContent = "❚❚"; this.setAttribute("aria-label", "Szünet"); raf = requestAnimationFrame(tick);
+      st.playing = true; lastT = 0; this.textContent = "❚❚"; this.setAttribute("aria-label", tr("Szünet", "Pause")); raf = requestAnimationFrame(tick);
     });
 
     // ---- kiválasztott hely
-    function doPick(lat, lon, name) {
-      var xy = map.project(lat, lon), nm = name || (W.nearestCity(D, xy[0], xy[1]) ? W.nearestCity(D, xy[0], xy[1]) + " környéke" : f(lat, 2) + " °É, " + f(lon, 2) + " °K");
-      st.pick = { lat: lat, lon: lon, name: nm }; wx.pick(lat, lon); chart(); pickPanel();
+    function pickName() {
+      var p = st.pick;
+      if (p.name) return p.name;
+      if (p.city) return tr(p.city + " környéke", "Near " + p.city);
+      return f(p.lat, 2) + tr(" °É, ", " °N, ") + f(p.lon, 2) + tr(" °K", " °E");
+    }
+    function doPick(lat, lon, name, plantId) {
+      var xy = map.project(lat, lon);
+      st.pick = { lat: lat, lon: lon, name: name, plantId: plantId, city: name ? null : W.nearestCity(D, xy[0], xy[1]) };
+      wx.pick(lat, lon); map.select(plantId); chart(); pickPanel();
+    }
+    function direction(deg) {
+      if (deg == null) return "";
+      if (!english()) return F.dirName(deg);
+      var points = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      return points[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
     }
     function pickPanel() {
-      var s = W.sample(G, st.ti, st.pick.lat, st.pick.lon), dir = s.dir != null ? F.dirName(s.dir) : "";
-      var rows = [["Hőmérséklet", f(s.temperature_2m, 1), "°C"], ["Szél (10 m)", f(s.wind_speed_10m, 1), "m/s " + dir], ["Szél (120 m)", f(s.wind_speed_120m, 1), "m/s"], ["Csapadék", f(s.precipitation, 1), "mm/óra"], ["Napsugárzás", f(s.shortwave_radiation, 0), "W/m²"], ["Felhőzet", f(s.cloud_cover, 0), "%"]];
-      $("#wxPick").innerHTML = '<h3>' + esc(st.pick.name) + '</h3><p class="sub">' + esc(X.whenLabel(G.tms[Math.round(st.ti)])) + (demo ? " · demo adat" : "") + '</p><dl>' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + ' <small>' + esc(r[2]) + '</small></dd></div>'; }).join("") + '</dl><p class="hint">Kattints a térképen egy másik helyre, hogy az előrejelzés ott is látszódjon.</p>';
+      var s = W.sample(G, st.ti, st.pick.lat, st.pick.lon), dir = direction(s.dir);
+      var rows = [[tr("Hőmérséklet", "Temperature"), f(s.temperature_2m, 1), "°C"], [tr("Szél (10 m)", "Wind (10 m)"), f(s.wind_speed_10m, 1), "m/s " + dir], [tr("Szél (120 m)", "Wind (120 m)"), f(s.wind_speed_120m, 1), "m/s"], [tr("Csapadék", "Precipitation"), f(s.precipitation, 1), tr("mm/óra", "mm/h")], [tr("Napsugárzás", "Solar irradiance"), f(s.shortwave_radiation, 0), "W/m²"], [tr("Felhőzet", "Cloud cover"), f(s.cloud_cover, 0), "%"]];
+      $("#wxPick").innerHTML = '<h3>' + esc(pickName()) + '</h3><p class="sub">' + esc(X.whenLabel(G.tms[Math.round(st.ti)])) + (demo ? tr(" · demo adat", " · demo data") : "") + '</p><dl>' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + ' <small>' + esc(r[2]) + '</small></dd></div>'; }).join("") + '</dl><p class="hint">' + tr("Válassz helyet a térképen a helyi előrejelzéshez.", "Select a location on the map for a local forecast.") + '</p>';
     }
 
     // ---- erőművek becsült termelése
     var estCache = null;
     function estimates() { var k = Math.round(st.ti * 4); if (estCache && estCache.k === k) return estCache.v; var v = X.parkEstimates(G, plants, st.ti); estCache = { k: k, v: v }; return v; }
     function estPanel() {
-      var el = $("#wxEst"); if (!plants.length) { el.innerHTML = '<h3>Becsült termelés</h3><p class="hint">Az erőműadat nem érhető el.</p>'; return; }
+      var el = $("#wxEst"); if (!plants.length) { el.innerHTML = '<h3>' + tr("Becsült termelés", "Estimated generation") + '</h3><p class="hint">' + tr("Az erőműadat nem érhető el.", "Plant data is unavailable.") + '</p>'; return; }
       var T = X.totals(estimates()), w = T.wind, s = T.solar;
-      function row(lbl, o, cls) { var pct = o.inst ? o.est / o.inst * 100 : 0; return '<div class="er ' + cls + '"><div class="er-h"><b>' + lbl + '</b><span>' + f(o.est, 0) + ' / ' + f(o.inst, 0) + ' MW</span></div><div class="er-bar"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i></div><small>a telepített teljesítmény ' + f(pct, 0) + ' %-a · ' + o.n + ' erőmű</small></div>'; }
-      el.innerHTML = '<h3>Becsült termelés ebben az órában</h3>' + row("Szélparkok", w, "w") + row("Naperőművek", s, "s") +
-        '<p class="hint">Becslés, nem mérés: a modell szelét és sugárzását általános turbina- és napelemgörbére vetítjük, csak a térképen szereplő nagyobb erőművekre (nem a háztetőkre).</p>';
+      function row(lbl, o, cls) { var pct = o.inst ? o.est / o.inst * 100 : 0; return '<div class="er ' + cls + '"><div class="er-h"><b>' + lbl + '</b><span>' + f(o.est, 0) + ' / ' + f(o.inst, 0) + ' MW</span></div><div class="er-bar"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i></div><small>' + tr('a telepített teljesítmény ' + f(pct, 0) + ' %-a · ' + o.n + ' erőmű',
+         f(pct, 0) + '% of installed capacity · ' + o.n + (o.n === 1 ? ' plant' : ' plants')) + '</small></div>'; }
+      el.innerHTML = '<h3>' + tr("Becsült termelés ebben az órában", "Estimated generation for this hour") + '</h3>' + row(tr("Szélparkok", "Wind farms"), w, "w") + row(tr("Naperőművek", "Solar farms"), s, "s") +
+        '<p class="hint">' + tr("A becslés általános turbina- és napelemgörbéket használ. A térképen szereplő nagyobb erőművekre vonatkozik.",
+          "The estimate uses generic turbine and PV power curves for the utility-scale plants shown on the map.") + '</p>';
     }
     function drawParks() {
       if (!st.parks) { map.setPlants([]); return; }
       var est = estimates(), byId = {}; est.forEach(function (e) { byId[e.id] = e; });
-      var list = plants.map(function (p) { var e = byId[p.id] || {}; return { id: p.id, name: p.name, kind: p.kind, mw: p.mw, lat: p.lat, lon: p.lon, st: { state: num(e.est) && e.cf > 0.03 ? "producing" : "idle" }, label: p.name + ", becsült " + f(e.est, 1) + " MW" }; });
-      map.setPlants(list, { onSelect: function (id) { var p = plants.filter(function (q) { return q.id === id; })[0]; if (p) { doPick(p.lat, p.lon, p.name); map.select(id); } },
+      var list = plants.map(function (p) { var e = byId[p.id] || {}; return { id: p.id, name: p.name, kind: p.kind, mw: p.mw, lat: p.lat, lon: p.lon, st: { state: num(e.est) && e.cf > 0.03 ? "producing" : "idle" }, label: p.name + tr(", becsült ", ", estimated ") + f(e.est, 1) + " MW" }; });
+      map.setPlants(list, { onSelect: function (id) { var p = plants.filter(function (q) { return q.id === id; })[0]; if (p) doPick(p.lat, p.lon, p.name, id); },
         tipHTML: function (p) {
-          var e = byId[p.id] || {}, pp = plants.filter(function (q) { return q.id === p.id; })[0];
-          var line = p.kind === "wind" ? "120 m-es szél: " + f(e.v, 1) + " m/s" : "sugárzás: " + f(e.g, 0) + " W/m², hőmérséklet: " + f(e.t, 0) + " °C";
-          return "<b>" + esc(p.name) + '</b><span class="t2">' + (p.kind === "wind" ? "szélerőmű" : "naperőmű") + ", " + f(p.mw, p.mw < 10 ? 1 : 0) + " MW telepített</span><span class=\"t3\">" + line + "</span><span class=\"t3\">becsült: <b>" + f(e.est, 1) + " MW</b> (" + f((e.cf || 0) * 100, 0) + " %)</span>";
+          var e = byId[p.id] || {};
+          var line = p.kind === "wind" ? tr("120 m-es szél: ", "120 m wind: ") + f(e.v, 1) + " m/s" : tr("sugárzás: ", "irradiance: ") + f(e.g, 0) + tr(" W/m², hőmérséklet: ", " W/m², temperature: ") + f(e.t, 0) + " °C";
+          return "<b>" + esc(p.name) + '</b><span class="t2">' + (p.kind === "wind" ? tr("szélerőmű", "wind farm") : tr("naperőmű", "solar farm")) + ", " + f(p.mw, p.mw < 10 ? 1 : 0) + tr(" MW telepített", " MW installed") + "</span><span class=\"t3\">" + line + "</span><span class=\"t3\">" + tr("becsült: ", "estimated: ") + "<b>" + f(e.est, 1) + " MW</b> (" + f((e.cf || 0) * 100, 0) + " %)</span>";
         } });
+      map.select(st.pick.plantId);
     }
     function sumPanel() {
       var s = X.summary(G, S), at = function (o) { return o ? X.whenLabel(G.tms[o.i]) : ""; }, L = [];
-      if (s.wind) L.push(["Legerősebb szél", f(s.wind.v, 1) + " m/s (120 m, országos átlag)", at(s.wind), s.wind.i]);
-      if (s.calm) L.push(["Legcsendesebb", f(s.calm.v, 1) + " m/s", at(s.calm), s.calm.i]);
-      if (s.sun) L.push(["Legnagyobb sugárzás", f(s.sun.v, 0) + " W/m²", at(s.sun), s.sun.i]);
-      if (s.rain && s.rain.v > 0.05) L.push(["Legcsapadékosabb óra", f(s.rain.v, 2) + " mm/óra", at(s.rain), s.rain.i]);
-      if (s.tmin) L.push(["Leghidegebb", f(s.tmin.v, 1) + " °C", at(s.tmin), s.tmin.i]);
-      if (s.tmax) L.push(["Legmelegebb", f(s.tmax.v, 1) + " °C", at(s.tmax), s.tmax.i]);
-      $("#wxSum").innerHTML = '<h3>A következő napok, országos átlagban</h3><ul>' + L.map(function (r) { return '<li><button type="button" data-i="' + r[3] + '"><b>' + esc(r[0]) + '</b> ' + r[1] + '<small>' + esc(r[2]) + '</small></button></li>'; }).join("") + '</ul>';
+      if (s.wind) L.push([tr("Legerősebb szél", "Strongest wind"), f(s.wind.v, 1) + tr(" m/s (120 m, országos átlag)", " m/s (120 m, national average)"), at(s.wind), s.wind.i]);
+      if (s.calm) L.push([tr("Legcsendesebb", "Calmest hour"), f(s.calm.v, 1) + " m/s", at(s.calm), s.calm.i]);
+      if (s.sun) L.push([tr("Legnagyobb sugárzás", "Peak solar irradiance"), f(s.sun.v, 0) + " W/m²", at(s.sun), s.sun.i]);
+      if (s.rain && s.rain.v > 0.05) L.push([tr("Legcsapadékosabb óra", "Wettest hour"), f(s.rain.v, 2) + tr(" mm/óra", " mm/h"), at(s.rain), s.rain.i]);
+      if (s.tmin) L.push([tr("Leghidegebb", "Coldest hour"), f(s.tmin.v, 1) + " °C", at(s.tmin), s.tmin.i]);
+      if (s.tmax) L.push([tr("Legmelegebb", "Warmest hour"), f(s.tmax.v, 1) + " °C", at(s.tmax), s.tmax.i]);
+      $("#wxSum").innerHTML = '<h3>' + tr("A következő napok, országos átlagban", "Coming days, national averages") + '</h3><ul>' + L.map(function (r) { return '<li><button type="button" data-i="' + r[3] + '"><b>' + esc(r[0]) + '</b> ' + r[1] + '<small>' + esc(r[2]) + '</small></button></li>'; }).join("") + '</ul>';
     }
     $("#wxSum").addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { stopPlay(); setTime(+b.getAttribute("data-i")); } });
 
-    $("#wxSrc").innerHTML = 'Forrás: Open-Meteo időjárás-előrejelzés (CC BY 4.0, nem kereskedelmi használatra), ' + esc(String(G.doc.source || "")) + '. Rácsfelbontás kb. ' + f(G.dlat * 111, 0) + ' × ' + f(G.dlon * 76, 0) + ' km, óránkénti adat; a térképi értékek a rácspontok közötti interpoláció, nem állomásmérések. Letöltve: ' + esc(String(G.doc.generated_utc || "")) + '.';
+    function updateLanguage() {
+      if (!host.isConnected || !$("#wxRange")) {
+        document.removeEventListener("gf-language", updateLanguage);
+        return;
+      }
+      $(".wx-seg").setAttribute("aria-label", tr("Térképréteg", "Map layer"));
+      host.querySelectorAll(".wx-seg [data-l]").forEach(function (b) { b.textContent = layerLabel(b.dataset.l); });
+      $("#wxWindLabel").textContent = tr("Szélrészecskék", "Wind particles");
+      $("#wxParksLabel").textContent = tr("Szél- és naperőművek becsült termelése", "Estimated wind and solar generation");
+      if (demo) $(".wx-demo").textContent = tr("demo adat", "demo data");
+      $("#wxPlay").setAttribute("aria-label", st.playing ? tr("Szünet", "Pause") : tr("Lejátszás", "Play"));
+      $("#wxRange").setAttribute("aria-label", tr("Időpont", "Forecast time"));
+      map.svg.setAttribute("aria-label", tr("Magyarország időjárástérképe", "Weather map of Hungary"));
+      ["in", "out", "reset"].forEach(function (key, i) {
+        var control = $('#wxMap [data-z="' + key + '"]');
+        if (control) control.setAttribute("aria-label", tr(["Nagyítás", "Kicsinyítés", "Teljes ország"][i], ["Zoom in", "Zoom out", "Show all of Hungary"][i]));
+      });
+      var source = demo ? tr("Forrás: szintetikus demóadat", "Source: synthetic demo data") :
+        tr("Forrás: Open-Meteo időjárás-előrejelzés (CC BY 4.0, nem kereskedelmi használatra), ",
+          "Source: Open-Meteo weather forecast (CC BY 4.0, non-commercial use), ") + String(G.doc.source || "");
+      $("#wxSrc").textContent = source +
+        tr(". Rácsfelbontás kb. ", ". Grid spacing approximately ") + f(G.dlat * 111, 0) + " × " + f(G.dlon * 76, 0) +
+        tr(" km, óránkénti adat. A térkép a rácspontok közötti interpolációt mutatja. Letöltve: ",
+          " km, hourly data. The map shows interpolated values between grid points. Downloaded: ") + String(G.doc.generated_utc || "") + ".";
+      map.tip.hide();
+      $("#wxHelp").textContent = tr(...HELP[st.layer]);
+      legend(); chart(); sumPanel(); setTime(st.ti);
+    }
 
-    setLayer("wind_speed_10m"); sumPanel(); setTime(st.ti); doPick(st.pick.lat, st.pick.lon, st.pick.name);
+    doPick(st.pick.lat, st.pick.lon, st.pick.name);
+    updateLanguage();
+    document.addEventListener("gf-language", updateLanguage);
   }
 
   root.GFWx3 = X;
