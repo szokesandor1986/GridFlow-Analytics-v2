@@ -61,6 +61,12 @@ ok(B.entry === 130 && B.exit === 40 && B.stNet === 20 && B.use === 110 && B.n ==
 const B0 = G.dayBalance(fl, 0, null, null);
 ok(B0.entry === 100 && B0.stNet === null && B0.use === null, "tárolói adat nélkül a felhasználás nem számolható (null, nem nulla)");
 ok(G.dayBalance(fl, -1, 1, 2).entry === null && G.dayBalance(null, 0, 1, 2).use === null, "érvénytelen nap vagy hiányzó adat: null");
+const incomplete = G.dayBalance(fl, 0, 5, 25);
+ok(incomplete.entry === 100 && incomplete.exit === 30 && incomplete.use === null, "hiányos jelentésből nem számolható országos felhasználás");
+const zero = G.dayBalance({points: [{side: "entry", gwh: [0]}, {side: "exit", gwh: [null]}]}, 0, 0, 0);
+ok(zero.entry === 0 && zero.exit === null && zero.use === null, "nulla, hiányzó irány és hiányzó mérleg különböznek");
+ok(G.reportedTotal([null, NaN]).value === null && G.reportedTotal([0, null]).value === 0 &&
+  G.reportedTotal([0, 5, null]).count === 2, "csak közölt értékek számítanak az összesítésbe");
 const r0 = G.routeStyle(0, 100), r1 = G.routeStyle(100, 100);
 ok(r0.w < r1.w && r0.dur > r1.dur && G.routeStyle(null, 100).w === r0.w, "nagyobb áramlás: vastagabb és gyorsabb (rövidebb ciklus)");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);

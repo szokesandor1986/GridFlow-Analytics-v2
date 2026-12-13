@@ -150,6 +150,38 @@ def check(browser, url, width, theme):
     assert "Precipitation (mm/h)" in loc("#wxLegend").inner_text()
     settle()
     snapshot("#wxHost", "weather")
+    loc("#gzRange").wait_for()
+    storage = loc('#gzHost [data-t="storage"]')
+    flows = loc('#gzHost [data-t="flows"]')
+    lng = loc('#gzHost [data-t="lng"]')
+    pipes = loc('#gzHost [data-t="pipes"]')
+    assert "Countries ranked by storage fullness" in loc("#gzRank").inner_text()
+    loc('#gzRank [data-c="DE"]').click()
+    assert loc("#gzSel h3").inner_text() == "Germany"
+    loc("#gzRange").press("ArrowLeft")
+    gas_day = loc("#gzRange").input_value()
+    p.evaluate("GFI18n.set('hu')")
+    assert loc("#gzSel h3").inner_text() == "Németország"
+    assert storage.get_attribute("aria-pressed") == "true"
+    assert loc("#gzRange").input_value() == gas_day
+    p.evaluate("GFI18n.set('en')")
+    assert loc("#gzRange").get_attribute("aria-label") == "Gas day"
+    if width < 500:
+        flows.tap()
+    else:
+        flows.click()
+    assert "border points reported data" in loc("#gzSel").inner_text()
+    assert "GWh/day" in loc("#gzSel").inner_text()
+    assert "imports + exports" in loc("#gzChart svg").get_attribute("aria-label")
+    lng.click()
+    assert "terminals reported data" in loc("#gzSel").inner_text()
+    assert loc("#gzMap .gz-lng").count() > 0
+    pipes.click()
+    assert "Actual pipeline flows are unavailable." in loc("#gzSel").inner_text()
+    assert loc("#gzMap .gz-pp").count() > 0
+    assert "synthetic demo data" in loc("#gzSrc").inner_text()
+    settle()
+    snapshot("#gzHost", "gas-pipes")
     for tech in ["ccgt", "nuclear", "wind", "solar", "sub", "battery"]:
         loc(".gf-engineering select").first.select_option(tech)
         assert loc(".gf-engineering svg").first.get_attribute("aria-label")
