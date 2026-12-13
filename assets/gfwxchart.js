@@ -5,6 +5,7 @@
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
   var esc = function (s) { return GF.esc(String(s)); };
+  var tr = (hu, en) => root.GFI18n?.language === "en" ? en : hu;
   var nf = function (v, d) { return GF.nf(v, d); };
 
   // o: {title, summary, xLabel, xUnit, yLabel, yUnit, xDomain:[a,b], groups:[{id,label,color,marker,points:[{x,y}],bins:[...],dec}], yDec, xDec, tableNote}
@@ -14,7 +15,7 @@
     var fig = document.createElement("div"); host.appendChild(fig);
     var tip = document.createElement("div"); tip.className = "tip sg-tip"; tip.hidden = true; tip.setAttribute("role", "status"); host.appendChild(tip);
     var live = document.createElement("p"); live.className = "sg-live"; live.setAttribute("aria-live", "polite"); host.appendChild(live);
-    var tv = document.createElement("details"); tv.className = "tview"; tv.innerHTML = "<summary>Táblázat az ábra adataival</summary><div class=\"tbl\"></div>"; host.appendChild(tv);
+    var tv = document.createElement("details"); tv.className = "tview"; tv.innerHTML = "<summary>" + tr("Táblázat az ábra adataival", "Chart data table") + "</summary><div class=\"tbl\"></div>"; host.appendChild(tv);
     var cur = -1, geo = null;
 
     function yMax() {
@@ -86,9 +87,9 @@
       return best;
     }
     function rowText(g, b) {
-      if (!b || !b.n) return "nincs adat";
-      if (b.med === null) return "kevés adat (n = " + b.n + "), nincs medián";
-      return "medián " + nf(b.med, g.dec || 0) + " " + o.yUnit + " (kvartilisek: " + nf(b.q1, g.dec || 0) + "–" + nf(b.q3, g.dec || 0) + "), n = " + nf(b.n, 0);
+      if (!b || !b.n) return tr("nincs adat", "no data");
+      if (b.med === null) return tr("kevés adat (n = ", "insufficient data (n = ") + b.n + tr("), nincs medián", "), median unavailable");
+      return tr("medián ", "median ") + nf(b.med, g.dec || 0) + " " + o.yUnit + tr(" (kvartilisek: ", " (quartiles: ") + nf(b.q1, g.dec || 0) + "–" + nf(b.q3, g.dec || 0) + "), n = " + nf(b.n, 0);
     }
     function show(k) {
       cur = k; var b0 = o.groups[0].bins[k]; if (!b0) return;
@@ -109,13 +110,13 @@
 
     function table() {
       var h = "<table><thead><tr><th scope=\"col\">" + esc(o.xLabel + " (" + o.xUnit + ")") + "</th>";
-      o.groups.forEach(function (g) { h += "<th scope=\"col\" class=\"r\">" + esc(g.label + ": medián (" + o.yUnit + ")") + "</th><th scope=\"col\" class=\"r\">kvartilisek</th><th scope=\"col\" class=\"r\">n</th>"; });
+      o.groups.forEach(function (g) { h += "<th scope=\"col\" class=\"r\">" + esc(g.label + tr(": medián (", ": median (") + o.yUnit + ")") + "</th><th scope=\"col\" class=\"r\">" + tr("kvartilisek", "quartiles") + "</th><th scope=\"col\" class=\"r\">n</th>"; });
       h += "</tr></thead><tbody>";
       o.groups[0].bins.forEach(function (b0, k) {
         h += "<tr><th scope=\"row\">" + esc(nf(b0.lo, o.xDec || 0) + "–" + nf(b0.hi, o.xDec || 0)) + "</th>";
         o.groups.forEach(function (g) {
           var b = g.bins[k];
-          h += b.med === null ? "<td class=\"r\"><span class=\"nodata\">" + (b.n ? "kevés adat" : "nincs adat") + "</span></td><td class=\"r\">–</td><td class=\"r\">" + nf(b.n, 0) + "</td>"
+          h += b.med === null ? "<td class=\"r\"><span class=\"nodata\">" + (b.n ? tr("kevés adat", "insufficient data") : tr("nincs adat", "no data")) + "</span></td><td class=\"r\">–</td><td class=\"r\">" + nf(b.n, 0) + "</td>"
             : "<td class=\"r\">" + nf(b.med, g.dec || 0) + "</td><td class=\"r\">" + nf(b.q1, g.dec || 0) + "–" + nf(b.q3, g.dec || 0) + "</td><td class=\"r\">" + nf(b.n, 0) + "</td>";
         });
         h += "</tr>";
@@ -123,8 +124,16 @@
       tv.querySelector(".tbl").innerHTML = h + "</tbody></table>" + (o.tableNote ? "<p class=\"hint\">" + esc(o.tableNote) + "</p>" : "");
     }
     table(); render();
-    if (root.ResizeObserver) { var last = 0, ro = new root.ResizeObserver(function () { var w = host.clientWidth; if (Math.abs(w - last) > 2) { last = w; render(); } }); ro.observe(host); }
-    return { redraw: render };
+    var ro = null;
+    if (root.ResizeObserver) {
+      var last = 0;
+      ro = new root.ResizeObserver(function () {
+        var w = host.clientWidth;
+        if (Math.abs(w - last) > 2) { last = w; render(); }
+      });
+      ro.observe(host);
+    }
+    return { redraw: render, destroy: function () { ro?.disconnect(); } };
   }
   root.GFWxChart = { draw: draw };
 })(window);

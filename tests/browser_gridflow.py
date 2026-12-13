@@ -166,6 +166,7 @@ def check(browser, url, width, theme):
     assert loc("#gzRange").input_value() == gas_day
     p.evaluate("GFI18n.set('en')")
     assert loc("#gzRange").get_attribute("aria-label") == "Gas day"
+    assert loc('#gzMap .gm-cn[data-c="SK"]').text_content() == "Slovakia"
     if width < 500:
         flows.tap()
     else:
@@ -182,6 +183,30 @@ def check(browser, url, width, theme):
     assert "synthetic demo data" in loc("#gzSrc").inner_text()
     settle()
     snapshot("#gzHost", "gas-pipes")
+    weather = loc('#idojaras .mod[data-src="idojaras.html"]').locator
+    loc("#idojaras details.mod-fold > summary").first.click()
+    weather("#winChips button").first.wait_for()
+    weather("#winChips button").first.click()
+    weather("#placeChips button").filter(has_text="Budapest").click()
+    assert "Synthetic demo data" in weather("#meta").inner_text()
+    assert "Hungary now and over the next 24 hours" in weather("#cNow h2").inner_text()
+    assert "Global irradiance" in weather("#sunChart svg[tabindex]").get_attribute("aria-label")
+    assert weather("#placeTable th").first.inner_text() == "Location"
+    weather("#relBody .relfig").first.wait_for()
+    relation_year = weather('#relYears [aria-pressed="true"]').inner_text()
+    assert "Weather and electricity system correlations" == weather("#h-rel").inner_text()
+    p.evaluate("GFI18n.set('hu')")
+    assert "±1 nap" == weather('#winChips [aria-pressed="true"]').inner_text()
+    assert weather("#placeChips button").filter(has_text="Budapest").get_attribute("aria-pressed") == "true"
+    assert weather('#relYears [aria-pressed="true"]').inner_text() == relation_year
+    assert weather("#placeTable th").first.inner_text() == "Hely"
+    p.evaluate("GFI18n.set('en')")
+    assert weather('#winChips [aria-pressed="true"]').inner_text() == "±1 day"
+    assert weather("#tempChart svg[tabindex]").get_attribute("aria-label").startswith("Temperature")
+    weather("#relBody").get_by_text("Chart data table", exact=True).first.wait_for()
+    assert weather("#h-rel").inner_text() == "Weather and electricity system correlations"
+    settle()
+    snapshot('#idojaras .mod[data-src="idojaras.html"] #cSun', "weather-analysis")
     for tech in ["ccgt", "nuclear", "wind", "solar", "sub", "battery"]:
         loc(".gf-engineering select").first.select_option(tech)
         assert loc(".gf-engineering svg").first.get_attribute("aria-label")

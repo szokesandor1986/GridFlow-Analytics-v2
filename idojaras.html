@@ -54,7 +54,7 @@ details.alt summary{cursor:pointer}
     <div class="chips" id="winChips" role="group" aria-label="Időablak"></div>
   </section>
 
-  <section class="card" id="cNow" data-src="Open-Meteo.com (CC BY 4.0) – Magyarország: Budapest, Győr, Pécs, Szeged, Debrecen, Miskolc egyszerű átlaga"></section>
+  <section class="card" id="cNow" data-src-en="Open-Meteo.com (CC BY 4.0) – mean of Budapest, Győr, Pécs, Szeged, Debrecen and Miskolc" data-src="Open-Meteo.com (CC BY 4.0) – Magyarország: Budapest, Győr, Pécs, Szeged, Debrecen, Miskolc egyszerű átlaga"></section>
 
   <section class="card" id="cPlaces" aria-label="Helyek az ábrákon">
     <h2>Helyek az ábrákon</h2>
@@ -62,7 +62,7 @@ details.alt summary{cursor:pointer}
     <div class="chips" id="placeChips" role="group" aria-label="Összehasonlítandó helyek"></div>
   </section>
 
-  <section class="card" id="cSun" data-src="Open-Meteo.com (CC BY 4.0) – globális sugárzás; ENTSO-E Transparency Platform – nap-termelés tény és előrejelzés (16.1.B&C, 14.1.D)">
+  <section class="card" id="cSun" data-src-en="Open-Meteo.com (CC BY 4.0) – global irradiance. ENTSO-E Transparency Platform – actual and forecast solar generation (16.1.B&amp;C, 14.1.D)" data-src="Open-Meteo.com (CC BY 4.0) – globális sugárzás; ENTSO-E Transparency Platform – nap-termelés tény és előrejelzés (16.1.B&C, 14.1.D)">
     <h2>Napsugárzás és napelemes termelés</h2>
     <p class="hint">A globális sugárzás W/m²-ben, az előző óra átlaga: a nap-termelés ezzel arányosan követi. Éjjel nulla, felhős napon töredéke a derült égboltnak.</p>
     <h3>Globális sugárzás</h3><div class="legend" id="sunLeg"></div>
@@ -71,23 +71,23 @@ details.alt summary{cursor:pointer}
     <div class="chart" id="sunGen" role="img" aria-label="Magyarországi napelemes termelés, MW"></div>
   </section>
 
-  <section class="card" id="cWind" data-src="Open-Meteo.com (CC BY 4.0) – szélsebesség 120 m-en; ENTSO-E Transparency Platform – szél-termelés tény és előrejelzés (16.1.B&C, 14.1.D)">
+  <section class="card" id="cWind" data-src-en="Open-Meteo.com (CC BY 4.0) – 120 m wind speed. ENTSO-E Transparency Platform – actual and forecast wind generation (16.1.B&amp;C, 14.1.D)" data-src="Open-Meteo.com (CC BY 4.0) – szélsebesség 120 m-en; ENTSO-E Transparency Platform – szél-termelés tény és előrejelzés (16.1.B&C, 14.1.D)">
     <h2>Szél és szélerőművi termelés</h2>
-    <p class="hint">A szélsebesség 120 m magasságban, m/s. A szélerőmű teljesítménye a sebesség harmadik hatványával nő nagyjából 3 és 12 m/s között, efölött szabályozott, kb. 25 m/s-nál leállnak, ezért kis sebességváltozás is nagy termeléskülönbséget ad.</p>
+    <p class="hint">A szélsebesség a talaj felett 120 méterrel számított modellérték. A teljesítmény a névleges érték alatt meredeken nő. A be- és kikapcsolási, valamint a névleges sebesség turbinatípusonként eltér.</p>
     <h3>Szélsebesség (120 m)</h3><div class="legend" id="windLeg"></div>
     <div class="chart" id="windChart" role="img" aria-label="Szélsebesség 120 méteren, m/s"></div>
     <h3>Tényleges és előrejelzett szél-termelés (MW, Magyarország)</h3><div class="legend" id="windGLeg"></div>
     <div class="chart" id="windGen" role="img" aria-label="Magyarországi szélerőművi termelés, MW"></div>
   </section>
 
-  <section class="card" id="cTemp" data-src="Open-Meteo.com (CC BY 4.0) – hőmérséklet 2 m-en">
+  <section class="card" id="cTemp" data-src-en="Open-Meteo.com (CC BY 4.0) – 2 m temperature" data-src="Open-Meteo.com (CC BY 4.0) – hőmérséklet 2 m-en">
     <h2>Hőmérséklet</h2>
     <p class="hint">A hőmérséklet a fogyasztást is mozgatja (fűtés télen, hűtés nyáron), a napelemek hatásfokát pedig hideg, derült időben javítja.</p>
     <div class="legend" id="tempLeg"></div>
     <div class="chart" id="tempChart" role="img" aria-label="Hőmérséklet 2 méteren, °C"></div>
   </section>
 
-  <section class="card" id="cCloud" data-src="Open-Meteo.com (CC BY 4.0) – felhőzet és csapadék">
+  <section class="card" id="cCloud" data-src-en="Open-Meteo.com (CC BY 4.0) – cloud cover and precipitation" data-src="Open-Meteo.com (CC BY 4.0) – felhőzet és csapadék">
     <h2>Felhőzet és csapadék</h2>
     <h3>Felhőzet (%)</h3><div class="legend" id="cloudLeg"></div>
     <div class="chart" id="cloudChart" role="img" aria-label="Felhőzet, százalék"></div>
@@ -103,9 +103,9 @@ details.alt summary{cursor:pointer}
     <div class="tbl" id="dayTable"></div>
   </section>
 
-  <section class="card" id="cRel" aria-labelledby="h-rel" data-src="ENTSO-E Transparency Platform – termelés (16.1.B&C) és fogyasztás (6.1.A); Open-Meteo.com (CC BY 4.0) – ERA5-alapú modell-újraelemzés">
+  <section class="card" id="cRel" data-src-en="ENTSO-E Transparency Platform – generation and demand. Open-Meteo.com (CC BY 4.0) – ERA5-based model reanalysis" aria-labelledby="h-rel" data-src="ENTSO-E Transparency Platform – termelés (16.1.B&C) és fogyasztás (6.1.A); Open-Meteo.com (CC BY 4.0) – ERA5-alapú modell-újraelemzés">
     <h2 id="h-rel">Időjárás és villamosenergia-rendszer: összefüggések</h2>
-    <p class="hint">Óránkénti és napi párok egy kiválasztott évre. A pontok a tényleges párok, a pont-szaggatott vonal a sávonkénti medián, a halvány sáv az első és harmadik kvartilis közötti tartomány. Sávot csak legalább 30 pontból számolunk; kevesebből a görbe megszakad.</p>
+    <p class="hint">Óránkénti és napi párok egy kiválasztott évre. A pontok a tényleges párok, a pont-szaggatott vonal a sávonkénti medián, a halvány sáv az első és harmadik kvartilis közötti tartomány. A görbe megszakad, ha a sávban nem teljesül az adott ábrán jelzett minimális mintaszám.</p>
     <div class="chips" id="relYears" role="group" aria-label="Év az összefüggésekhez"></div>
     <div id="relBody"><p class="hint">Az összefüggések betöltése…</p></div>
     <div class="corr" role="note"><div><b>Összefüggés, nem bizonyított ok</b>A mennyiségek együtt mozognak, de ebből nem következik, hogy az egyik okozza a másikat. A termelést a telepített kapacitás, a hálózati korlátozások és a piaci helyzet is alakítja, az időjárás mellett.</div></div>
@@ -116,13 +116,24 @@ details.alt summary{cursor:pointer}
 </main>
 <script>
 const TZ = "Europe/Budapest";
-const mkNum = (o) => { const f = new Intl.NumberFormat("hu-HU", o); return {format: v => f.format(v).replace(/^-/, "−")}; };
-const nf0 = mkNum({maximumFractionDigits:0}), nf1 = mkNum({minimumFractionDigits:1, maximumFractionDigits:1}), nf2 = mkNum({minimumFractionDigits:2, maximumFractionDigits:2});
-const fTime = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, hour:"2-digit", minute:"2-digit", hour12:false});
-const fDate = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, month:"short", day:"numeric"});
+const tr = (hu, en) => window.GFI18n?.language === "en" ? en : hu;
+const formatter = (kind, options) => {
+  const formats = new Map();
+  return {format(value) {
+    const locale = window.GFI18n?.locale() || "hu-HU";
+    if (!formats.has(locale)) formats.set(locale, new Intl[kind](locale, options));
+    return formats.get(locale).format(value).replace(/^-/, "−");
+  }};
+};
+const mkNum = (n) => formatter("NumberFormat", {minimumFractionDigits:n, maximumFractionDigits:n});
+const nf0 = mkNum(0), nf1 = mkNum(1), nf2 = mkNum(2);
+const mkDate = (options) => formatter("DateTimeFormat", {timeZone:TZ, ...options});
+const fTime = mkDate({hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+const fDate = mkDate({month:"short", day:"numeric"});
 const fDay = new Intl.DateTimeFormat("en-CA", {timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit"});
-const fWeek = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, weekday:"short"});
-const fFull = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false});
+const fWeek = mkDate({weekday:"short"});
+const fFull = mkDate({year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+const demoMode = /[?&]demo\b/.test(location.search);
 const $ = (id) => document.getElementById(id);
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const NS = "http://www.w3.org/2000/svg";
@@ -141,34 +152,40 @@ function nice(min, max, n){
 let WX = null, EN = null, TS = [], NOW = new Date(), nowIdx = 0;
 const SEL = {win:"3", places:[], i0:0, i1:0};
 const MAXP = 4;
-const WINS = [["1", "±1 nap", 24], ["3", "±3 nap", 72], ["all", "Teljes (3 nap múlt + 5 nap előrejelzés)", null]];
+const WINS = [["1", "±1 nap", 24, "±1 day"], ["3", "±3 nap", 72, "±3 days"],
+  ["all", "Teljes időablak", null, "Full time window"]];
 const PCOL = ["--c2", "--c3", "--c4", "--c5"];   // a kiválasztás sorrendje adja a színt (legfeljebb MAXP hely)
 const pcol = (id) => { const k = SEL.places.indexOf(id); return k < 0 ? null : "var(" + PCOL[k] + ")"; };
 const VARS = {
-  temperature_2m:{n:"Hőmérséklet", u:"°C", f:nf1},
-  wind_speed_120m:{n:"Szélsebesség (120 m)", u:"m/s", f:nf1},
-  shortwave_radiation:{n:"Globális sugárzás", u:"W/m²", f:nf0},
-  cloud_cover:{n:"Felhőzet", u:"%", f:nf0},
-  precipitation:{n:"Csapadék", u:"mm/óra", f:nf1}
+  temperature_2m:{n:"Hőmérséklet", en:"Temperature", u:"°C", f:nf1},
+  wind_speed_120m:{n:"Szélsebesség (120 m)", en:"Wind speed (120 m)", u:"m/s", f:nf1},
+  shortwave_radiation:{n:"Globális sugárzás", en:"Global irradiance", u:"W/m²", f:nf0},
+  cloud_cover:{n:"Felhőzet", en:"Cloud cover", u:"%", f:nf0},
+  precipitation:{n:"Csapadék", en:"Precipitation", u:"mm/óra", f:nf1}
 };
 
 const getJson = (url, opt) => GF.getJson(url, opt);   // assets/gf.js: feltételes kérés (ETag), betöltésjelző
 async function load(){
-  const demo = new URLSearchParams(location.search).get("demo");
   try{
-    WX = await getJson(demo ? "demo-weather.json" : "weather.json");
+    WX = await getJson(demoMode ? "demo-weather.json" : "weather.json");
   }catch(err){
-    $("cNow").innerHTML = '<div class="err"><b>Az időjárási adat még nem tölthető be.</b> (' + esc(err.message) + ')<br>A <code>weather.json</code> az adatgyűjtés első sikeres futása után jelenik meg.</div>';
+    function unavailable(){
+      $("cNow").innerHTML = '<div class="err" role="status">' + tr("Az időjárási adat jelenleg nem érhető el.", "Weather data is currently unavailable.") + '</div>';
+      foot();
+    }
+    unavailable();
+    document.addEventListener("gf-language", unavailable);
     document.querySelectorAll("main > section.card:not(#cNow)").forEach(s => s.style.display = "none");
-    foot(); return;
+    return;
   }
-  try{ EN = await getJson(demo ? "demo-engineer.json" : "engineer.json"); }catch(e){ EN = null; }
+  try{ EN = await getJson(demoMode ? "demo-engineer.json" : "engineer.json"); }catch(e){ EN = null; }
   TS = WX.ts.map(s => +new Date(s));
   NOW = WX.demo ? new Date(WX.generated_utc) : new Date();
   nowIdx = 0; TS.forEach((t, i) => { if (t <= +NOW) nowIdx = i; });
   setWin(SEL.win);
   controls(); renderAll();
   let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderCharts, 150); });
+  document.addEventListener("gf-language", () => { controls(); renderAll(); });
   document.addEventListener("gf-theme", renderAll);   // assets/gf.js: kézi témaváltó és rendszerbeállítás
 }
 function setWin(k){
@@ -179,13 +196,13 @@ function setWin(k){
 }
 function controls(){
   const wc = $("winChips"); wc.innerHTML = "";
-  WINS.forEach(([k, name]) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = name;
+  WINS.forEach(([k, name, , english]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = tr(name, english);
     b.setAttribute("aria-pressed", String(k === SEL.win)); b.onclick = () => { setWin(k); controls(); renderAll(); }; wc.appendChild(b);
   });
   const pc = $("placeChips"); pc.innerHTML = "";
   const base = document.createElement("button"); base.type = "button"; base.className = "chip"; base.disabled = true; base.setAttribute("aria-pressed", "true");
-  base.innerHTML = '<i style="background:var(--c1)"></i>Magyar átlag'; pc.appendChild(base);
+  base.innerHTML = '<i style="background:var(--c1)"></i>' + tr("Magyar átlag", "Hungarian average"); pc.appendChild(base);
   WX.places.forEach((p, k) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "chip";
     const on = SEL.places.includes(p.id); b.setAttribute("aria-pressed", String(on));
@@ -196,17 +213,35 @@ function controls(){
 }
 function renderAll(){ banners(); meta(); renderNow(); renderCharts(); renderTables(); foot(); }
 
+function weatherState(){
+  return GF.state({demo:WX.demo, generatedUtc:WX.generated_utc, now:NOW, partial:WX.errors || []});
+}
 function banners(){
-  GF.banners($("banners"), {demo:WX.demo, generatedUtc:WX.generated_utc, now:NOW, what:"az időjárási adat", demoText:"Csak az oldal kinézetének előnézete, nem valós időjárás."});
+  const state = weatherState(), host = $("banners");
+  if (state.kind === "demo") {
+    host.innerHTML = '<div class="banner demo" role="status"><b>' + tr("DEMÓADAT", "DEMO DATA") +
+      '</b> · ' + tr("Szintetikus időjárási adatok.", "Synthetic weather data.") + '</div>';
+  } else if (state.stale) {
+    host.innerHTML = '<div class="banner warn" role="status"><b>' + tr("Elavult adat.", "Stale data.") +
+      '</b> ' + tr("Az utolsó letöltés: ", "Last download: ") + fFull.format(new Date(WX.generated_utc)) + '</div>';
+  } else host.textContent = "";
 }
 function meta(){
   const g = new Date(WX.generated_utc), age = Math.max(0, Math.round((NOW - g) / 6e4));
-  const st = GF.state({demo:WX.demo, generatedUtc:WX.generated_utc, now:NOW, partial:(WX.errors && WX.errors.length) ? ["Néhány hely adata hiányzik."] : []});
-  const p = [GF.stateTag(st), '<span><b>Letöltve:</b> ' + fFull.format(g) + ' (' + (age < 90 ? age + " perce" : nf0.format(age / 60) + " órája") + ')</span>',
-    '<span><b>Rács:</b> ' + fDate.format(new Date(TS[0])) + ' – ' + fDate.format(new Date(TS[TS.length - 1])) + ' (a múlt a modell elemzése, a jövő előrejelzés)</span>',
-    '<span>Forrás: ' + esc(WX.source) + '</span>'];
-  if (WX.errors && WX.errors.length) p.push('<span>Hiányos: ' + esc(WX.errors.join("; ")) + '</span>');
-  $("meta").className = "status"; $("meta").innerHTML = p.join("");
+  const state = weatherState();
+  const labels = {
+    demo: tr("Demóadat", "Demo data"), stale: tr("Elavult adat", "Stale data"),
+    partial: tr("Részben hiányos adat", "Partial coverage"), live: tr("Valós adat", "Live data")
+  };
+  const elapsed = age < 90 ? nf0.format(age) + tr(" perce", " min ago") : nf0.format(age / 60) + tr(" órája", " h ago");
+  const source = WX.demo ? tr("Szintetikus demóadat", "Synthetic demo data") : WX.source;
+  const p = ['<span class="state ' + state.kind + '">' + labels[state.kind] + '</span>',
+    '<span><b>' + tr("Letöltve: ", "Downloaded: ") + '</b>' + fFull.format(g) + ' (' + elapsed + ')</span>',
+    '<span><b>' + tr("Időablak: ", "Time window: ") + '</b>' + fDate.format(new Date(TS[0])) +
+      ' – ' + fDate.format(new Date(TS[TS.length - 1])) + '</span>',
+    '<span>' + tr("Forrás: ", "Source: ") + esc(source) + '</span>'];
+  if (WX.errors?.length) p.push('<span>' + tr("Hiányos: ", "Incomplete: ") + esc(WX.errors.join(", ")) + '</span>');
+  $("meta").innerHTML = p.join("");
 }
 
 // ---------------------------------------------------------------- összesítők
@@ -229,24 +264,25 @@ function renderNow(){
   const tl = sliceStat(hu("temperature_2m"), nxt[0], nxt[1], "min"), th = sliceStat(hu("temperature_2m"), nxt[0], nxt[1], "max");
   const kwh = (x) => x == null ? null : x / 1000;
   $("cNow").innerHTML =
-    '<h2>Magyarország most és a következő 24 órában</h2>' +
-    '<p class="hint">A hat magyar hely egyszerű átlaga. A „most” az aktuális modellóra (' + fDate.format(t) + ' ' + fTime.format(t) + ', helyi idő).</p>' +
+    "<h2>" + tr("Magyarország most és a következő 24 órában", "Hungary now and over the next 24 hours") + "</h2>" +
+    '<p class="hint">' + tr("A hat magyar hely egyszerű átlaga; az aktuális modellóra ", "Mean of the six Hungarian locations. Current model hour ") +
+    fDate.format(t) + " " + fTime.format(t) + tr(" (budapesti idő).", " (Budapest time).") + '</p>' +
     '<div class="tiles">' +
-      tile("Hőmérséklet most", f1(v("temperature_2m"), "°C"), "következő 24 óra: " + (tl == null ? "–" : nf1.format(tl) + " … " + nf1.format(th) + " °C")) +
-      tile("Szél most (120 m)", f1(v("wind_speed_120m"), "m/s"), "következő 24 óra átlaga: " + (ws == null ? "–" : nf1.format(ws) + " m/s") + (wp == null ? "" : " (előző: " + nf1.format(wp) + ")")) +
-      tile("Sugárzás most", f1(v("shortwave_radiation"), "W/m²", nf0), "következő 24 óra összege: " + (rs == null ? "–" : nf2.format(kwh(rs)) + " kWh/m²") + (rp == null ? "" : " (előző: " + nf2.format(kwh(rp)) + ")")) +
-      tile("Felhőzet most", f1(v("cloud_cover"), "%", nf0), "csapadék a következő 24 órában: " + (ps == null ? "–" : nf1.format(ps) + " mm") + (pp == null ? "" : " (előző: " + nf1.format(pp) + ")")) +
+      tile(tr("Hőmérséklet most", "Temperature now"), f1(v("temperature_2m"), "°C"), tr("következő 24 óra: ", "next 24 hours: ") + (tl == null ? "–" : nf1.format(tl) + " … " + nf1.format(th) + " °C")) +
+      tile(tr("Szél most (120 m)", "Wind now (120 m)"), f1(v("wind_speed_120m"), "m/s"), tr("következő 24 óra átlaga: ", "next 24 hours, mean: ") + (ws == null ? "–" : nf1.format(ws) + " m/s") + (wp == null ? "" : tr(" (előző: ", " (previous: ") + nf1.format(wp) + ")")) +
+      tile(tr("Sugárzás most", "Irradiance now"), f1(v("shortwave_radiation"), "W/m²", nf0), tr("következő 24 óra összege: ", "next 24 hours, total: ") + (rs == null ? "–" : nf2.format(kwh(rs)) + " kWh/m²") + (rp == null ? "" : tr(" (előző: ", " (previous: ") + nf2.format(kwh(rp)) + ")")) +
+      tile(tr("Felhőzet most", "Cloud cover now"), f1(v("cloud_cover"), "%", nf0), tr("csapadék a következő 24 órában: ", "precipitation in the next 24 hours: ") + (ps == null ? "–" : nf1.format(ps) + " mm") + (pp == null ? "" : tr(" (előző: ", " (previous: ") + nf1.format(pp) + ")")) +
     '</div>';
 }
 
 // ---------------------------------------------------------------- grafikon
 function series(k){
-  const out = [{name:"Magyar átlag", color:"var(--c1)", values:hu(k), w:2.6}];
+  const out = [{name:tr("Magyar átlag", "Hungarian average"), color:"var(--c1)", values:hu(k), w:2.6}];
   SEL.places.forEach(id => { const p = WX.places.find(q => q.id === id); if (p && p.hourly[k]) out.push({name:p.name, color:pcol(id), values:p.hourly[k], w:1.8}); });
   return out;
 }
 function legend(id, items){
-  $(id).innerHTML = items.map(s => '<span><i class="' + (s.bar ? "" : "ln") + '" style="background:' + s.color + (s.dash ? ";opacity:.65" : "") + '"></i>' + esc(s.name) + (s.dash ? " (szaggatott)" : "") + '</span>').join("") + '<span><i style="background:var(--neutral);border:1px solid var(--grid)"></i>előrejelzés</span>';
+  $(id).innerHTML = items.map(s => '<span><i class="' + (s.bar ? "" : "ln") + '" style="background:' + s.color + (s.dash ? ";opacity:.65" : "") + '"></i>' + esc(s.name) + (s.dash ? tr(" (szaggatott)", " (dashed)") : "") + '</span>').join("") + '<span><i style="background:var(--neutral);border:1px solid var(--grid)"></i>' + tr("előrejelzés", "forecast") + '</span>';
 }
 function lineChart(host, cfg){
   host.innerHTML = "";
@@ -254,14 +290,14 @@ function lineChart(host, cfg){
   const vals = [];
   cfg.series.forEach(s => { for (let i = i0; i <= i1; i++) if (has(s.values[i])) vals.push(s.values[i]); });
   if (cfg.bars) for (let i = i0; i <= i1; i++) if (has(cfg.bars.values[i])) vals.push(cfg.bars.values[i]);
-  if (!vals.length){ host.innerHTML = '<div class="nodata">' + (cfg.empty || "Nincs adat ebben az időablakban.") + '</div>'; return; }
+  if (!vals.length){ host.innerHTML = '<div class="nodata">' + (cfg.empty || tr("Nincs adat ebben az időablakban.", "No data in this time window.")) + '</div>'; return; }
   GF.a11y(host, {xs:TS.slice(i0, i1 + 1).map(t => new Date(t)), series:cfg.series.concat(cfg.bars ? [{name:cfg.bars.name, values:cfg.bars.values}] : []).map(s => ({label:s.name, values:s.values.slice(i0, i1 + 1)})), unit:cfg.unit, fmt:v => cfg.fmt.format(v), title:cfg.aria});
   const W = Math.max(320, host.clientWidth), narrow = W < 520, H = narrow ? 190 : 230, m = {l:narrow ? 42 : 50, r:12, t:24, b:30};
   let lo = cfg.min != null ? cfg.min : Math.min(...vals), hi = cfg.max != null ? cfg.max : Math.max(...vals);
   if (cfg.min == null && cfg.zero) lo = Math.min(0, lo);
   const ny = nice(lo, hi, 4); lo = cfg.min != null ? cfg.min : ny.lo; hi = cfg.max != null ? cfg.max : ny.hi;
   const pw = W - m.l - m.r, X = (i) => m.l + (i - i0) / Math.max(1, n - 1) * pw, Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-  const svg = el("svg", {viewBox:"0 0 " + W + " " + H, width:W, height:H, role:"img", "aria-label":cfg.aria + " (billentyűzettel a nyílgombokkal bejárható)", tabindex:0}, host);
+  const svg = el("svg", {viewBox:"0 0 " + W + " " + H, width:W, height:H, role:"img", "aria-label":cfg.aria + tr(" (billentyűzettel a nyílgombokkal bejárható)", " (use the arrow keys to explore)"), tabindex:0}, host);
   const grid = css("--grid"), muted = css("--muted"), ink2 = css("--ink2");
   // előrejelzési sáv
   if (nowIdx < i1) el("rect", {x:X(Math.max(nowIdx, i0)), y:m.t, width:X(i1) - X(Math.max(nowIdx, i0)), height:H - m.t - m.b, fill:css("--neutral"), opacity:.55}, svg);
@@ -282,7 +318,7 @@ function lineChart(host, cfg){
   // most
   if (nowIdx >= i0 && nowIdx <= i1){
     el("line", {x1:X(nowIdx), x2:X(nowIdx), y1:m.t, y2:H - m.b, stroke:ink2, "stroke-dasharray":"4 3", "stroke-width":1.2}, svg);
-    const t = el("text", {x:X(nowIdx) + 4, y:m.t + 11, "font-size":11, fill:ink2}, svg); t.textContent = "most";
+    const t = el("text", {x:X(nowIdx) + 4, y:m.t + 11, "font-size":11, fill:ink2}, svg); t.textContent = tr("most", "now");
   }
   // oszlopok
   if (cfg.bars){
@@ -299,9 +335,9 @@ function lineChart(host, cfg){
   const show = (i) => {
     i = Math.max(i0, Math.min(i1, i)); const x = X(i);
     guide.setAttribute("x1", x); guide.setAttribute("x2", x); guide.setAttribute("visibility", "visible");
-    let h = '<div class="t">' + fDate.format(new Date(TS[i])) + ' ' + fTime.format(new Date(TS[i])) + (i > nowIdx ? ' · előrejelzés' : '') + '</div>';
-    cfg.series.forEach((s, k) => { const v = s.values[i]; dots[k].setAttribute("visibility", has(v) ? "visible" : "hidden"); if (has(v)){ dots[k].setAttribute("cx", x); dots[k].setAttribute("cy", Y(v)); } h += '<div class="row"><span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span><b class="num">' + (has(v) ? cfg.fmt.format(v) + ' ' + cfg.unit : 'nincs adat') + '</b></div>'; });
-    if (cfg.bars){ const v = cfg.bars.values[i]; h += '<div class="row"><span><i style="background:var(' + (cfg.bars.cssVar || "--c1") + ')"></i>' + esc(cfg.bars.name) + '</span><b class="num">' + (has(v) ? cfg.fmt.format(v) + ' ' + cfg.unit : 'nincs adat') + '</b></div>'; }
+    let h = '<div class="t">' + fDate.format(new Date(TS[i])) + ' ' + fTime.format(new Date(TS[i])) + (i > nowIdx ? tr(" · előrejelzés", " · forecast") : '') + '</div>';
+    cfg.series.forEach((s, k) => { const v = s.values[i]; dots[k].setAttribute("visibility", has(v) ? "visible" : "hidden"); if (has(v)){ dots[k].setAttribute("cx", x); dots[k].setAttribute("cy", Y(v)); } h += '<div class="row"><span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span><b class="num">' + (has(v) ? cfg.fmt.format(v) + ' ' + cfg.unit : tr("nincs adat", "no data")) + '</b></div>'; });
+    if (cfg.bars){ const v = cfg.bars.values[i]; h += '<div class="row"><span><i style="background:var(' + (cfg.bars.cssVar || "--c1") + ')"></i>' + esc(cfg.bars.name) + '</span><b class="num">' + (has(v) ? cfg.fmt.format(v) + ' ' + cfg.unit : tr("nincs adat", "no data")) + '</b></div>'; }
     if (cfg.note) h += '<div class="sub">' + esc(cfg.note) + '</div>';
     tip.innerHTML = h; tip.style.display = "block";
     const tw = tip.offsetWidth; let l = x + 12; if (l + tw > host.clientWidth) l = Math.max(0, x - tw - 12); tip.style.left = l + "px"; tip.style.top = Math.max(0, m.t + 6) + "px";
@@ -327,25 +363,25 @@ function genOnGrid(type, which){
 }
 function renderCharts(){
   const defs = [
-    ["sunChart", "sunLeg", "shortwave_radiation", {zero:true, note:"Az érték az előző óra átlaga."}],
+    ["sunChart", "sunLeg", "shortwave_radiation", {zero:true, note:tr("Az érték az előző óra átlaga.", "The value is an average for the preceding hour.")}],
     ["windChart", "windLeg", "wind_speed_120m", {zero:true}],
     ["tempChart", "tempLeg", "temperature_2m", {}],
     ["cloudChart", "cloudLeg", "cloud_cover", {min:0, max:100}]
   ];
   defs.forEach(([host, leg, k, extra]) => {
     const v = VARS[k], ser = series(k);
-    lineChart($(host), Object.assign({series:ser, unit:v.u, fmt:v.f, aria:v.n}, extra));
+    lineChart($(host), Object.assign({series:ser, unit:v.u, fmt:v.f, aria:tr(v.n, v.en)}, extra));
     legend(leg, ser);
   });
   // csapadék: oszlopok (magyar átlag), a kiválasztott helyek vonalként
   const psr = series("precipitation").slice(1);
-  lineChart($("precChart"), {series:psr, bars:{name:"Magyar átlag", values:hu("precipitation"), cssVar:"--c1"}, unit:"mm/óra", fmt:nf1, aria:"Csapadék", zero:true, note:"Az érték az előző óra összege."});
-  legend("precLeg", [{name:"Magyar átlag", color:"var(--c1)", bar:true}].concat(psr));
+  lineChart($("precChart"), {series:psr, bars:{name:tr("Magyar átlag", "Hungarian average"), values:hu("precipitation"), cssVar:"--c1"}, unit:tr("mm/óra", "mm/h"), fmt:nf1, aria:tr("Csapadék", "Precipitation"), zero:true, note:tr("Az érték az előző óra összege.", "The value is the total for the preceding hour.")});
+  legend("precLeg", [{name:tr("Magyar átlag", "Hungarian average"), color:"var(--c1)", bar:true}].concat(psr));
   // tényleges és előrejelzett termelés (ENTSO-E) – ugyanabban az időablakban
-  [["sunGen", "sunGLeg", "solar", "Nap-termelés"], ["windGen", "windGLeg", "wind", "Szél-termelés"]].forEach(([host, leg, type, label]) => {
+  [["sunGen", "sunGLeg", "solar", tr("Nap-termelés", "Solar generation")], ["windGen", "windGLeg", "wind", tr("Szél-termelés", "Wind generation")]].forEach(([host, leg, type, label]) => {
     const act = genOnGrid(type, "act"), fc = genOnGrid(type, "fc");
-    if (!act && !fc){ $(host).innerHTML = '<div class="nodata">Az ENTSO-E termelési adat nem érhető el (az <code>engineer.json</code> az adatgyűjtés után jelenik meg).</div>'; $(leg).innerHTML = ""; return; }
-    const ser = []; if (act) ser.push({name:"Tényleges", color:"var(--c3)", values:act, w:2.6}); if (fc) ser.push({name:"ENTSO-E előrejelzés", color:"var(--c4)", values:fc, w:2, dash:true});
+    if (!act && !fc){ $(host).innerHTML = '<div class="nodata">' + tr("Az ENTSO-E termelési adat nem érhető el ebben az időablakban.", "ENTSO-E generation data is unavailable for this time window.") + '</div>'; $(leg).innerHTML = ""; return; }
+    const ser = []; if (act) ser.push({name:tr("Tényleges", "Actual"), color:"var(--c3)", values:act, w:2.6}); if (fc) ser.push({name:tr("ENTSO-E előrejelzés", "ENTSO-E forecast"), color:"var(--c4)", values:fc, w:2, dash:true});
     lineChart($(host), {series:ser, unit:"MW", fmt:nf0, aria:label + ", MW", zero:true});
     legend(leg, ser);
   });
@@ -361,20 +397,20 @@ function renderTables(){
       '<td class="r num hide-sm">' + (g("shortwave_radiation") == null ? "–" : nf0.format(g("shortwave_radiation"))) + '</td><td class="r num hide-sm">' + (g("cloud_cover") == null ? "–" : nf0.format(g("cloud_cover"))) + '</td>' +
       '<td class="r num">' + (rs == null ? "–" : nf2.format(rs / 1000)) + '</td><td class="r num">' + (ps == null ? "–" : nf1.format(ps)) + '</td>';
   };
-  let h = '<table><thead><tr><th>Hely</th><th class="r">Hőm., °C</th><th class="r">Szél, m/s</th><th class="r hide-sm">Sugárzás, W/m²</th><th class="r hide-sm">Felhő, %</th><th class="r">Sugárzás, 24 óra, kWh/m²</th><th class="r">Csapadék, 24 óra, mm</th></tr></thead><tbody>';
+  let h = '<table><thead><tr><th>' + tr("Hely", "Location") + '</th><th class="r">' + tr("Hőm., °C", "Temp., °C") + '</th><th class="r">' + tr("Szél, m/s", "Wind, m/s") + '</th><th class="r hide-sm">' + tr("Sugárzás, W/m²", "Irradiance, W/m²") + '</th><th class="r hide-sm">' + tr("Felhő, %", "Cloud, %") + '</th><th class="r">' + tr("Sugárzás, 24 óra, kWh/m²", "Irradiation, 24 h, kWh/m²") + '</th><th class="r">' + tr("Csapadék, 24 óra, mm", "Precipitation, 24 h, mm") + '</th></tr></thead><tbody>';
   let nb = false;
   WX.places.forEach(p => { h += '<tr' + (p.group === "nb" && !nb ? ' class="sep"' : '') + '>' + row(p) + '</tr>'; if (p.group === "nb") nb = true; });
   $("placeTable").innerHTML = h + '</tbody></table>';
   // napi összesítés (magyar átlag, helyi nap)
   const days = new Map();
   TS.forEach((t, k) => { const key = fDay.format(new Date(t)); if (!days.has(key)) days.set(key, []); days.get(key).push(k); });
-  let d = '<table><thead><tr><th>Nap</th><th class="r">Min–max, °C</th><th class="r">Szél átl., m/s</th><th class="r">Sugárzás, kWh/m²</th><th class="r hide-sm">Felhő átl., %</th><th class="r">Csapadék, mm</th><th class="r hide-sm">Órák</th></tr></thead><tbody>';
+  let d = '<table><thead><tr><th>' + tr("Nap", "Day") + '</th><th class="r">Min–max, °C</th><th class="r">' + tr("Szél átl., m/s", "Mean wind, m/s") + '</th><th class="r">' + tr("Sugárzás, kWh/m²", "Irradiation, kWh/m²") + '</th><th class="r hide-sm">' + tr("Felhő átl., %", "Mean cloud, %") + '</th><th class="r">' + tr("Csapadék, mm", "Precipitation, mm") + '</th><th class="r hide-sm">' + tr("Órák", "Hours") + '</th></tr></thead><tbody>';
   [...days.entries()].forEach(([key, ks]) => {
     const a = ks[0], b = ks[ks.length - 1], T = new Date(TS[a]);
     const mn = sliceStat(hu("temperature_2m"), a, b, "min"), mx = sliceStat(hu("temperature_2m"), a, b, "max"), ws = sliceStat(hu("wind_speed_120m"), a, b, "avg"),
       rs = sliceStat(hu("shortwave_radiation"), a, b, "sum"), cl = sliceStat(hu("cloud_cover"), a, b, "avg"), ps = sliceStat(hu("precipitation"), a, b, "sum");
     const fut = a > nowIdx;
-    d += '<tr><td class="nm">' + fDate.format(T) + ' ' + fWeek.format(T) + (fut ? ' <small style="color:var(--muted);font-weight:400">előrejelzés</small>' : (b >= nowIdx ? ' <small style="color:var(--muted);font-weight:400">ma</small>' : '')) + '</td>' +
+    d += '<tr><td class="nm">' + fDate.format(T) + ' ' + fWeek.format(T) + (fut ? ' <small style="color:var(--muted);font-weight:400">' + tr("előrejelzés", "forecast") + '</small>' : (b >= nowIdx ? ' <small style="color:var(--muted);font-weight:400">' + tr("ma", "today") + '</small>' : '')) + '</td>' +
       '<td class="r num">' + (mn == null ? "–" : nf1.format(mn) + " … " + nf1.format(mx)) + '</td><td class="r num">' + (ws == null ? "–" : nf1.format(ws)) + '</td><td class="r num">' + (rs == null ? "–" : nf2.format(rs / 1000)) + '</td>' +
       '<td class="r num hide-sm">' + (cl == null ? "–" : nf0.format(cl)) + '</td><td class="r num">' + (ps == null ? "–" : nf1.format(ps)) + '</td><td class="r num hide-sm">' + ks.length + '</td></tr>';
   });
@@ -383,31 +419,40 @@ function renderTables(){
 
 function foot(){
   $("foot").innerHTML =
-    '<p><b>Hogyan olvasd.</b> A múltbeli időszak az Open-Meteo modell-elemzése (nem helyszíni mérés), a jövőbeli az előrejelzés, ezért a két rész pontossága eltér. A magyar átlag hat település egyszerű átlaga, nem termeléssúlyozott: a napelemek és szélerőművek tényleges eloszlása más. A tényleges termelés (ENTSO-E) és az időjárás kapcsolatát a beépített kapacitás, a leállások és a korlátozások is alakítják.</p>' +
-    '<p>Időjárási adatok: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. Az Open-Meteo ingyenes API-ja nem kereskedelmi célú felhasználásra szól. Nap- és szél-termelés: ENTSO-E Transparency Platform.</p>';
+    '<p>' + tr("A múltbeli időszak az Open-Meteo modell-elemzése, a jövőbeli időszak előrejelzés. A magyar átlag hat települést azonos súllyal vesz figyelembe. A jelentett termelést az időjárás mellett a beépített kapacitás, a leállások és a korlátozások is alakítják.",
+      "Past hours use Open-Meteo model analysis and future hours use the forecast. The Hungarian average weights six locations equally. Installed capacity, outages and curtailment also affect reported generation.") +
+    '</p><p>' + tr("Időjárási adatok: ", "Weather data: ") +
+    '<a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. ' +
+    tr("Az ingyenes API nem kereskedelmi felhasználásra szól. Nap- és széltermelés: ENTSO-E Transparency Platform.",
+      "The free API is for non-commercial use. Solar and wind generation: ENTSO-E Transparency Platform.") + '</p>';
 }
 
 // ---------- Időjárás–energia összefüggések (assets/gfwx.js számol, assets/gfwxchart.js rajzol)
-const REL = {cache: {}, years: [], year: null, ctl: []};
+const REL = {cache: {}, years: [], year: null, ctl: [], request: 0, message: null};
+function relStatus(hu, en){
+  REL.message = [hu, en];
+  $("relBody").innerHTML = '<p class="nodata">' + esc(tr(hu, en)) + '</p>';
+}
 async function relFetch(url){ const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status + " " + url); return r.json(); }
 async function relPart(root, man, rel, fallback){ const h = man.files && man.files[rel]; try{ return await relFetch(root + rel + (h ? "?v=" + h : "")); }catch(e){ return fallback === undefined ? null : fallback; } }
 async function relInit(demo){
-  const body = $("relBody"), hr = demo ? "demo-hist/" : "hist/", wr = demo ? "demo-wx/" : "wx/";
+  const hr = demo ? "demo-hist/" : "hist/", wr = demo ? "demo-wx/" : "wx/";
   let HM = null, WM = null;
   try{ [HM, WM] = await Promise.all([relFetch(hr + "manifest.json"), relFetch(wr + "manifest.json")]); }
   catch(e){
-    body.innerHTML = '<p class="nodata">Az összefüggések az ENTSO-E óránkénti történeti adattárból és az időjárási múlt-adattárból épülnek. Az időjárási múlt-adattár az első visszatöltés (Időjárási múlt-adattár visszatöltése) után jelenik meg; addig csak a fenti jelenlegi időjárási nézetek érhetők el.</p>';
+    relStatus("Az összefüggésekhez a történeti villamosenergia- és időjárási adattár is szükséges.",
+      "Correlations require both the electricity and weather archives.");
     return;
   }
   const hc = HM.zones && HM.zones.HU && HM.zones.HU.cats || {};
   const hy = new Set([...(hc.generation && hc.generation.years || []), ...(hc.load && hc.load.years || [])]);
   REL.man = {HM, WM, hr, wr};
   REL.years = (WM.years || []).filter(y => hy.has(y)).sort();
-  if (!REL.years.length){ body.innerHTML = '<p class="nodata">Nincs olyan év, amelyre az ENTSO-E óránkénti adat és az időjárási múlt-adat egyaránt megvan.</p>'; return; }
+  if (!REL.years.length){ relStatus("Nincs közös év a két történeti adattárban.", "The two archives have no year in common."); return; }
   REL.year = REL.years[REL.years.length - 1];
   const box = $("relYears"); box.textContent = "";
   REL.years.forEach(y => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = String(y); b.setAttribute("aria-pressed", String(y === REL.year));
-    b.addEventListener("click", () => { REL.year = y; [...box.children].forEach(x => x.setAttribute("aria-pressed", String(x.textContent === String(y)))); relDraw(); }); box.appendChild(b); });
+    b.addEventListener("click", () => { REL.year = y; [...box.children].forEach(x => x.setAttribute("aria-pressed", String(x.textContent === String(y)))); relDraw().catch(relError); }); box.appendChild(b); });
   await relDraw();
 }
 async function relYear(y){
@@ -419,37 +464,46 @@ async function relYear(y){
   const out = {rel: GFWx.relations({gen, load}, wx, days), prelim: gen && gen.quality, partial: null};
   REL.cache[y] = out; return out;
 }
-function relChips(){ return '<div class="gqrow">' + GFQ.chipHTML("measured", "ENTSO-E", "") + GFQ.chipHTML("estimated", "Open-Meteo (ERA5-alapú modell)", "") + GFQ.chipHTML("calculated", "sávmedián", "") + '</div>'; }
+function relChips(){ return '<div class="gqrow">' + GFQ.chipHTML("measured", "ENTSO-E", "") + GFQ.chipHTML("estimated", tr("Open-Meteo (ERA5-alapú modell)", "Open-Meteo (ERA5-based model)"), "") + GFQ.chipHTML("calculated", tr("sávmedián", "bin median"), "") + '</div>'; }
 async function relDraw(){
-  const body = $("relBody"), y = REL.year;
-  body.innerHTML = '<p class="hint">Számítás…</p>';
+  const body = $("relBody"), y = REL.year, request = ++REL.request;
+  REL.ctl.forEach(ctl => ctl.destroy());
+  REL.ctl = [];
+  body.innerHTML = '<p class="hint">' + tr("Számítás…", "Calculating…") + '</p>';
   const R = await relYear(y), rel = R.rel;
+  if (request !== REL.request || !body.isConnected) return;
   body.textContent = "";
   const add = (h, hint, note) => { const d = document.createElement("div"); d.className = "relfig"; d.innerHTML = "<h3>" + esc(h) + "</h3>" + relChips() + '<p class="hint">' + hint + '</p><div class="chart"></div>' + (note ? '<div class="note" role="note">' + note + "</div>" : ""); body.appendChild(d); return d.querySelector(".chart"); };
   const none = (h, why) => { const d = document.createElement("div"); d.className = "relfig"; d.innerHTML = "<h3>" + esc(h) + '</h3><p class="nodata">' + esc(why) + "</p>"; body.appendChild(d); };
-  REL.ctl = [];
   const grp = (id, label, color, pts, bins, dec, marker) => ({id, label, color, points: pts, bins, dec, marker});
   if (rel.solar && rel.solar.nAll){
-    const c = add("Napsugárzás és a jelentett nap-termelés", esc(y) + ", órák, ahol a sugárzás nagyobb nullánál (" + nf0.format(rel.solar.nAll) + " óra).",
-      "<b>Mit nem mutat.</b> A háztartási méretű kiserőművek (HMKE) termelése a rendszerirányítói adatokban nem vagy csak részben látszik, ezért a görbe a jelentett termelést írja le, nem a teljes magyar napelem-parkot. A telepített kapacitás az év során nő, ez a sávok szórását is növeli.");
-    REL.ctl.push(GFWxChart.draw(c, {title: "Jelentett nap-termelés a globális sugárzás függvényében, " + y, summary: "Pontfelhő és sávmedián; a medián a sugárzással emelkedik.", xLabel: "Globális sugárzás", xUnit: "W/m²", yLabel: "Jelentett nap-termelés", yUnit: "MW", xDomain: [0, 1000],
-      groups: [grp("solar", "Napenergia (jelentett)", css("--s-solar"), rel.solar.points, rel.solar.bins, 0)], tableNote: "A sáv szélessége 50 W/m². A „kevés adat” sávban 30-nál kevesebb óra van."}));
-  } else none("Napsugárzás és a jelentett nap-termelés", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+    const c = add(tr("Napsugárzás és a jelentett nap-termelés", "Irradiance and reported solar generation"), esc(y) + tr(", órák, ahol a sugárzás nagyobb nullánál (", ", hours with positive irradiance (") + nf0.format(rel.solar.nAll) + tr(" óra).", " hours)."),
+      tr("<b>Mit nem mutat.</b> A háztartási méretű kiserőművek (HMKE) termelése a rendszerirányítói adatokban nem vagy csak részben látszik, ezért a görbe a jelentett termelést írja le, nem a teljes magyar napelem-parkot. A telepített kapacitás az év során nő, ez a sávok szórását is növeli.", "System operator data cover reported generation. Output from small rooftop installations is often absent. Changes in installed capacity during the year can increase the spread within each bin."));
+    REL.ctl.push(GFWxChart.draw(c, {title: tr("Jelentett nap-termelés a globális sugárzás függvényében, ", "Reported solar generation by global irradiance, ") + y, summary: tr("Pontfelhő és sávmedián; a medián a sugárzással emelkedik.", "Points and bin medians. Higher irradiance generally corresponds to higher reported output."), xLabel: tr("Globális sugárzás", "Global irradiance"), xUnit: "W/m²", yLabel: tr("Jelentett nap-termelés", "Reported solar generation"), yUnit: "MW", xDomain: [0, 1000],
+      groups: [grp("solar", tr("Napenergia (jelentett)", "Solar (reported)"), css("--s-solar"), rel.solar.points, rel.solar.bins, 0)], tableNote: tr("A sáv szélessége 50 W/m². A „kevés adat” sávban 30-nál kevesebb óra van.", "Bins span 50 W/m². A median requires at least 30 hours.")}));
+  } else none(tr("Napsugárzás és a jelentett nap-termelés", "Irradiance and reported solar generation"), tr("Erre az évre nincs elég közös ENTSO-E és időjárási adat.", "Insufficient overlapping ENTSO-E and weather data in this year.") + (rel.notes.length ? " " + rel.notes.map(note => window.GFI18n?.t(note) || note).join(" ") : ""));
   if (rel.wind && rel.wind.nAll){
-    const c = add("Szélsebesség és a jelentett szélerőművi termelés", esc(y) + ", összes óra (" + nf0.format(rel.wind.nAll) + " óra).",
-      "<b>Mit nem mutat.</b> Az országos szélsebesség a hat magyar hely (Budapest, Győr, Pécs, Szeged, Debrecen, Miskolc) 100 m-es átlaga, nem a szélerőművek tényleges helyéé: az erőmű-nyilvántartásban szélerőmű még nincs. A kapcsolat ezért lazább, mint a szélerőművek tényleges teljesítménygörbéje, és az ábra nem a gyártói görbe.");
-    REL.ctl.push(GFWxChart.draw(c, {title: "Jelentett szélerőművi termelés a 100 m-es szélsebesség függvényében, " + y, summary: "Pontfelhő és sávmedián; a medián nagyobb szélnél emelkedik.", xLabel: "Szélsebesség (100 m)", xUnit: "m/s", yLabel: "Jelentett szélerőművi termelés", yUnit: "MW", xDomain: [0, 16],
-      groups: [grp("wind", "Szél (jelentett)", css("--s-wind"), rel.wind.points, rel.wind.bins, 0)], tableNote: "A sáv szélessége 1 m/s."}));
-  } else none("Szélsebesség és a jelentett szélerőművi termelés", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+    const c = add(tr("Szélsebesség és a jelentett szélerőművi termelés", "Wind speed and reported wind generation"), esc(y) + tr(", összes óra (", ", all hours (") + nf0.format(rel.wind.nAll) + tr(" óra).", " hours)."),
+      tr("<b>Mit nem mutat.</b> Az országos szélsebesség a hat magyar hely (Budapest, Győr, Pécs, Szeged, Debrecen, Miskolc) 100 m-es átlaga, nem a szélerőművek tényleges helyéé: az erőmű-nyilvántartásban szélerőmű még nincs. A kapcsolat ezért lazább, mint a szélerőművek tényleges teljesítménygörbéje, és az ábra nem a gyártói görbe.", "The 100 m wind speed series averages six Hungarian locations. The chart describes an aggregate statistical relationship. Turbine power curves require wind near the actual turbines."));
+    REL.ctl.push(GFWxChart.draw(c, {title: tr("Jelentett szélerőművi termelés a 100 m-es szélsebesség függvényében, ", "Reported wind generation by wind speed at 100 m, ") + y, summary: tr("Pontfelhő és sávmedián; a medián nagyobb szélnél emelkedik.", "Points and bin medians. Reported generation generally rises as wind speed increases."), xLabel: tr("Szélsebesség (100 m)", "Wind speed (100 m)"), xUnit: "m/s", yLabel: tr("Jelentett szélerőművi termelés", "Reported wind generation"), yUnit: "MW", xDomain: [0, 16],
+      groups: [grp("wind", tr("Szél (jelentett)", "Wind (reported)"), css("--s-wind"), rel.wind.points, rel.wind.bins, 0)], tableNote: tr("A sáv szélessége 1 m/s.", "Bins span 1 m/s. A median requires at least 30 hours.")}));
+  } else none(tr("Szélsebesség és a jelentett szélerőművi termelés", "Wind speed and reported wind generation"), tr("Erre az évre nincs elég közös ENTSO-E és időjárási adat.", "Insufficient overlapping ENTSO-E and weather data in this year.") + (rel.notes.length ? " " + rel.notes.map(note => window.GFI18n?.t(note) || note).join(" ") : ""));
   if (rel.temp && rel.temp.nAll){
-    const c = add("Napi átlaghőmérséklet és a napi átlagos fogyasztás", esc(y) + ", napok, ahol legalább 20 órában mindkét érték megvan (" + nf0.format(rel.temp.nAll) + " nap).",
-      "<b>Mit nem mutat.</b> A hőmérséklet a hat hely egyszerű átlaga, nem népességgel súlyozott. A munkaszüneti napok nincsenek külön kezelve: a hétköznapra eső ünnepnap a hétvégi mintához áll közelebb.");
-    REL.ctl.push(GFWxChart.draw(c, {title: "Napi átlagos fogyasztás a napi átlaghőmérséklet függvényében, " + y, summary: "Hétköznapok és hétvégék külön; a fogyasztás hidegben és melegben is megnőhet.", xLabel: "Napi átlaghőmérséklet", xUnit: "°C", yLabel: "Napi átlagos fogyasztás", yUnit: "MW", xDomain: [-10, 32],
-      groups: [grp("wd", "Hétköznap", css("--ink"), rel.temp.workday.points, rel.temp.workday.bins, 0, "circle"), grp("we", "Hétvége", css("--muted"), rel.temp.weekend.points, rel.temp.weekend.bins, 0, "square")], tableNote: "A sáv szélessége 2 °C; hétköznapra legalább 8, hétvégére legalább 4 nap kell."}));
-  } else none("Napi átlaghőmérséklet és a napi átlagos fogyasztás", "Erre az évre nincs elég közös ENTSO-E és időjárási adat." + (rel.notes.length ? " " + rel.notes.join(" ") : ""));
+    const c = add(tr("Napi átlaghőmérséklet és a napi átlagos fogyasztás", "Daily mean temperature and electricity demand"), esc(y) + tr(", napok, ahol legalább 20 órában mindkét érték megvan (", ", days with at least 20 hours of paired observations (") + nf0.format(rel.temp.nAll) + tr(" nap).", " days)."),
+      tr("<b>Mit nem mutat.</b> A hőmérséklet a hat hely egyszerű átlaga, nem népességgel súlyozott. A munkaszüneti napok nincsenek külön kezelve: a hétköznapra eső ünnepnap a hétvégi mintához áll közelebb.", "Temperature weights the six locations equally. Public holidays are grouped by their day of the week."));
+    REL.ctl.push(GFWxChart.draw(c, {title: tr("Napi átlagos fogyasztás a napi átlaghőmérséklet függvényében, ", "Daily mean demand by daily mean temperature, ") + y, summary: tr("Hétköznapok és hétvégék külön; a fogyasztás hidegben és melegben is megnőhet.", "Weekdays and weekends have separate series. Electricity demand can rise in both hot and cold weather."), xLabel: tr("Napi átlaghőmérséklet", "Daily mean temperature"), xUnit: "°C", yLabel: tr("Napi átlagos fogyasztás", "Daily mean demand"), yUnit: "MW", xDomain: [-10, 32],
+      groups: [grp("wd", tr("Hétköznap", "Weekdays"), css("--ink"), rel.temp.workday.points, rel.temp.workday.bins, 0, "circle"), grp("we", tr("Hétvége", "Weekends"), css("--muted"), rel.temp.weekend.points, rel.temp.weekend.bins, 0, "square")], tableNote: tr("A sáv szélessége 2 °C; hétköznapra legalább 8, hétvégére legalább 4 nap kell.", "Bins span 2 °C. A median requires at least eight weekdays or four weekend days.")}));
+  } else none(tr("Napi átlaghőmérséklet és a napi átlagos fogyasztás", "Daily mean temperature and electricity demand"), tr("Erre az évre nincs elég közös ENTSO-E és időjárási adat.", "Insufficient overlapping ENTSO-E and weather data in this year.") + (rel.notes.length ? " " + rel.notes.map(note => window.GFI18n?.t(note) || note).join(" ") : ""));
 }
-load().then(() => relInit(new URLSearchParams(location.search).get("demo")).catch(e => { $("relBody").innerHTML = '<p class="nodata">Az összefüggések nem jeleníthetők meg: ' + esc(e.message) + '</p>'; }));
-document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw(); });
+function relError(){
+  relStatus("Az összefüggések jelenleg nem jeleníthetők meg.", "Correlations are currently unavailable.");
+}
+load().then(() => relInit(demoMode)).catch(relError);
+document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw().catch(relError); });
+document.addEventListener("gf-language", () => {
+  if (REL.years.length) relDraw().catch(relError);
+  else if (REL.message) relStatus(...REL.message);
+});
 </script>
 
 <script>
@@ -476,7 +530,9 @@ document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw(); }
     const OUT_W = Math.max(640, Math.round(W0)), sc = OUT_W / W0, ch = H0 * sc;
     const h2 = card.querySelector("h2"), h3 = (() => { let e = host.previousElementSibling; while (e){ if (/^H3$/.test(e.tagName)) return e; e = e.previousElementSibling; } return null; })();
     const title = (h2 ? h2.textContent.replace(/\s+/g, " ").trim() : document.title) + (h3 ? " – " + h3.textContent.trim() : "");
-    const src = (card.getAttribute("data-src") || "").trim(), leg = legendItems(card);
+    const english = window.GFI18n?.language === "en";
+    const src = ((english ? card.getAttribute("data-src-en") : null) || card.getAttribute("data-src") || "").trim();
+    const leg = legendItems(card);
     // jelmagyarázat sorokba tördelve
     let lx = 16, ly = 0, rows = 1; const items = [];
     leg.forEach(l => { const w = 22 + l.txt.length * 6.6 + 14; if (lx + w > OUT_W - 16 && lx > 16){ lx = 16; rows++; } items.push({...l, x:lx, row:rows - 1}); lx += w; });
@@ -487,7 +543,7 @@ document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw(); }
     let s = '<svg xmlns="' + NS + '" width="' + OUT_W + '" height="' + H + '" viewBox="0 0 ' + OUT_W + ' ' + H + '" font-family="' + esc(ff.replace(/"/g, "'")) + '"><rect width="100%" height="100%" fill="' + esc(surf) + '"/>' +
       '<text x="16" y="28" font-size="17" font-weight="700" fill="' + esc(ink) + '">' + esc(title) + '</text>' + new XMLSerializer().serializeToString(clone);
     items.forEach(l => { const y = headH + ch + 8 + l.row * 20; if (l.col) s += '<rect x="' + l.x + '" y="' + (y + 2) + '" width="12" height="12" rx="3" fill="' + esc(l.col) + '"/>'; s += '<text x="' + (l.x + (l.col ? 18 : 0)) + '" y="' + (y + 13) + '" font-size="12.5" fill="' + esc(ink2) + '">' + esc(l.txt) + '</text>'; });
-    if (src){ const t = "Forrás: " + src, fy = H - 22; const mid = t.length > 120 ? t.lastIndexOf(" ", 120) : -1; s += '<text x="16" y="' + fy + '" font-size="11.5" fill="' + esc(ink2) + '">' + esc(mid > 0 ? t.slice(0, mid) : t) + '</text>' + (mid > 0 ? '<text x="16" y="' + (fy + 14) + '" font-size="11.5" fill="' + esc(ink2) + '">' + esc(t.slice(mid + 1)) + '</text>' : ""); }
+    if (src){ const t = (english ? "Source: " : "Forrás: ") + src, fy = H - 22; const mid = t.length > 120 ? t.lastIndexOf(" ", 120) : -1; s += '<text x="16" y="' + fy + '" font-size="11.5" fill="' + esc(ink2) + '">' + esc(mid > 0 ? t.slice(0, mid) : t) + '</text>' + (mid > 0 ? '<text x="16" y="' + (fy + 14) + '" font-size="11.5" fill="' + esc(ink2) + '">' + esc(t.slice(mid + 1)) + '</text>' : ""); }
     s += '<text x="' + (OUT_W - 16) + '" y="' + (H - 6) + '" text-anchor="end" font-size="10.5" fill="' + esc(ink2) + '" opacity=".7">GridFlow Analytics</text></svg>';
     s = vars(s);
     const img = new Image(); img.decoding = "sync";
@@ -501,7 +557,7 @@ document.addEventListener("gf-theme", () => { if (REL.years.length) relDraw(); }
     if (host.querySelector(":scope > .xb")) return;
     if (!host.querySelector("svg")) return;
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
-    const b = document.createElement("button"); b.type = "button"; b.className = "xb"; b.title = "Mentés képként (PNG)"; b.setAttribute("aria-label", "Mentés képként (PNG)");
+    const b = document.createElement("button"); b.type = "button"; b.className = "xb"; b.title = window.GFI18n?.language === "en" ? "Save as PNG" : "Mentés képként (PNG)"; b.setAttribute("aria-label", b.title);
     b.innerHTML = '<svg class="xbi" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5v8M3.6 6.3 7 9.7l3.4-3.4M2 12h10"/></svg>';
     b.addEventListener("click", ev => { ev.stopPropagation(); save(host); });
     host.appendChild(b);
