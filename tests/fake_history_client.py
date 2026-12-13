@@ -56,8 +56,9 @@ def same_offset(start, end):
 
 
 class FakeHistoryClient:
-    def __init__(self, now):
+    def __init__(self, now, missing_physical_borders=("UA",)):
         self.now = now
+        self.missing_physical_borders = missing_physical_borders
         self.calls = []
 
     def _idx(self, start, end, freq):
@@ -105,10 +106,10 @@ class FakeHistoryClient:
     def query_crossborder_flows(self, a, b, start, end, **kw):
         self.calls.append(("flow", start.year))
         nb = b if a == "HU" else a
-        if nb == "UA":
+        if nb in self.missing_physical_borders:
             raise NoMatchingDataError
         idx = self._idx(start, end, "h")
-        n = net_pattern(nb, idx) * (1 + 0.15 * (year_f(idx) - 2019) / 7)
+        n = np.zeros(len(idx)) if nb == "UA" else net_pattern(nb, idx) * (1 + 0.15 * (year_f(idx) - 2019) / 7)
         v = np.maximum(n, 0) if b == "HU" else np.maximum(-n, 0)
         return pd.Series(v, index=idx.tz_convert(BRU))
 

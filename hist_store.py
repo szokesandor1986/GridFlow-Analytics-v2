@@ -70,6 +70,7 @@ BORDERS = ("AT", "SK", "UA", "RO", "RS", "HR", "SI")        # a magyar határok 
 
 GEN_LABELS = {"nuclear": "Atomerőmű", "gas": "Földgáz", "coal": "Szén", "solar": "Napenergia", "wind": "Szél",
               "bio": "Biomassza és hulladék", "hydro": "Víz", "other": "Egyéb"}
+ALL_PHYSICAL_BORDERS = "all_physical_borders"
 BORDER_LABELS = {"AT": "Ausztria", "SK": "Szlovákia", "UA": "Ukrajna", "RO": "Románia", "RS": "Szerbia", "HR": "Horvátország", "SI": "Szlovénia"}
 
 # Minőségi osztály: published = az ENTSO-E közlése (90 nap után "végleges", előtte "előzetes"), calculated = a GridFlow számolta,
@@ -283,18 +284,22 @@ def load_partition(root, zone, year, cat, step=3600):
     idx = pd.date_range(pd.Timestamp(j["t0"], unit="s", tz="UTC"), periods=j["n"], freq=f"{j['step']}s")
     df = pd.DataFrame({k: np.array(v, dtype=float) for k, v in j["series"].items()}, index=idx)     # a null NaN-ná alakul
     df.attrs["native15_from"] = j.get("native15_from")
+    if "coverage_rule" in j:
+        df.attrs["coverage_rule"] = j["coverage_rule"]
     return df
 
 
-def save_partition(root, zone, year, cat, df, step=3600, native15_from=None, replace=False):
+def save_partition(root, zone, year, cat, df, step=3600, native15_from=None, replace=False, *, coverage_rule=None, allow_empty=False):
     """Egy zóna-év-kategória partíció mentése. A meglévő értékeket csak az új, nem hiányzó értékek írják felül
     (az ENTSO-E nem töröl, a rövid kiesés nem lyukasztja ki a már megvolt adatot). A származtatott kategóriák replace=True-val
-    teljesen felülíródnak (az alapadatból újraszámolt érték a mérvadó). Igaz, ha a fájl változott."""
-    if df is None or df.empty or not df.notna().any().any():
+    teljesen felülíródnak (az alapadatból újraszámolt érték a mérvadó). Az allow_empty megőrzi a csak hiányzó értékű
+    sorozatokat is. Igaz, ha a fájl változott."""
+    if df is None or df.empty or (not allow_empty and not df.notna().any().any()):
         return False
     grid = year_grid(year, step)
     new = df.reindex(grid)
-    new = new.loc[:, new.notna().any()]
+    if not allow_empty:
+        new = new.loc[:, new.notna().any()]
     old = None if replace else load_partition(root, zone, year, cat, step)
     if old is not None:
         new = new.combine_first(old.reindex(grid))
@@ -312,6 +317,8 @@ def save_partition(root, zone, year, cat, df, step=3600, native15_from=None, rep
            "series": {c: [rf(v) for v in new[c].to_numpy()] for c in new.columns}}
     if native15_from is not None:
         obj["native15_from"] = int(pd.Timestamp(native15_from).timestamp())
+    if coverage_rule is not None:
+        obj["coverage_rule"] = coverage_rule
     return write_if_changed(part_path(root, zone, year, cat, step), obj)
 
 
@@ -335,6 +342,9 @@ def load_all(root, zone, cat, years=None):
     if not frames:
         return None
     out = pd.concat(frames).sort_index()
+    rule = frames[0].attrs.get("coverage_rule")
+    if rule and all(frame.attrs.get("coverage_rule") == rule for frame in frames):
+        out.attrs["coverage_rule"] = rule
     return out[~out.index.duplicated(keep="last")]
 
 

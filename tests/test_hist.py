@@ -24,7 +24,7 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix="hist-test-"))
 
 
 def build(root, zones=("HU", "AT", "UA", "RS"), years=(2026, 2025, 2024), q=()):
-    client = col.GroupClient(FakeHistoryClient(NOW))
+    client = col.GroupClient(FakeHistoryClient(NOW, missing_physical_borders=()))
     ranges = [bf.year_range(y, NOW) for y in years]
     report, B = bf.collect(client, list(zones), ranges, NOW, str(root), workers=4, budget_s=600, q_years=set(q))
     ag.run(str(root), now=NOW)
@@ -58,7 +58,7 @@ def test_build_and_grid():
     assert not (root / "h/RS/2026/price_da.json").exists() and (root / "h/RS/2026/generation.json").exists()
     assert (root / "h/HU/2026/flow_physical.json").exists() and not (root / "h/AT/2026/flow_physical.json").exists()
     fp = hs.read_json(str(root / "h/HU/2025/flow_physical.json"))
-    assert "UA" not in fp["series"] and {"AT", "SK", "RO", "RS", "HR", "SI"} <= set(fp["series"])
+    assert set(fp["series"]) == set(hs.BORDER_LABELS)
     print("1. rács, szökőév, hiány = null, zónák rendben")
     return root
 
@@ -150,20 +150,44 @@ def test_co2_weighted():
 
 
 def test_net_import(root):
+    # A célzott hiánypróba külön példányban módosítja az órás tesztadatokat.
+    source = root
+    root = TMP / "net-regression"
+    for cat in ("flow_physical", "net_import"):
+        for year in hs.partition_years(str(source), "HU", cat):
+            relative = pathlib.Path("h/HU") / str(year) / (cat + ".json")
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / relative, target)
     h = hs.read_json(str(root / "h/HU/2025/flow_physical.json"))
-    ni = hs.read_json(str(root / "h/HU/2025/net_import.json"))["series"]["net"]
+    path = root / "h/HU/2025/net_import.json"
+    data = hs.read_json(str(path))
+    assert data["coverage_rule"] == hs.ALL_PHYSICAL_BORDERS
     i = 5000
-    assert abs(ni[i] - sum(h["series"][b][i] for b in h["series"])) <= 3, (ni[i], [h["series"][b][i] for b in h["series"]])
-    # 5/6 határ megvan -> érvényes; 3/6 -> hiányzó
+    assert abs(data["series"]["net"][i] - sum(h["series"][b][i] for b in hs.BORDER_LABELS)) <= 0.5
     p = root / "h/HU/2025/flow_physical.json"
     h["series"]["AT"][100] = None
-    for b in ("AT", "SK", "RO"):
-        h["series"][b][200] = None
+    for b in hs.BORDER_LABELS:
+        h["series"][b][200] = 0
     p.write_bytes(hs.dumps(h))
-    assert hs.derive_net_import(str(root), "HU", 2025) if hasattr(hs, "derive_net_import") else ag.derive_net_import(str(root), "HU", 2025)
-    ni = hs.read_json(str(root / "h/HU/2025/net_import.json"))["series"]["net"]
-    assert ni[100] is not None and ni[200] is None, (ni[100], ni[200])
-    print("6. nettó import: ≥70 % határ -> érvényes, különben hiányzó")
+    assert ag.derive_net_import(str(root), "HU", 2025)
+    ni = hs.read_json(str(path))["series"]["net"]
+    assert ni[100] is None and ni[200] == 0, (ni[100], ni[200])
+    assert not ag.derive_net_import(str(root), "HU", 2025), "az ismételt számítás nem ír újra"
+
+    # Ha egy határ egész évben hiányzik, a régi részösszegek helyén is hiány marad.
+    del h["series"]["UA"]
+    p.write_bytes(hs.dumps(h))
+    assert ag.derive_net_import(str(root), "HU", 2025)
+    assert all(v is None for v in hs.read_json(str(path))["series"]["net"])
+    assert hs.load_all(str(root), "HU", "net_import").attrs["coverage_rule"] == hs.ALL_PHYSICAL_BORDERS
+
+    # Egy hitelesítetlen örökölt partíció mellett a teljes archívum még vegyes eredetű.
+    data.pop("coverage_rule")
+    path.write_bytes(hs.dumps(data))
+    assert "coverage_rule" not in hs.load_all(str(root), "HU", "net_import").attrs
+    assert ag.derive_net_import(str(root), "HU", 2025)
+    print("6. nettó import: hét határ, valós nulla, archív eredet, ismételt futás")
 
 
 def test_residual_ramp(root):
@@ -214,6 +238,7 @@ def test_manifest_catalog(root):
     hu = man["zones"]["HU"]["cats"]
     assert {"generation", "load", "load_forecast", "price_da", "flow_physical", "flow_scheduled", "net_import", "residual", "co2", "ramp"} <= set(hu), set(hu)
     assert "price_da" not in man["zones"]["UA"]["cats"] and "flow_physical" not in man["zones"]["AT"]["cats"]
+    assert hu["net_import"]["coverage_rule"] == hs.ALL_PHYSICAL_BORDERS
     for rel, hsh in man["files"].items():
         assert hs.file_hash(str(root / rel)) == hsh, rel
     assert "h/HU/2025/load.json" in man["files"] and "d/HU/load.json" in man["files"] and "catalog.json" in man["files"]

@@ -14,7 +14,6 @@ Használat:
   - a helyi idő minden zónára Europe/Budapest
 """
 import argparse
-import math
 import os
 import sys
 
@@ -38,13 +37,13 @@ def derive_net_import(root, zone, year):
     df = hs.load_partition(root, zone, year, "flow_physical")
     if df is None:
         return False
-    cols = [c for c in df.columns if df[c].notna().any()]
-    if not cols:
-        return False
-    need = math.ceil(0.7 * len(cols))
-    ok = df[cols].notna().sum(axis=1) >= need            # az óra érvényes, ha a határok legalább 70 %-ának van adata
-    net = df[cols].sum(axis=1, min_count=1).where(ok)
-    return hs.save_partition(root, zone, year, "net_import", net.to_frame("net"), replace=True)
+    borders = list(hs.BORDER_LABELS)
+    flows = df.reindex(columns=borders).replace([np.inf, -np.inf], np.nan)
+    net = flows.sum(axis=1, min_count=len(borders))
+    return hs.save_partition(
+        root, zone, year, "net_import", net.to_frame("net"), replace=True,
+        coverage_rule=hs.ALL_PHYSICAL_BORDERS, allow_empty=True,
+    )
 
 
 def derive_residual(root, zone, year):
@@ -247,14 +246,18 @@ def aggregate_zone(root, zone, now, derive_years=None):
         df = hs.load_all(root, zone, cat)
         if df is None:
             continue
+        ix = df.dropna(how="all").index
+        if cat == "net_import" and ix.empty:
+            continue
         years = hs.partition_years(root, zone, cat)
         gen = hs.load_all(root, zone, "generation") if cat == "co2" else None
         for t in hs.TIERS:
             r = rollup_co2(gen, t) if cat == "co2" else rollup(df, t, price=(cat == "price_da"), fine=(meta.get("prec") == 2))
             _write_tier(root, zone, cat, t, meta, r, _last_epoch(df))
-        ix = df.dropna(how="all").index
         cats[cat] = {"years": years, "series": list(df.columns), "cov": {str(y): coverage(df, y, now) for y in years},
                      "first": int(ix[0].timestamp()) if len(ix) else None, "last": _last_epoch(df), "tiers": list(hs.TIERS)}
+        if df.attrs.get("coverage_rule") == hs.ALL_PHYSICAL_BORDERS:
+            cats[cat]["coverage_rule"] = hs.ALL_PHYSICAL_BORDERS
         qy = [int(y) for y in (os.listdir(os.path.join(root, "q", zone)) if os.path.isdir(os.path.join(root, "q", zone)) else [])
               if y.isdigit() and os.path.exists(hs.part_path(root, zone, int(y), cat, 900))]
         if qy:
