@@ -193,6 +193,38 @@ def check(browser, url, width, theme):
     network = loc("#halozat")
     assert "How the grid balances generation and demand" in network.locator(".sec-sub").inner_text()
     assert "Generation and demand (ENTSO-E)" in network.locator(".sec-data").inner_text()
+    technical = network.locator('.mod[data-src="muszaki.html"]')
+    technical.locator("#fq_minLegend").get_by_text("Minute mean", exact=True).wait_for()
+    technical.locator('#fq_win [data-k="14"]').click()
+    assert technical.locator("#fq_histLegend").get_by_text("Past 14 days", exact=True).count() == 1
+    stress = network.locator('.mod[data-src="stresszradar.html"]')
+    indicator = stress.locator('[data-id="imb_short_avg"]')
+    p.evaluate("history.replaceState(history.state, '', '#halozat')")
+    indicator.click()
+    assert "bal-ind=imb_short_avg" in p.url and p.url.endswith("#halozat") and "lang=en" in p.url
+    assert stress.locator("#detTitle").inner_text() == "Shortfall imbalance price, daily mean"
+    network.locator('details.mod-fold').filter(has=loc('.mod[data-src="forgotomeg.html"]')).locator(":scope > summary").click()
+    inertia = network.locator('.mod[data-src="forgotomeg.html"]')
+    inertia.locator("#chE svg").first.wait_for()
+    if width <= 390:
+        assert inertia.locator("#cWin").evaluate("e => getComputedStyle(e).position") == "static"
+    inertia.locator("#dpChips").get_by_role("button", name="1,000 MW").click()
+    assert "inertia-dp=1000" in p.url and "bal-ind=imb_short_avg" in p.url
+    assert "Estimated rotational energy" in inertia.locator("#chE").get_attribute("aria-label")
+    p.evaluate("GFI18n.set('hu')")
+    assert "Percátlag" in technical.locator("#fq_minLegend").inner_text()
+    assert technical.locator('#fq_win [data-k="14"]').get_attribute("aria-pressed") == "true"
+    assert stress.locator("#detTitle").inner_text() == "Hiány-oldali eltérési ár, napi átlag"
+    assert indicator.get_attribute("aria-pressed") == "true"
+    assert "Becsült forgó tömeg" in inertia.locator("#chE").get_attribute("aria-label")
+    assert "1" in inertia.locator('#dpChips [aria-pressed="true"]').inner_text()
+    p.evaluate("GFI18n.set('en')")
+    assert "Minute mean" in technical.locator("#fq_minLegend").inner_text()
+    assert "Initial RoCoF" in inertia.locator("#chRoc").get_attribute("aria-label")
+    settle()
+    snapshot("#halozat #fq_cMin", "frequency")
+    snapshot('#halozat .mod[data-src="stresszradar.html"] #cDet', "balancing")
+    snapshot('#halozat .mod[data-src="forgotomeg.html"] #cE', "inertia")
     gas = loc('#gaz .mod[data-src="foldgaz.html"]').locator
     loc("#gaz details.mod-fold > summary").first.click()
     gas("#gz_areaChips button").first.wait_for()

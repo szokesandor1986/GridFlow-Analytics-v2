@@ -62,22 +62,22 @@ ul.lim li{margin:3px 0}
     </div>
   </section>
 
-  <section class="card" id="cNow" aria-live="polite" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás"></section>
+  <section class="card" id="cNow" aria-live="polite" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás" data-src-en="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; calculated percentiles"></section>
 
-  <section class="card" id="cDet" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás">
+  <section class="card" id="cDet" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás" data-src-en="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; calculated percentiles">
     <h2 id="detTitle">A kiválasztott mutató alakulása</h2>
     <p class="hint" id="detHelp">Válassz egy kártyát a fenti rácsban.</p>
     <div class="chart" id="chDet" role="img" aria-label="A kiválasztott mutató napi alakulása"></div>
     <p class="note" id="detNote"></p>
   </section>
 
-  <section class="card" id="cHr" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E">
+  <section class="card" id="cHr" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E" data-src-en="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E">
     <h2>Óránkénti részlet az elmúlt 7 napból</h2>
     <p class="hint">A kiválasztott mutató kategóriájának óránkénti átlaga (az ár esetén időarányos átlag). A negyedórás közlésekből készül; a hiányzó óra megszakítja a vonalat, nem esik nullára.</p>
     <div class="chart" id="chHr" role="img" aria-label="Óránkénti részlet az elmúlt 7 napból"></div>
   </section>
 
-  <section class="card" id="cTbl" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás">
+  <section class="card" id="cTbl" data-src="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; saját percentilis-számítás" data-src-en="ENTSO-E Transparency Platform – 17.1.F, 17.1.G, 17.1.H, 12.3.E; calculated percentiles">
     <h2>Összefoglaló táblázat</h2>
     <div class="tbl" id="tbl"></div>
   </section>
@@ -102,6 +102,8 @@ ul.lim li{margin:3px 0}
 <script>
 (function () {
   "use strict";
+  const tr = (hu, en) => window.GFI18n?.language === "en" ? en : hu;
+  const t = (key) => window.GFI18n?.t(key) || key;
   const $ = (id) => document.getElementById(id);
   const qs = new URLSearchParams(location.search), DEMO = qs.has("demo");
   const ROOT = DEMO ? "demo-hist/" : "hist/";
@@ -109,7 +111,11 @@ ul.lim li{margin:3px 0}
   const Z = "HU", FROM = "2024-01-01";
   const WINS = [["90", "90 nap", 90], ["365", "1 év", 365], ["all", "2024 óta", 99999]];
   const S = { win: "365", ind: "imb_short_max", day: null };
-  ["win", "ind", "day"].forEach((k) => { if (qs.has(k)) S[k] = qs.get(k); });
+  const prefix = $("cWin").closest(".mod") ? "bal-" : "";
+  ["win", "ind", "day"].forEach((k) => {
+    const value = qs.get(prefix + k) ?? qs.get(k);
+    if (value != null) S[k] = value;
+  });
   if (!WINS.some((w) => w[0] === S.win)) S.win = "365";
   if (!GS.INDICATORS.some((i) => i.id === S.ind)) S.ind = "imb_short_max";
   const SRC = "ENTSO-E 17.1.F/G/H, 12.3.E";
@@ -117,15 +123,22 @@ ul.lim li{margin:3px 0}
   const dashPub = GFQ.lineStyle("measured").dash;
 
   function writeUrl() {
-    const p = new URLSearchParams(); if (DEMO) p.set("demo", "1");
-    p.set("win", S.win); p.set("ind", S.ind); if (S.day) p.set("day", S.day);
-    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : ""));
+    const url = new URL(location.href);
+    url.searchParams.set(prefix + "win", S.win);
+    url.searchParams.set(prefix + "ind", S.ind);
+    if (S.day) url.searchParams.set(prefix + "day", S.day);
+    else url.searchParams.delete(prefix + "day");
+    history.replaceState(history.state, "", url);
   }
   function msg(id, text) { $(id).innerHTML = '<div class="nodata">' + esc(text) + "</div>"; }
   function chip(parent, label, on, fn) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(on)); b.textContent = label; b.onclick = fn; parent.appendChild(b); }
   const hasAny = (a) => a && a.some((v) => v != null);
   const ind = () => GS.INDICATORS.find((i) => i.id === S.ind);
-  const dayLabel = (k) => k.slice(5).replace("-", ".") + ".";
+  const dayFormat = {
+    hu: new Intl.DateTimeFormat("hu-HU", {timeZone:"UTC", month:"short", day:"numeric"}),
+    en: new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", month:"short", day:"numeric"})
+  };
+  const dayLabel = (k) => dayFormat[tr("hu", "en")].format(new Date(k + "T00:00:00Z"));
 
   // ------------------------------------------------------------ adat: napi szint, 2024-től
   async function loadDaily() {
@@ -168,22 +181,22 @@ ul.lim li{margin:3px 0}
   // ------------------------------------------------------------ megjelenítés
   function renderNow() {
     const host = $("cNow"), ds = [...new Set(Object.values(EV).map((e) => e.idx).filter((x) => x != null))];
-    const chips = GFQ.chipHTML("measured", SRC, "közölt érték, napi összesítés (helyi nap)") + GFQ.chipHTML("calculated", "saját percentilis-számítás", "a 2024 óta mért napokhoz képest");
+    const chips = GFQ.chipHTML("measured", SRC, tr("közölt érték, napi összesítés (helyi nap)", "reported value, daily aggregation (local day)")) + GFQ.chipHTML("calculated", tr("saját percentilis-számítás", "calculated percentile"), tr("a 2024 óta mért napokhoz képest", "relative to reported days since 2024"));
     const days = ds.map((x) => KEYS[x]).sort();
-    const title = days.length ? "Mutatók – " + (days.length === 1 ? days[0] : days[0] + " … " + days[days.length - 1]) : "Mutatók";
+    const title = days.length ? tr("Mutatók – ", "Indicators – ") + (days.length === 1 ? days[0] : days[0] + " … " + days[days.length - 1]) : tr("Mutatók", "Indicators");
     const groups = [...new Set(GS.INDICATORS.map((i) => i.group))];
-    let html = "<h2>" + esc(title) + '</h2><div class="gqrow">' + chips + '</div><p class="hint">Minden kártya a saját napi történetéhez mért percentilist mutat. Ha egy mutató utolsó ismert napja korábbi a többinél, a kártya jelzi a napot.</p>';
+    let html = "<h2>" + esc(title) + '</h2><div class="gqrow">' + chips + '</div><p class="hint">' + tr("Minden kártya a saját korábbi értékeihez viszonyít. Eltérő jelentési nap esetén a kártya jelzi a dátumot.","Each card compares with its own history and labels any earlier reporting date.") + '</p>';
     groups.forEach((g) => {
-      html += '<div class="grp-h">' + esc(g) + '</div><div class="grid">';
+      html += '<div class="grp-h">' + esc(t(g)) + '</div><div class="grid">';
       GS.INDICATORS.filter((i) => i.group === g).forEach((i) => {
         const e = EV[i.id], on = S.ind === i.id, cls = e.state === "kiugró" ? "hi" : e.state === "emelkedett" ? "el" : "";
-        const dir = i.dir === "low" ? " · alacsony = feszesebb" : "";
-        html += '<button type="button" class="ind" data-id="' + i.id + '" aria-pressed="' + on + '"><div class="k">' + esc(i.label) + "</div>";
-        if (e.value == null) html += '<div class="n">–</div><div class="s">nincs adat: ' + (VALS[i.id] ? "a vizsgált napra nincs közlés (nem nulla)" : "ez a sorozat még nincs az adattárban") + '</div><span class="st">nincs adat</span>';
+        const dir = i.dir === "low" ? tr(" · alacsony = feszesebb", " · lower means tighter") : "";
+        html += '<button type="button" class="ind" data-id="' + i.id + '" aria-pressed="' + on + '"><div class="k">' + esc(t(i.label)) + "</div>";
+        if (e.value == null) html += '<div class="n">–</div><div class="s">' + tr("Nincs adat: ", "No data: ") + (VALS[i.id] ? tr("a vizsgált napra nincs közlés (nem nulla)", "no report for the selected day") : tr("ez a sorozat még nincs az adattárban", "this series is unavailable in the archive")) + '</div><span class="st">' + t("nincs adat") + '</span>';
         else {
           html += '<div class="n num">' + nf(e.value, i.dec) + " <small>" + esc(i.unit) + "</small></div>";
-          if (e.p == null) html += '<div class="s">kevés előzmény (' + e.n + ' nap, legalább ' + GS.MIN_DAYS + ' kell)</div><span class="st">nincs adat</span>';
-          else html += '<div class="pbar" aria-hidden="true"><i class="f" style="width:' + nf(e.score, 0) + '%"></i><i class="m" style="left:' + GS.ELEV + '%"></i><i class="m" style="left:' + GS.HIGH + '%"></i></div><div class="s">' + nf(e.score, 0) + ". percentilis a feszesebb irányban" + esc(dir) + (e.idx != null && KEYS[e.idx] !== days[days.length - 1] ? " · " + esc(KEYS[e.idx]) : "") + '</div><span class="st ' + cls + '">' + esc(e.state) + "</span>";
+          if (e.p == null) html += '<div class="s">' + tr("Kevés előzmény (", "Insufficient history (") + e.n + tr(" nap, legalább ", " days, minimum ") + GS.MIN_DAYS + ')</div><span class="st">' + t("nincs adat") + '</span>';
+          else html += '<div class="pbar" aria-hidden="true"><i class="f" style="width:' + nf(e.score, 0) + '%"></i><i class="m" style="left:' + GS.ELEV + '%"></i><i class="m" style="left:' + GS.HIGH + '%"></i></div><div class="s">' + tr("Percentilis a feszesebb irányban: ", "Percentile towards tighter conditions: ") + nf(e.score, 0) + esc(dir) + (e.idx != null && KEYS[e.idx] !== days[days.length - 1] ? " · " + esc(KEYS[e.idx]) : "") + '</div><span class="st ' + cls + '">' + esc(t(e.state)) + "</span>";
         }
         html += "</button>";
       });
@@ -197,66 +210,94 @@ ul.lim li{margin:3px 0}
     const w = WINS.find((x) => x[0] === S.win) || WINS[1], n = KEYS.length, i0 = Math.max(0, n - w[2]);
     return [i0, n];
   }
-  function renderDet() {
+  function renderDet(reset = true) {
     const i = ind(), v = VALS[i.id], e = EV[i.id];
-    $("detTitle").textContent = i.label;
-    $("detHelp").textContent = i.help;
-    if (!hasAny(v)) { msg("chDet", "Ehhez a mutatóhoz még nincs adat az adattárban. A hiányzó adat nem nulla."); $("detNote").textContent = ""; return; }
+    $("detTitle").textContent = t(i.label);
+    $("detHelp").textContent = t(i.help);
+    if (!hasAny(v)) { msg("chDet", tr("Ehhez a mutatóhoz még nincs adat az adattárban. A hiányzó adat nem nulla.", "The archive has no data for this indicator.")); $("detNote").textContent = ""; return; }
     const [i0, i1] = winSlice(), keys = KEYS.slice(i0, i1), vv = v.slice(i0, i1);
-    const p80 = e.p80, p95 = e.p95, series = [{ id: "v", label: i.label, values: vv, dash: dashPub }];
-    if (p80 != null) series.push({ id: "p80", label: "80. percentilis (a korábbi napok alapján)", values: vv.map(() => p80), color: "var(--c2)", dash: "5 4" });
-    if (p95 != null) series.push({ id: "p95", label: "95. percentilis", values: vv.map(() => p95), color: "var(--c3, var(--c2))", dash: "2 3" });
+    const p80 = e.p80, p95 = e.p95, series = [{ id: "v", label: t(i.label), values: vv, dash: dashPub }];
+    if (p80 != null) series.push({ id: "p80", label: tr("80. percentilis (a korábbi napok alapján)", "80th percentile (previous days)"), values: vv.map(() => p80), color: "var(--c2)", dash: "5 4" });
+    if (p95 != null) series.push({ id: "p95", label: tr("95. percentilis", "95th percentile"), values: vv.map(() => p95), color: "var(--c3, var(--c2))", dash: "2 3" });
     const tk = []; keys.forEach((k, j) => { if (k.slice(8) === "01" && (keys.length <= 400 || k.slice(5, 7) % 3 === 1)) tk.push({ i: j, label: k.slice(0, 7).replace("-", ".") }); });
-    GFChart.line($("chDet"), { labels: keys.map(dayLabel), series: series, unit: i.unit, dec: i.dec, ticks: tk.length ? tk : null, tickPx: 70, longLabel: (j) => keys[j], height: 300, title: i.label, resetHidden: true });
-    $("detNote").textContent = e.p80 == null ? "A küszöbvonalak azért hiányoznak, mert kevés korábbi nap van (legalább " + GS.MIN_DAYS + " kell)." : "A vízszintes vonalak a vizsgált nap előtti napok 80. és 95. percentilis-értékei (" + nf(e.p80, i.dec) + " és " + nf(e.p95, i.dec) + " " + i.unit + "). A vonal a közölt napi összesítést mutatja; a hiányzó nap megszakítja a vonalat.";
+    GFChart.line($("chDet"), { labels: keys.map(dayLabel), series: series, unit: i.unit, dec: i.dec, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => keys[j], height: 300, title: t(i.label), resetHidden: reset });
+    $("detNote").textContent = e.p80 == null ?
+      tr("A küszöbökhöz szükséges korábbi napok száma: ", "Prior days needed to calculate thresholds: ") + GS.MIN_DAYS :
+      tr("A vizsgált nap előtti 80. és 95. percentilis: ", "80th and 95th percentiles before the selected day: ") +
+      nf(e.p80, i.dec) + " / " + nf(e.p95, i.dec) + " " + i.unit + ". " +
+      tr("A hiányzó napoknál a vonal megszakad.", "Gaps in the line indicate days without reports.");
   }
 
-  async function renderHr() {
-    const i = ind(), a = GFHist.avail(Z, i.cat);
-    if (!a || a.last == null) { msg("chHr", "Az óránkénti adat még nincs meg."); return; }
-    const to = GFHist.day(a.last), from = GFHist.addDays(to, -6), tok = ++token;
+  async function renderHr(reset = true) {
+    const i = ind(), a = GFHist.avail(Z, i.cat), tok = ++token;
+    if (!a || a.last == null) { msg("chHr", tr("Az óránkénti adat még nincs meg.", "Hourly data is unavailable.")); return; }
+    const to = GFHist.day(a.last), from = GFHist.addDays(to, -6);
     const meta = GFHist.catalog().cats[i.cat], ids = Object.keys(meta.series).filter((s) => a.series.includes(s));
     try {
       const r = await GFHist.query({ zone: Z, cat: i.cat, res: "h", from: from, to: to, series: ids, stat: "avg" });
       if (tok !== token) return;
-      const ser = ids.map((id) => ({ id: id, label: meta.series[id], values: r.series[id], dash: dashPub, bold: id === i.series })).filter((s) => hasAny(s.values));
-      if (!ser.length) { msg("chHr", "Az elmúlt 7 napra nincs közlés."); return; }
-      const tk = []; r.keys.forEach((k, j) => { if (GFHist.hourOfDay(k) === 0) tk.push({ i: j, label: GFHist.day(k).slice(5).replace("-", ".") + "." }); });
-      GFChart.line($("chHr"), { labels: r.keys.map((k) => GFHist.labelHour(k)), series: ser, unit: meta.unit, dec: 0, ticks: tk.length ? tk : null, tickPx: 70, longLabel: (j) => GFHist.longHour(r.keys[j]) + " (helyi idő)", height: 280, title: meta.label, resetHidden: true });
-    } catch (err) { msg("chHr", "Az óránkénti adat nem tölthető be: " + err.message); }
+      const ser = ids.map((id) => ({ id: id, label: t(meta.series[id]), values: r.series[id], dash: dashPub, bold: id === i.series })).filter((s) => hasAny(s.values));
+      if (!ser.length) { msg("chHr", tr("Az elmúlt 7 napra nincs közlés.", "No reports for the past seven days.")); return; }
+      const tk = []; r.keys.forEach((k, j) => { if (GFHist.hourOfDay(k) === 0) tk.push({ i: j, label: dayLabel(GFHist.day(k)) }); });
+      GFChart.line($("chHr"), { labels: r.keys.map((k) => GFHist.labelHour(k)), series: ser, unit: meta.unit, dec: 0, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => GFHist.longHour(r.keys[j]) + tr(" (helyi idő)", " (Budapest time)"), height: 280, title: t(meta.label), resetHidden: reset });
+    } catch (err) { if (tok === token) msg("chHr", tr("Az óránkénti adat nem tölthető be.", "Hourly data is unavailable.")); }
   }
 
   function renderTbl() {
-    const rows = GS.INDICATORS.map((i) => { const e = EV[i.id]; return "<tr><td>" + esc(i.label) + '</td><td class="num">' + (e.value == null ? "–" : nf(e.value, i.dec) + " " + esc(i.unit)) + '</td><td class="num">' + (e.p == null ? "–" : nf(e.score, 0)) + "</td><td>" + esc(e.state) + '</td><td class="num">' + (e.p50 == null ? "–" : nf(e.p50, i.dec)) + '</td><td class="num">' + (e.p95 == null ? "–" : nf(e.p95, i.dec)) + "</td></tr>"; });
-    $("tbl").innerHTML = '<table class="mini"><thead><tr><th>Mutató</th><th class="num">Érték</th><th class="num">Percentilis</th><th>Állapot</th><th class="num">Medián (korábbi napok)</th><th class="num">95. percentilis</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+    const rows = GS.INDICATORS.map((i) => { const e = EV[i.id]; return "<tr><td>" + esc(t(i.label)) + '</td><td class="num">' + (e.value == null ? "–" : nf(e.value, i.dec) + " " + esc(i.unit)) + '</td><td class="num">' + (e.p == null ? "–" : nf(e.score, 0)) + "</td><td>" + esc(t(e.state)) + '</td><td class="num">' + (e.p50 == null ? "–" : nf(e.p50, i.dec)) + '</td><td class="num">' + (e.p95 == null ? "–" : nf(e.p95, i.dec)) + "</td></tr>"; });
+    $("tbl").innerHTML = '<table class="mini"><thead><tr><th>' + tr("Mutató", "Indicator") + '</th><th class="num">' + tr("Érték", "Value") + '</th><th class="num">' + tr("Percentilis", "Percentile") + '</th><th>' + tr("Állapot", "Status") + '</th><th class="num">' + tr("Medián (korábbi napok)", "Median (previous days)") + '</th><th class="num">' + tr("95. percentilis", "95th percentile") + '</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
   }
 
   function controls() {
     ["winChips", "dayChips"].forEach((id) => { $(id).innerHTML = ""; });
-    WINS.forEach((w) => chip($("winChips"), w[1], S.win === w[0], () => { S.win = w[0]; writeUrl(); controls(); renderDet(); }));
-    chip($("dayChips"), "Legutóbbi ismert nap", !S.day, () => { S.day = null; writeUrl(); refresh(); });
+    WINS.forEach((w) => chip($("winChips"), t(w[1]), S.win === w[0], () => { S.win = w[0]; writeUrl(); controls(); renderDet(); }));
+    chip($("dayChips"), tr("Legutóbbi ismert nap", "Latest available day"), !S.day, () => { S.day = null; writeUrl(); refresh(); });
     const last = KEYS.slice(-8).reverse();
-    last.forEach((k) => chip($("dayChips"), k.slice(5).replace("-", ".") + ".", S.day === k, () => { S.day = k; writeUrl(); refresh(); }));
+    last.forEach((k) => chip($("dayChips"), dayLabel(k), S.day === k, () => { S.day = k; writeUrl(); refresh(); }));
   }
   function refresh() { evaluateAll(); controls(); renderNow(); renderDet(); renderHr(); renderTbl(); }
 
-  async function init() {
-    await GFHist.init({ root: ROOT });
-    const man = GFHist.manifest(), ok = GFHist.mode() === "hist" && GS.INDICATORS.some((i) => GFHist.avail(Z, i.cat));
-    if (!ok) {
-      $("cNow").innerHTML = '<div class="err"><b>A kiegyenlítő energia adata még nem érhető el.</b> A historikus adattár visszatöltése után jelenik meg (a „Historikus adattár visszatöltése” futtatása kell).</div>';
-      document.querySelectorAll("main > section.card:not(#cNow):not(#cHow)").forEach((s) => { s.style.display = "none"; });
+  let unavailable = null, manifest = null;
+  function showState() {
+    if (unavailable) {
+      msg("cNow", tr(...unavailable));
+      ["cWin", "cDet", "cHr", "cTbl"].forEach((id) => { const card = $(id); if (card) card.hidden = true; });
       return;
     }
-    const st = GF.banners($("banners"), { demo: !!man.demo, generatedUtc: man.generated_utc, now: new Date(), what: "az adattár", demoText: "Csak az oldal kinézetének előnézete: a kiegyenlítő energia adatai kitaláltak." });
-    $("meta").innerHTML = GF.stateTag(st);
-    document.addEventListener("gf-theme", () => { if (KEYS.length) { renderDet(); renderHr(); } });
+    const demo = !!manifest?.demo;
+    const state = GF.state({demo, generatedUtc:manifest.generated_utc});
+    $("banners").innerHTML = demo ? '<div class="banner demo" role="status">' +
+      tr("DEMÓADAT · Szintetikus idősorok.", "DEMO DATA · Synthetic time series.") + '</div>' :
+      state.stale ? '<div class="banner warn" role="status">' +
+      tr("A történeti adattár frissítése késik. Utolsó frissítés: ", "The historical archive is stale. Last update: ") +
+      esc(GF.stamp(new Date(manifest.generated_utc))) + '</div>' : "";
+    $("meta").textContent = demo ? tr("Demóadat", "Demo data") :
+      tr("Forrás: ENTSO-E történeti adattár", "Source: ENTSO-E historical archive");
+  }
+  async function init() {
+    document.addEventListener("gf-language", () => {
+      if (!manifest && !unavailable) return;
+      showState();
+      if (KEYS.length) { controls(); renderNow(); renderDet(false); renderHr(false); renderTbl(); }
+    });
     try {
-      const L = await loadDaily();
-      if (!L) { $("cNow").innerHTML = '<div class="err"><b>Nincs még közölt nap.</b></div>'; return; }
-      const B = build(L); KEYS = B.keys; VALS = B.vals;
-      refresh();
-    } catch (err) { $("cNow").innerHTML = '<div class="err"><b>Az adat nem tölthető be.</b> (' + esc(err.message) + ")</div>"; }
+      await GFHist.init({ root: ROOT });
+      manifest = GFHist.manifest();
+      const ok = GFHist.mode() === "hist" && GS.INDICATORS.some((i) => GFHist.avail(Z, i.cat));
+      const data = ok ? await loadDaily() : null;
+      if (!data) {
+        unavailable = ["A kiegyenlítőenergia-adat jelenleg nem érhető el.", "Balancing energy data is currently unavailable."];
+      } else {
+        const B = build(data); KEYS = B.keys; VALS = B.vals;
+        if (KEYS.length) {
+          document.addEventListener("gf-theme", () => { renderDet(false); renderHr(false); });
+          refresh();
+        } else unavailable = ["Nincs közölt nap.", "No reported days."];
+      }
+    } catch (err) {
+      unavailable = ["A kiegyenlítőenergia-adat nem tölthető be.", "Balancing energy data could not be loaded."];
+    }
+    showState();
   }
   { const go = () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); }
 })();

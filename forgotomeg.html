@@ -26,15 +26,15 @@
 .chart{position:relative;width:100%}
 .chart svg:focus-visible{outline:2px solid var(--c1);outline-offset:2px;border-radius:6px}
 .tip .sub{color:var(--muted);margin-top:3px}
-#cWin{padding:10px 14px;margin-top:12px}
-@media (min-width:760px) and (min-height:640px){#cWin{position:sticky;top:6px;z-index:6;box-shadow:0 6px 22px rgba(0,0,0,.10)}}
-@media (max-height:640px){#cWin{position:static}}
-#cWin .row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:flex-end}
-#cWin .grp{min-width:0}
-#cWin .lab{display:block;font-size:12px;color:var(--ink2);margin:0 0 3px}
-#cWin .chips{margin:0 0 4px}
-#cWin .sl{display:flex;align-items:center;gap:10px;font-size:13.5px}
-#cWin input[type=range]{width:150px;accent-color:var(--c1)}
+#cWin.inertia-controls{position:static;padding:10px 14px;margin-top:12px}
+@media (min-width:760px) and (min-height:640px){#cWin.inertia-controls{position:sticky;top:6px;z-index:6;box-shadow:0 6px 22px rgba(0,0,0,.10)}}
+@media (max-height:640px){#cWin.inertia-controls{position:static}}
+#cWin.inertia-controls .row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:flex-end}
+#cWin.inertia-controls .grp{min-width:0}
+#cWin.inertia-controls .lab{display:block;font-size:12px;color:var(--ink2);margin:0 0 3px}
+#cWin.inertia-controls .chips{margin:0 0 4px}
+#cWin.inertia-controls .sl{display:flex;align-items:center;gap:10px;font-size:13.5px}
+#cWin.inertia-controls input[type=range]{width:150px;accent-color:var(--c1)}
 .tbl{overflow-x:auto;max-width:100%}
 .zr{display:grid;grid-template-columns:minmax(120px,200px) 1fr 76px 56px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
 .zr .bar{height:10px;border-radius:3px;background:var(--grid);position:relative}
@@ -63,7 +63,7 @@ ul.lim li{margin:3px 0}
     <div class="status" id="meta"></div>
   </header>
 
-  <section class="card" id="cWin" aria-label="Terület, időablak és számítási beállítások">
+  <section class="card inertia-controls" id="cWin" aria-label="Terület, időablak és számítási beállítások">
     <div class="row">
       <div class="grp"><span class="lab" id="lArea">Terület</span><div class="chips" id="areaChips" role="group" aria-labelledby="lArea"></div></div>
       <div class="grp"><span class="lab" id="lWin">Időablak (óránkénti)</span><div class="chips" id="winChips" role="group" aria-labelledby="lWin"></div></div>
@@ -72,16 +72,16 @@ ul.lim li{margin:3px 0}
     </div>
   </section>
 
-  <section class="card" id="cNow" aria-live="polite" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017) 5.2.3.1"></section>
+  <section class="card" id="cNow" aria-live="polite" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017) 5.2.3.1" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); H and LF: ENTSO-E „Inertia and RoCoF” (2017) 5.2.3.1"></section>
 
-  <section class="card" id="cAnim" data-src="Saját számítás a becsült forgó tömegből: df/dt = −ΔP · f0 / (2 · E); csillapítatlan, első másodpercek">
+  <section class="card" id="cAnim" data-src="Saját számítás a becsült forgó tömegből: df/dt = −ΔP · f0 / (2 · E); csillapítatlan, első másodpercek" data-src-en="Calculated from estimated rotational energy: df/dt = −ΔP · f0 / (2 · E); undamped, first seconds">
     <h2>Mi történik a kiesés utáni első másodpercekben?</h2>
     <p class="hint">A legutóbbi érvényes óra becsült forgó tömegével és a kiválasztott példa-kiesésnél a frekvencia kezdetben egyenletesen csökken. A forgórész lassul, mert a mozgási energiából pótolja a hiányzó teljesítményt. Ez <b>csillapítatlan</b> kezdeti szakasz (a szabályozás és a terhelés frekvenciafüggése nélkül), nem előrejelzés.</p>
     <div class="anim-wrap"><div id="animRotor" class="anim-rotor" aria-hidden="true"></div><div class="chart" id="chAnim" role="img" aria-label="A frekvencia csillapítatlan kezdeti csökkenése példa-kiesés után, animáció"></div></div>
     <div class="actions"><button class="btn" id="animPlay" type="button">Lejátszás újra</button></div>
   </section>
 
-  <section class="card" id="cE" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás">
+  <section class="card" id="cE" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); H and LF: ENTSO-E „Inertia and RoCoF” (2017); calculated estimate">
     <h2>Becsült forgó tömeg (mozgási energia)</h2>
     <p class="hint">A pontozott vonal a becslés (GWs, azaz GJ). A halvány sáv <b>nem konfidencia-intervallum</b>: paraméteres forgatókönyv, amelyben minden tehetetlenségi állandót a beállított mértékkel csökkentünk és minden terhelési tényezőt növelünk (alsó szél), illetve fordítva (felső szél). A forrás nem közöl számszerű bizonytalanságot.</p>
     <div class="chart" id="chE" role="img" aria-label="Becsült forgó tömeg, GWs"></div>
@@ -89,49 +89,49 @@ ul.lim li{margin:3px 0}
     <p class="note" id="eNote"></p>
   </section>
 
-  <section class="card" id="cMix" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás">
+  <section class="card" id="cMix" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); H and LF: ENTSO-E „Inertia and RoCoF” (2017); calculated estimate">
     <h2>Mely termelők adják a forgó tömeget</h2>
     <p class="hint">Az erőmű-osztályonként becsült mozgási energia, halmozva. A minta a „becsült” minőséget jelöli. Ahol az óra nem érvényes (túl sok típus hiányzik a közlésből), a terület megszakad, nem esik nullára.</p>
     <div class="chart" id="chMix" role="img" aria-label="Becsült forgó tömeg erőmű-osztályonként, GWs"></div>
     <div class="tbl" id="mixTbl"></div>
   </section>
 
-  <section class="card" id="cRoc" data-src="Saját számítás a becsült forgó tömegből: RoCoF = ΔP · f0 / (2 · E); ENTSO-E „Inertia and RoCoF” (2017)">
+  <section class="card" id="cRoc" data-src="Saját számítás a becsült forgó tömegből: RoCoF = ΔP · f0 / (2 · E); ENTSO-E „Inertia and RoCoF” (2017)" data-src-en="Calculated from estimated rotational energy: RoCoF = ΔP · f0 / (2 · E); ENTSO-E „Inertia and RoCoF” (2017)">
     <h2>Kezdeti frekvenciaváltozási sebesség (RoCoF) egy példa-kiesésnél</h2>
     <p class="hint">Ha hirtelen kiesik a beállított teljesítmény (ΔP), a frekvencia kezdetben ennyi Hz/s sebességgel csökken: <span class="eq">RoCoF = ΔP · f0 / (2 · E)</span>, f0 = 50 Hz. Ez a kiesés utáni első pillanat <b>csillapítatlan</b> értéke: nem tartalmazza a terhelés frekvenciafüggését és a szabályozás hatását, ezért nem előrejelzés arra, mi történne egy tényleges zavarnál.</p>
     <div class="chart" id="chRoc" role="img" aria-label="Kezdeti frekvenciaváltozási sebesség, Hz/s"></div>
     <p class="note" id="rocNote"></p>
   </section>
 
-  <section class="card" id="cInv" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); saját számítás">
+  <section class="card" id="cInv" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); calculated estimate">
     <h2>Inverteres termelés aránya és a forgó tömeg</h2>
     <p class="hint">Minden pont egy óra az elmúlt 90 napból: vízszintesen a nap- és szélerőművek részaránya a közölt termelésből, függőlegesen a becsült forgó tömeg.</p>
     <div class="chart" id="chInv" role="img" aria-label="Inverteres termelés aránya és becsült forgó tömeg, szórásdiagram"></div>
     <div class="corr" role="note"><div><b>Összefüggés, nem bizonyított ok</b>A két mennyiség ugyanabból a termelési adatból készül: ha a nap- és szélerőművek adnak többet, a szinkron termelők kevesebbet, ezért a negatív kapcsolat részben beépített. A forgó tömeget a bekapcsolt erőművek összetétele és a fogyasztás is alakítja.</div></div>
   </section>
 
-  <section class="card" id="cLong" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás">
+  <section class="card" id="cLong" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); H and LF: ENTSO-E „Inertia and RoCoF” (2017); calculated estimate">
     <h2>Hosszabb távú alakulás</h2>
     <p class="hint">Az átlag és a legkisebb óra. Az érték csak olyan órákból készül, amikor a terület minden törzszónájának érvényes a közlése; ha egy időszak óráinak kevesebb mint 70 %-a érvényes, az érték üres marad (nem nulla).</p>
     <div class="chips" id="longChips" role="group" aria-label="Hosszabb táv időszaka"></div>
     <div class="chart" id="chLong" role="img" aria-label="Becsült forgó tömeg hosszabb távon, GWs"></div>
   </section>
 
-  <section class="card" id="cHeat" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); saját számítás">
+  <section class="card" id="cHeat" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); calculated estimate">
     <h2>Napszak és hónap szerint</h2>
     <p class="hint">A becsült forgó tömeg átlaga a helyi napszak és a hónap szerint egy kiválasztott évre. A sötétebb mező nagyobb forgó tömeget jelent.</p>
     <div class="chips" id="heatYears" role="group" aria-label="Év a hőtérképhez"></div>
     <div class="chart" id="chHeat" role="img" aria-label="Becsült forgó tömeg napszak és hónap szerint, GWs"></div>
   </section>
 
-  <section class="card" id="cZones" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás">
+  <section class="card" id="cZones" data-src="ENTSO-E Transparency Platform – tényleges termelés típusonként (16.1.B&C); H és LF: ENTSO-E „Inertia and RoCoF” (2017); saját számítás" data-src-en="ENTSO-E Transparency Platform – actual generation by type (16.1.B&amp;C); H and LF: ENTSO-E „Inertia and RoCoF” (2017); calculated estimate">
     <h2>Zónák hozzájárulása</h2>
     <p class="hint">A kiválasztott hónapban zónánként az átlagos becsült forgó tömeg. Minden zóna a saját érvényes óráinak átlaga; a területi érték csak azokra az órákra áll elő, amikor minden törzszóna érvényes, ezért a zónák összege nem egyezik pontosan a területi átlaggal.</p>
     <div class="chips" id="zoneMonths" role="group" aria-label="Hónap a zónák összevetéséhez"></div>
     <div id="zoneBody"><p class="hint">A zónák betöltése…</p></div>
   </section>
 
-  <section class="card" id="cRef" data-src="Fingrid Open Data (CC BY 4.0) – az északi rendszer mozgási energiája; ENTSO-E Transparency Platform – tényleges termelés (16.1.B&C); saját számítás">
+  <section class="card" id="cRef" data-src="Fingrid Open Data (CC BY 4.0) – az északi rendszer mozgási energiája; ENTSO-E Transparency Platform – tényleges termelés (16.1.B&C); saját számítás" data-src-en="Fingrid Open Data (CC BY 4.0) – Nordic system rotational energy; ENTSO-E Transparency Platform – actual generation (16.1.B&amp;C); calculated estimate">
     <h2>Ellenőrzés a rendszerüzemeltető becslésével (északi terület)</h2>
     <div id="refBody"><p class="hint">Betöltés…</p></div>
   </section>
@@ -157,6 +157,8 @@ ul.lim li{margin:3px 0}
 <script>
 (function () {
   "use strict";
+  const tr = (hu, en) => window.GFI18n?.language === "en" ? en : hu;
+  const t = (key) => window.GFI18n?.t(key) || key;
   const $ = (id) => document.getElementById(id);
   const qs = new URLSearchParams(location.search), DEMO = qs.has("demo");
   const ROOT = DEMO ? "demo-hist/" : "hist/";
@@ -168,24 +170,37 @@ ul.lim li{margin:3px 0}
   const AREAS = { CE: { name: "Kontinentális Európa (CE)", dp: 3000 }, NORD: { name: "Északi terület (NORD)", dp: 1000 } };
   const WINS = [["24h", "24 óra", 24], ["7d", "7 nap", 168], ["30d", "30 nap", 720]];
   const DPS = [1000, 1500, 3000];
-  const MON = ["jan", "feb", "már", "ápr", "máj", "jún", "júl", "aug", "szep", "okt", "nov", "dec"];
-  const SRC = "ENTSO-E 16.1.B&C × H/LF táblázat (ENTSO-E „Inertia and RoCoF”)";
+  const localFormat = (options) => new Intl.DateTimeFormat(tr("hu-HU", "en-GB"), {timeZone:"Europe/Budapest", ...options});
+  const months = () => {
+    const fmt = localFormat({month:"short"});
+    return Array.from({length:12}, (_, m) => fmt.format(new Date(Date.UTC(2024,m,15,12))));
+  };
+  const timeFormats = {
+    hu: new Intl.DateTimeFormat("hu-HU", {timeZone:"Europe/Budapest", day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}),
+    en: new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Budapest", day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"})
+  };
+  const source = () => tr("ENTSO-E 16.1.B&C × H/LF táblázat (ENTSO-E „Inertia and RoCoF”)", "ENTSO-E 16.1.B&C × H/LF table (ENTSO-E Inertia and RoCoF)");
   const S = { area: "CE", win: "7d", dp: 3000, sens: 10, long: "12m", heatYear: null, zmonth: null };
-  ["area", "win", "dp", "sens", "long"].forEach((k) => { if (qs.has(k)) S[k] = k === "dp" || k === "sens" ? +qs.get(k) : qs.get(k); });
+  const prefix = $("cWin").closest(".mod") ? "inertia-" : "";
+  const query = (k) => qs.get(prefix + k) ?? qs.get(k);
+  ["area", "win", "dp", "sens", "long"].forEach((k) => {
+    const v = query(k);
+    if (v != null) S[k] = k === "dp" || k === "sens" ? +v : v;
+  });
   if (!AREAS[S.area]) S.area = "CE";
   if (!WINS.some((w) => w[0] === S.win)) S.win = "7d";
-  if (!qs.has("dp")) S.dp = AREAS[S.area].dp;
+  if (query("dp") == null) S.dp = AREAS[S.area].dp;
   S.sens = Math.round(GI.clampSens(S.sens / 100) * 100);
-  let D = null, D90 = null, LAST = null, token = 0;
+  let D = null, D90 = null, LAST = null, token = 0, resetSeries = true;
   const dashEst = GFQ.lineStyle("estimated").dash;
 
   function writeUrl() {
-    const p = new URLSearchParams(); if (DEMO) p.set("demo", "1");
-    ["area", "win", "dp", "sens", "long"].forEach((k) => p.set(k, S[k]));
-    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : ""));
+    const url = new URL(location.href);
+    ["area", "win", "dp", "sens", "long"].forEach((k) => url.searchParams.set(prefix + k, S[k]));
+    history.replaceState(history.state, "", url);
   }
-  const zname = (z) => { const c = GFHist.catalog().zones[z]; return c ? c.name : z; };
-  const stampOf = (t) => GF.stamp(new Date(t * 1000));
+  const zname = (z) => { const c = GFHist.catalog().zones[z]; return c ? t(c.name) : z; };
+  const stampOf = (value) => timeFormats[tr("hu", "en")].format(new Date(value * 1000));
 
   // ------------------------------------------------------------ adatbetöltés (óránkénti partíciók)
   async function parts(zone, cat, from, to) {
@@ -235,7 +250,7 @@ ul.lim li{margin:3px 0}
     return out.length ? out : null;
   }
   const labelsOf = (t) => t.map((k) => GFHist.labelHour(k));
-  const longOf = (t) => (i) => GFHist.longHour(t[i]) + " (helyi idő)";
+  const longOf = (t) => (i) => stampOf(t[i]) + tr(" (budapesti idő)", " (Budapest time)");
   const hasAny = (a) => a.some((v) => v != null);
   function msg(id, text) { $(id).innerHTML = '<div class="nodata">' + esc(text) + "</div>"; }
 
@@ -246,11 +261,11 @@ ul.lim li{margin:3px 0}
   }
   function controls() {
     ["areaChips", "winChips", "dpChips", "longChips"].forEach((id) => { $(id).innerHTML = ""; });
-    Object.keys(AREAS).forEach((k) => { if (GFHist.avail(k, "inertia")) chip($("areaChips"), AREAS[k].name, S.area === k, () => { S.area = k; S.dp = AREAS[k].dp; S.zmonth = null; S.heatYear = null; writeUrl(); start(); }); });
-    WINS.forEach((w) => chip($("winChips"), w[1], S.win === w[0], () => { S.win = w[0]; writeUrl(); start(); }));
+    Object.keys(AREAS).forEach((k) => { if (GFHist.avail(k, "inertia")) chip($("areaChips"), t(AREAS[k].name), S.area === k, () => { S.area = k; S.dp = AREAS[k].dp; S.zmonth = null; S.heatYear = null; writeUrl(); start(); }); });
+    WINS.forEach((w) => chip($("winChips"), t(w[1]), S.win === w[0], () => { S.win = w[0]; writeUrl(); start(); }));
     DPS.forEach((v) => chip($("dpChips"), nf(v, 0) + " MW", S.dp === v, () => { S.dp = v; writeUrl(); controls(); renderFast(); }));
-    chip($("longChips"), "Elmúlt 12 hónap (napi átlag)", S.long === "12m", () => { S.long = "12m"; writeUrl(); controls(); renderLong(); });
-    chip($("longChips"), "Teljes időszak (havi átlag)", S.long === "all", () => { S.long = "all"; writeUrl(); controls(); renderLong(); });
+    chip($("longChips"), tr("Elmúlt 12 hónap (napi átlag)", "Past 12 months (daily mean)"), S.long === "12m", () => { S.long = "12m"; writeUrl(); controls(); renderLong(); });
+    chip($("longChips"), tr("Teljes időszak (havi átlag)", "All available data (monthly mean)"), S.long === "all", () => { S.long = "all"; writeUrl(); controls(); renderLong(); });
     $("sens").value = S.sens; $("sensOut").textContent = "±" + S.sens + " %";
   }
   $("sens").addEventListener("input", (e) => { S.sens = +e.target.value; $("sensOut").textContent = "±" + S.sens + " %"; });
@@ -259,13 +274,17 @@ ul.lim li{margin:3px 0}
   $("sens").addEventListener("input", () => { clearTimeout(sensT); sensT = setTimeout(renderFast, 120); });
 
   // ------------------------------------------------------------ megjelenítés
-  function renderFast() { if (!D) return; renderNow(); renderAnim(); renderE(); renderMix(); renderRoc(); }
+  function renderFast(reset = true) {
+    if (!D) return;
+    resetSeries = reset;
+    renderNow(); renderAnim(); renderE(); renderMix(); renderRoc();
+  }
   // ------------------------------------------------------------ animáció: csillapítatlan kezdeti frekvenciacsökkenés
   let animTok = 0;
   function renderAnim() {
     const host = $("chAnim"), rot = $("animRotor"); if (!host || !D) return;
     const k = D.total.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
-    if (!k.length) { host.innerHTML = '<div class="nodata">Nincs érvényes óra az ablakban.</div>'; rot.innerHTML = ""; return; }
+    if (!k.length) { host.innerHTML = '<div class="nodata">' + tr("Nincs érvényes óra az ablakban.", "No valid hours in this window.") + '</div>'; rot.innerHTML = ""; return; }
     const e = D.total[k[k.length - 1]], b = GI.band(e, S.sens / 100);
     const rc = GI.rocof(e, S.dp), rLo = GI.rocof(b[1], S.dp), rHi = GI.rocof(b[0], S.dp);
     const T = 10, W = 640, H = 260, L = 56, R = 16, Tp = 14, B = 34;
@@ -279,7 +298,7 @@ ul.lim li{margin:3px 0}
     for (let f = Math.ceil(fmin * 10) / 10; f <= fmax; f = Math.round((f + 0.1) * 10) / 10) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(f) + '" y2="' + y(f) + '" stroke="' + grid + '" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y(f) + 4) + '" text-anchor="end" font-size="11" fill="' + ink + '">' + nf(f, 1) + '</text>';
     for (let t = 0; t <= T; t += 2) g += '<text x="' + x(t) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="' + ink + '">' + t + ' s</text>';
     g += '<text x="14" y="' + (Tp + 4) + '" font-size="11" fill="' + ink + '">Hz</text>';
-    if (49.8 > fmin) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(49.8) + '" y2="' + y(49.8) + '" stroke="' + ink + '" stroke-dasharray="4 4"/><text x="' + (W - R) + '" y="' + (y(49.8) - 5) + '" text-anchor="end" font-size="11" fill="' + ink + '">49,8 Hz: −200 mHz (az FCR teljes aktiválási eltérése)</text>';
+    if (49.8 > fmin) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(49.8) + '" y2="' + y(49.8) + '" stroke="' + ink + '" stroke-dasharray="4 4"/><text x="' + (W - R) + '" y="' + (y(49.8) - 5) + '" text-anchor="end" font-size="11" fill="' + ink + '">' + tr("49,8 Hz: −200 mHz (az FCR teljes aktiválási eltérése)", "49.8 Hz: −200 mHz (full FCR activation threshold)") + '</text>';
     const band = '<polygon points="' + [[0, 50 - rLo * 0], [T, 50 - rLo * T], [T, 50 - rHi * T], [0, 50]].map((p) => x(p[0]) + "," + y(p[1])).join(" ") + '" fill="' + col + '" opacity=".18"/>';
     host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="presentation">' + g + band + '<path id="anPath" d="M' + x(0) + "," + y(50) + '" fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linecap="round"/><circle id="anDot" r="5" cx="' + x(0) + '" cy="' + y(50) + '" fill="' + col + '"/><text id="anVal" x="' + (L + 10) + '" y="' + (H - B - 10) + '" font-size="13" fill="' + ink + '"></text></svg>';
     rot.innerHTML = '<svg viewBox="-75 -75 150 150"><circle r="70" fill="none" stroke="' + grid + '" stroke-width="2"/><g id="anRot"><circle r="14" fill="' + col + '"/><rect x="-5" y="-62" width="10" height="48" rx="4" fill="' + col + '"/><rect x="-5" y="14" width="10" height="48" rx="4" fill="' + col + '" opacity=".55"/><rect x="-62" y="-5" width="48" height="10" rx="4" fill="' + col + '" opacity=".55"/><rect x="14" y="-5" width="48" height="10" rx="4" fill="' + col + '"/></g><text y="95" text-anchor="middle" font-size="0"></text></svg>';
@@ -289,7 +308,7 @@ ul.lim li{margin:3px 0}
     const draw = (ts) => {
       const f = 50 - rc * ts, d = "M" + x(0) + "," + y(50) + (ts > 0 ? " L" + x(ts) + "," + y(f) : "");
       path.setAttribute("d", d); dot.setAttribute("cx", x(ts)); dot.setAttribute("cy", y(f));
-      val.textContent = nf(f, 3) + " Hz · " + nf(ts, 1) + " s · " + nf(-rc, 3) + " Hz/s (" + nf(S.dp, 0) + " MW kiesés, E = " + nf(e, 0) + " GWs)";
+      val.textContent = nf(f, 3) + " Hz · " + nf(ts, 1) + " s · " + nf(-rc, 3) + " Hz/s (" + nf(S.dp, 0) + tr(" MW kiesés, E = ", " MW loss, E = ") + nf(e, 0) + " GWs)";
     };
     const step = (now) => {
       if (myTok !== animTok || !document.body.contains(host)) return;
@@ -307,141 +326,167 @@ ul.lim li{margin:3px 0}
   function renderNow() {
     const k = D.total.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
     const host = $("cNow");
-    const chips = GFQ.chipHTML("estimated", SRC, LAST ? "legutóbbi érvényes óra: " + stampOf(LAST.t) : "");
-    if (!k.length) { host.innerHTML = '<h2>Legutóbbi érték</h2><div class="gqrow">' + chips + '</div><div class="nodata">A kiválasztott időablakban nincs érvényes óra (a terület valamelyik törzszónájának közlése hiányos). Az érték nem nulla, hanem hiányzik.</div>'; return; }
+    const chips = GFQ.chipHTML("estimated", source(), LAST ? tr("legutóbbi érvényes óra: ", "latest valid hour: ") + stampOf(LAST.t) : "");
+    if (!k.length) { host.innerHTML = '<h2>' + tr("Legutóbbi érték", "Latest value") + '</h2><div class="gqrow">' + chips + '</div><div class="nodata">' + tr("A kiválasztott időablakban nincs érvényes óra (a terület valamelyik törzszónájának közlése hiányos). Az érték nem nulla, hanem hiányzik.", "No valid hours in the window. One or more core zones have missing reports.") + '</div>'; return; }
     const i = k[k.length - 1], e = D.total[i], b = GI.band(e, S.sens / 100), r = GI.rocof(e, S.dp), rb = [GI.rocof(b[1], S.dp), GI.rocof(b[0], S.dp)];
     const st = GI.stats(D.total), share = GI.share(D.inv[i], D.gen[i]);
-    const nz = D.nCore[i] != null ? (D.nCore[i] + " törzszóna" + (D.nAll[i] != null && D.nAll[i] > D.nCore[i] ? " + " + (D.nAll[i] - D.nCore[i]) + " további" : "")) : null;
+    const nz = D.nCore[i] != null ? (D.nCore[i] + tr(" törzszóna", " core zones") + (D.nAll[i] != null && D.nAll[i] > D.nCore[i] ? " + " + (D.nAll[i] - D.nCore[i]) + tr(" további", " additional") : "")) : null;
     const tiles = [
-      ["Becsült forgó tömeg", nf(e, 0) + " <small>GWs</small>", "sáv: " + nf(b[0], 0) + "–" + nf(b[1], 0) + " GWs · " + stampOf(D.t[i])],
-      ["Kezdeti RoCoF " + nf(S.dp, 0) + " MW kiesésnél", nf(r, 3) + " <small>Hz/s</small>", "sávban: " + nf(rb[0], 3) + "–" + nf(rb[1], 3) + " Hz/s (csillapítatlan)"],
-      ["Inverteres termelés aránya", share == null ? "–" : nf(share, 0) + " <small>%</small>", "nap + szél a közölt termelésből"],
-      ["Legkisebb érték az ablakban", nf(st.min, 0) + " <small>GWs</small>", stampOf(D.t[st.imin]) + " · RoCoF: " + nf(GI.rocof(st.min, S.dp), 3) + " Hz/s"]
+      [tr("Becsült forgó tömeg", "Estimated rotational energy"), nf(e, 0) + " <small>GWs</small>", tr("sáv: ", "range: ") + nf(b[0], 0) + "–" + nf(b[1], 0) + " GWs · " + stampOf(D.t[i])],
+      [tr("Kezdeti RoCoF ", "Initial RoCoF at ") + nf(S.dp, 0) + tr(" MW kiesésnél", " MW loss"), nf(r, 3) + " <small>Hz/s</small>", tr("sávban: ", "range: ") + nf(rb[0], 3) + "–" + nf(rb[1], 3) + tr(" Hz/s (csillapítatlan)", " Hz/s (undamped)")],
+      [tr("Inverteres termelés aránya", "Inverter-based generation share"), share == null ? "–" : nf(share, 0) + " <small>%</small>", tr("nap + szél a közölt termelésből", "solar and wind share of reported generation")],
+      [tr("Legkisebb érték az ablakban", "Minimum in the selected window"), nf(st.min, 0) + " <small>GWs</small>", stampOf(D.t[st.imin]) + " · RoCoF: " + nf(GI.rocof(st.min, S.dp), 3) + " Hz/s"]
     ];
-    if (nz) tiles.push(["Az összegben szereplő zónák", esc(nz), "az óra érvényes, ha minden törzszóna érvényes"]);
-    host.innerHTML = '<h2>Legutóbbi érvényes óra – ' + esc(AREAS[S.area].name) + '</h2><div class="gqrow" style="margin-bottom:12px">' + chips + '</div><div class="tiles">' +
+    if (nz) tiles.push([tr("Az összegben szereplő zónák", "Zones included"), esc(nz), tr("az óra érvényes, ha minden törzszóna érvényes", "an hour requires data from every core zone")]);
+    host.innerHTML = '<h2>' + tr("Legutóbbi érvényes óra – ", "Latest valid hour – ") + esc(t(AREAS[S.area].name)) + '</h2><div class="gqrow" style="margin-bottom:12px">' + chips + '</div><div class="tiles">' +
       tiles.map((t) => '<div class="tile"><div class="k">' + esc(t[0]) + '</div><div class="n num">' + t[1] + '</div><div class="s">' + esc(t[2]) + "</div></div>").join("") + "</div>";
   }
 
   function renderE() {
     const host = $("chE");
-    if (!hasAny(D.total)) { msg("chE", "Nincs érvényes óra a kiválasztott időablakban."); $("eNote").textContent = ""; return; }
+    if (!hasAny(D.total)) { msg("chE", tr("Nincs érvényes óra a kiválasztott időablakban.", "No valid hours in the selected window.")); $("eNote").textContent = ""; return; }
     const bs = GI.bandSeries(D.total, S.sens / 100), mx = Math.max.apply(null, bs.hi.filter((v) => v != null));
-    GFChart.line(host, { labels: labelsOf(D.t), series: [{ id: "total", label: "Becsült forgó tömeg", values: D.total, dash: dashEst }],
-      ranges: [{ of: "total", lo: bs.lo, hi: bs.hi, label: "érzékenységi sáv ±" + S.sens + " %" }], unit: "GWs", dec: 0, ticks: tickList(D.t), tickPx: 90, longLabel: longOf(D.t), height: 300, zero: true, yMin: 0, yMax: mx, title: "Becsült forgó tömeg – " + AREAS[S.area].name, resetHidden: true });
+    GFChart.line(host, { labels: labelsOf(D.t), series: [{ id: "total", label: tr("Becsült forgó tömeg", "Estimated rotational energy"), values: D.total, dash: dashEst }],
+      ranges: [{ of: "total", lo: bs.lo, hi: bs.hi, label: tr("érzékenységi sáv ±", "sensitivity range ±") + S.sens + " %" }], unit: "GWs", dec: 0, ticks: tickList(D.t), tickPx: 90, minTickPx: 68, longLabel: longOf(D.t), height: 300, zero: true, yMin: 0, yMax: mx, title: tr("Becsült forgó tömeg – ", "Estimated rotational energy – ") + t(AREAS[S.area].name), resetHidden: resetSeries });
     const miss = D.total.filter((v) => v == null).length;
-    $("eNote").textContent = miss ? miss + " óra az ablakból nem érvényes (hiányzó közlés), ezeknél a vonal megszakad." : "Az ablak minden órája érvényes.";
+    $("eNote").textContent = miss ? miss + tr(" óra az ablakból nem érvényes (hiányzó közlés), ezeknél a vonal megszakad.", " missing hours are shown as gaps.") : tr("Az ablak minden órája érvényes.", "All hours in the window have valid data.");
   }
 
   function renderMix() {
     const host = $("chMix");
-    if (!hasAny(D.total)) { msg("chMix", "Nincs érvényes óra a kiválasztott időablakban."); $("mixTbl").innerHTML = ""; return; }
-    const series = GI.CLASSES.filter((c) => hasAny(D.cls[c])).map((c, i) => ({ id: c, label: GI.LABELS[c], values: D.cls[c], quality: "estimated" }));
-    GFChart.stack(host, { labels: labelsOf(D.t), series: series, unit: "GWs", dec: 0, ticks: tickList(D.t), tickPx: 90, longLabel: longOf(D.t), height: 300, title: "Becsült forgó tömeg erőmű-osztályonként – " + AREAS[S.area].name, resetHidden: true, quality: "estimated" });
+    if (!hasAny(D.total)) { msg("chMix", tr("Nincs érvényes óra a kiválasztott időablakban.", "No valid hours in the selected window.")); $("mixTbl").innerHTML = ""; return; }
+    const series = GI.CLASSES.filter((c) => hasAny(D.cls[c])).map((c, i) => ({ id: c, label: t(GI.LABELS[c]), values: D.cls[c], quality: "estimated" }));
+    GFChart.stack(host, { labels: labelsOf(D.t), series: series, unit: "GWs", dec: 0, ticks: tickList(D.t), tickPx: 90, minTickPx: 68, longLabel: longOf(D.t), height: 300, title: tr("Becsült forgó tömeg erőmű-osztályonként – ", "Estimated rotational energy by plant class – ") + t(AREAS[S.area].name), resetHidden: resetSeries, quality: "estimated" });
     const ok = D.total.map((v) => v != null), tot = D.total.filter((v) => v != null), mt = tot.reduce((a, b) => a + b, 0) / tot.length;
-    const rows = GI.CLASSES.map((c) => { const v = D.cls[c].filter((x, i) => ok[i] && x != null), m = v.length ? v.reduce((a, b) => a + b, 0) / tot.length : null; return [GI.LABELS[c], m, m == null ? null : 100 * m / mt]; }).filter((r) => r[1] != null && r[1] > 0);
-    $("mixTbl").innerHTML = '<table class="mini"><thead><tr><th>Osztály</th><th class="num">Átlag (GWs)</th><th class="num">Részarány</th></tr></thead><tbody>' +
+    const rows = GI.CLASSES.map((c) => { const v = D.cls[c].filter((x, i) => ok[i] && x != null), m = v.length ? v.reduce((a, b) => a + b, 0) / tot.length : null; return [t(GI.LABELS[c]), m, m == null ? null : 100 * m / mt]; }).filter((r) => r[1] != null && r[1] > 0);
+    $("mixTbl").innerHTML = '<table class="mini"><thead><tr><th>' + tr("Osztály", "Class") + '</th><th class="num">' + tr("Átlag (GWs)", "Mean (GWs)") + '</th><th class="num">' + tr("Részarány", "Share") + '</th></tr></thead><tbody>' +
       rows.sort((a, b) => b[1] - a[1]).map((r) => "<tr><td>" + esc(r[0]) + '</td><td class="num">' + nf(r[1], 0) + '</td><td class="num">' + nf(r[2], 0) + " %</td></tr>").join("") + "</tbody></table>";
   }
 
   function renderRoc() {
     const host = $("chRoc");
-    if (!hasAny(D.total)) { msg("chRoc", "Nincs érvényes óra a kiválasztott időablakban."); $("rocNote").textContent = ""; return; }
+    if (!hasAny(D.total)) { msg("chRoc", tr("Nincs érvényes óra a kiválasztott időablakban.", "No valid hours in the selected window.")); $("rocNote").textContent = ""; return; }
     const bs = GI.bandSeries(D.total, S.sens / 100), f = (e) => (e == null ? null : GI.rocof(e, S.dp));
     const v = D.total.map(f), lo = bs.hi.map(f), hi = bs.lo.map(f), mx = Math.max.apply(null, hi.filter((x) => x != null));
-    GFChart.line(host, { labels: labelsOf(D.t), series: [{ id: "r", label: "Kezdeti RoCoF, " + nf(S.dp, 0) + " MW kiesés", values: v, dash: dashEst }],
-      ranges: [{ of: "r", lo: lo, hi: hi, label: "érzékenységi sáv" }], unit: "Hz/s", dec: 3, ticks: tickList(D.t), tickPx: 90, longLabel: longOf(D.t), height: 260, zero: true, yMin: 0, yMax: mx, title: "Kezdeti RoCoF – " + AREAS[S.area].name, resetHidden: true });
+    GFChart.line(host, { labels: labelsOf(D.t), series: [{ id: "r", label: tr("Kezdeti RoCoF, ", "Initial RoCoF, ") + nf(S.dp, 0) + tr(" MW kiesés", " MW loss"), values: v, dash: dashEst }],
+      ranges: [{ of: "r", lo: lo, hi: hi, label: tr("érzékenységi sáv", "sensitivity range") }], unit: "Hz/s", dec: 3, ticks: tickList(D.t), tickPx: 90, minTickPx: 68, longLabel: longOf(D.t), height: 260, zero: true, yMin: 0, yMax: mx, title: tr("Kezdeti RoCoF – ", "Initial RoCoF – ") + t(AREAS[S.area].name), resetHidden: resetSeries });
     const e05 = GI.eAtRocof(GI.RELIEF.survived, S.dp), e10 = GI.eAtRocof(GI.RELIEF.unmanageable, S.dp), st = GI.stats(D.total);
-    $("rocNote").textContent = "Az ENTSO-E jelentése szerint a 0,5 Hz/s alatti események védelmi rendszerekkel átvészelhetők voltak, az 1 Hz/s fölötti eseményeket a rendszervédelmek már nem kezelik. Ezek a jelentés megállapításai, nem a mi határértékeink. " +
-      nf(S.dp, 0) + " MW kiesésnél 0,5 Hz/s a " + nf(e05, 0) + " GWs-hoz, 1 Hz/s a " + nf(e10, 0) + " GWs-hoz tartozik; az ablak legkisebb becsült értéke " + nf(st.min, 0) + " GWs (" + nf(GI.rocof(st.min, S.dp), 3) + " Hz/s), vagyis a 0,5 Hz/s-hoz tartozó érték " + nf(st.min / e05, 1) + "-szerese.";
+    $("rocNote").textContent = tr(
+      "Az ENTSO-E jelentésében tárgyalt RoCoF-értékekhez tartozó becsült energia a kiválasztott kiesésnél: ",
+      "Estimated energy for the selected loss at the RoCoF values discussed in the ENTSO-E report: ") +
+      nf(0.5, 1) + " Hz/s → " + nf(e05, 0) + " GWs, 1 Hz/s → " + nf(e10, 0) + " GWs. " +
+      tr("Az időablak legkisebb becsült értéke: ", "Minimum estimate in the selected window: ") +
+      nf(st.min, 0) + " GWs (" + nf(GI.rocof(st.min, S.dp), 3) + " Hz/s). " +
+      tr("A szimuláció a kezdeti, csillapítatlan változást mutatja.", "The simulation shows the initial undamped change.");
   }
 
   async function renderInv() {
     const host = $("chInv");
-    if (!D90 || !hasAny(D90.total)) { msg("chInv", "Nincs elég érvényes óra az elmúlt 90 napból."); return; }
+    if (!D90 || !hasAny(D90.total)) { msg("chInv", tr("Nincs elég érvényes óra az elmúlt 90 napból.", "Too few valid hours in the past 90 days.")); return; }
     const pts = [];
     D90.total.forEach((e, i) => { const s = GI.share(D90.inv[i], D90.gen[i]); if (e != null && s != null) pts.push({ x: s, y: e }); });
     const step = Math.max(1, Math.ceil(pts.length / 900)), sub = pts.filter((_, i) => i % step === 0);
-    GFChart.scatter(host, { points: sub, xLabel: "Inverteres termelés aránya", xUnit: "%", yLabel: "Becsült forgó tömeg", yUnit: "GWs", title: "Inverteres termelés aránya és becsült forgó tömeg – " + AREAS[S.area].name });
+    GFChart.scatter(host, { points: sub, xLabel: tr("Inverteres termelés aránya", "Inverter-based generation share"), xUnit: "%", yLabel: tr("Becsült forgó tömeg", "Estimated rotational energy"), yUnit: "GWs", title: tr("Inverteres termelés aránya és becsült forgó tömeg – ", "Inverter-based generation share and estimated rotational energy – ") + t(AREAS[S.area].name) });
   }
 
-  async function renderLong() {
+  async function renderLong(reset = true) {
     const host = $("chLong"), tok = token;
-    const a = GFHist.avail(S.area, "inertia"); if (!a || !LAST) { msg("chLong", "Nincs adat."); return; }
+    const a = GFHist.avail(S.area, "inertia"); if (!a || !LAST) { msg("chLong", tr("Nincs adat.", "No data.")); return; }
     const endDay = GFHist.day(LAST.t), res = S.long === "12m" ? "d" : "m", from = res === "d" ? GFHist.addDays(endDay, -364) : GFHist.day(a.first);
     try {
       const base = { zone: S.area, cat: "inertia", res: res, from: from, to: endDay, series: ["total"] };
       const [avg, mn] = await Promise.all([GFHist.query(Object.assign({ stat: "avg" }, base)), GFHist.query(Object.assign({ stat: "min" }, base))]);
       if (tok !== token) return;
       const va = avg.series.total || [], vm = mn.series.total || [];
-      if (!hasAny(va)) { msg("chLong", "Az időszakra nincs elég érvényes adat."); return; }
+      if (!hasAny(va)) { msg("chLong", tr("Az időszakra nincs elég érvényes adat.", "Insufficient valid data for the period.")); return; }
       const bs = GI.bandSeries(va, S.sens / 100), mx = Math.max.apply(null, bs.hi.filter((v) => v != null));
-      GFChart.line(host, { labels: avg.keys.map((k) => GFHist.label(res, k)), series: [{ id: "avg", label: "Átlag", values: va, dash: dashEst }, { id: "min", label: "Legkisebb óra", values: vm, color: "var(--c2)", dash: dashEst }],
-        ranges: [{ of: "avg", lo: bs.lo, hi: bs.hi, label: "érzékenységi sáv" }], unit: "GWs", dec: 0, tickPx: res === "m" ? 60 : 74, longLabel: (i) => GFHist.longLabel(res, avg.keys[i]), height: 300, zero: true, yMin: 0, yMax: mx, title: "Becsült forgó tömeg hosszabb távon – " + AREAS[S.area].name, resetHidden: true });
-    } catch (err) { msg("chLong", "A hosszabb távú adat nem tölthető be: " + err.message); }
+      GFChart.line(host, { labels: avg.keys.map((k) => GFHist.label(res, k)), series: [{ id: "avg", label: tr("Átlag", "Mean"), values: va, dash: dashEst }, { id: "min", label: tr("Legkisebb óra", "Hourly minimum"), values: vm, color: "var(--c2)", dash: dashEst }],
+        ranges: [{ of: "avg", lo: bs.lo, hi: bs.hi, label: tr("érzékenységi sáv", "sensitivity range") }], unit: "GWs", dec: 0, tickPx: res === "m" ? 60 : 74, longLabel: (i) => GFHist.longLabel(res, avg.keys[i]), height: 300, zero: true, yMin: 0, yMax: mx, title: tr("Becsült forgó tömeg hosszabb távon – ", "Long-term estimated rotational energy – ") + t(AREAS[S.area].name), resetHidden: reset });
+    } catch (err) { msg("chLong", tr("A hosszabb távú adat nem tölthető be: ", "Long-term data is unavailable: ") + err.message); }
   }
 
+  let heatRequest = 0;
   async function renderHeat() {
+    const request = ++heatRequest, area = S.area;
     const host = $("chHeat"), a = GFHist.avail(S.area, "inertia"), yrs = ((a && a.years) || []).slice().sort();
     const yc = $("heatYears"); yc.innerHTML = "";
-    if (!yrs.length) { msg("chHeat", "Az óránkénti adat még nincs meg."); return; }
+    if (!yrs.length) { msg("chHeat", tr("Az óránkénti adat még nincs meg.", "Hourly data is unavailable.")); return; }
     if (!S.heatYear || !yrs.includes(S.heatYear)) S.heatYear = yrs[yrs.length - 1];
     yrs.forEach((y) => chip(yc, String(y), S.heatYear === y, () => { S.heatYear = y; renderHeat(); }));
     try {
-      const p = await GFHist.partition(S.area, "inertia", S.heatYear, 3600), tot = p.series.total || [];
+      const p = await GFHist.partition(area, "inertia", S.heatYear, 3600);
+      if (request !== heatRequest || area !== S.area) return;
+      const tot = p.series.total || [];
       const sum = Array.from({ length: 24 }, () => new Array(12).fill(0)), cnt = Array.from({ length: 24 }, () => new Array(12).fill(0));
       for (let i = 0; i < Math.min(p.n, tot.length); i++) {
         const v = tot[i]; if (typeof v !== "number") continue;
         const t = p.t0 + i * p.step, h = GFHist.hourOfDay(t), m = +GFHist.day(t).slice(5, 7) - 1; sum[h][m] += v; cnt[h][m]++;
       }
       const vals = sum.map((r, h) => r.map((s, m) => (cnt[h][m] >= 10 ? s / cnt[h][m] : null)));
-      if (!vals.some((r) => r.some((v) => v != null))) { msg("chHeat", "Erre az évre nincs elég érvényes óra."); return; }
-      GFChart.heat(host, { rowLabels: Array.from({ length: 24 }, (_, h) => ("0" + h).slice(-2) + ":00"), colLabels: MON, values: vals, unit: "GWs", dec: 0, title: "Becsült forgó tömeg napszak és hónap szerint – " + AREAS[S.area].name + ", " + S.heatYear, height: 620 });
-    } catch (err) { msg("chHeat", "A hőtérkép adata nem tölthető be: " + err.message); }
+      if (!vals.some((r) => r.some((v) => v != null))) { msg("chHeat", tr("Erre az évre nincs elég érvényes óra.", "Too few valid hours in this year.")); return; }
+      GFChart.heat(host, { rowLabels: Array.from({ length: 24 }, (_, h) => ("0" + h).slice(-2) + ":00"), colLabels: months(), values: vals, unit: "GWs", dec: 0, title: tr("Becsült forgó tömeg napszak és hónap szerint – ", "Estimated rotational energy by hour and month – ") + t(AREAS[S.area].name) + ", " + S.heatYear, height: 620 });
+    } catch (err) { if (request === heatRequest && area === S.area) msg("chHeat", tr("A hőtérkép adata nem tölthető be: ", "Heatmap data is unavailable: ") + err.message); }
   }
 
   async function renderZones() {
     const body = $("zoneBody"), tok = token, mc = $("zoneMonths"); mc.innerHTML = "";
     const members = GFHist.zones().filter((z) => !(GFHist.catalog().zones[z] || {}).area && GFHist.avail(z, "inertia") && (S.area === "NORD") === NORD_Z.includes(z));
-    if (!members.length) { body.innerHTML = '<div class="nodata">Nincs zónánkénti adat.</div>'; return; }
+    if (!members.length) { body.innerHTML = '<div class="nodata">' + tr("Nincs zónánkénti adat.", "No data by zone.") + '</div>'; return; }
     try {
       const tiers = await Promise.all(members.map((z) => GFHist.tier(z, "inertia", "m").then((t) => [z, t], () => [z, null])));
       if (tok !== token) return;
       const withData = (k) => tiers.some(([, t]) => { const i = t ? t.keys.indexOf(k) : -1; return i >= 0 && t.series.total && typeof t.series.total.avg[i] === "number"; });
       const keys = Array.from(new Set([].concat.apply([], tiers.filter((x) => x[1]).map((x) => x[1].keys)))).sort().filter(withData).slice(-18);
-      if (!keys.length) { body.innerHTML = '<div class="nodata">Egyik zónának sincs érvényes havi értéke.</div>'; return; }
+      if (!keys.length) { body.innerHTML = '<div class="nodata">' + tr("Egyik zónának sincs érvényes havi értéke.", "No valid monthly values for these zones.") + '</div>'; return; }
       if (!S.zmonth || !keys.includes(S.zmonth)) S.zmonth = keys[keys.length - 1];
       keys.slice().reverse().forEach((k) => chip(mc, GFHist.label("m", k), S.zmonth === k, () => { S.zmonth = k; renderZones(); }));
       const rows = tiers.map(([z, t]) => { const i = t ? t.keys.indexOf(S.zmonth) : -1, s = i >= 0 && t.series.total ? t.series.total.avg[i] : null; return { code: z, name: zname(z), v: typeof s === "number" ? s : null }; });
       const zr = GI.zoneRows(rows), mx = zr.rows.length ? zr.rows[0].v : 1;
-      body.innerHTML = '<div class="gqrow" style="margin-bottom:8px">' + GFQ.chipHTML("estimated", SRC, GFHist.label("m", S.zmonth)) + "</div>" +
+      body.innerHTML = '<div class="gqrow" style="margin-bottom:8px">' + GFQ.chipHTML("estimated", source(), GFHist.label("m", S.zmonth)) + "</div>" +
         zr.rows.map((r) => '<div class="zr"><span>' + esc(r.name) + (!NORD_Z.includes(r.code) && !CE_CORE.includes(r.code) ? " <small>(nem törzszóna)</small>" : "") + '</span><span class="bar" aria-hidden="true"><i style="width:' + (100 * r.v / mx).toFixed(1) + '%"></i></span><span class="num">' + nf(r.v, 1) + ' GWs</span><span class="num">' + nf(r.share, 0) + " %</span></div>").join("") +
         (zr.total != null ? '<p class="note">A közölt zónák átlagainak összege: ' + nf(zr.total, 0) + " GWs; a részarány ehhez viszonyít.</p>" : "") +
-        (zr.missing.length ? '<p class="note"><b>Ebben a hónapban nincs érvényes adat:</b> ' + zr.missing.map((r) => esc(r.name)).join(", ") + ". Ezek nem nullával szerepelnek, hanem hiányoznak; ha törzszóna hiányzik, a területi érték is üres marad.</p>" : "");
+        (zr.missing.length ? '<p class="note"><b>' + tr("Ebben a hónapban nincs érvényes adat:", "No valid data this month:") + '</b> ' + zr.missing.map((r) => esc(r.name)).join(", ") + ". Ezek nem nullával szerepelnek, hanem hiányoznak; ha törzszóna hiányzik, a területi érték is üres marad.</p>" : "");
     } catch (err) { body.innerHTML = '<div class="nodata">A zónák adata nem tölthető be: ' + esc(err.message) + "</div>"; }
   }
 
-  async function renderRef() {
+  async function renderRef(reset = true) {
     const body = $("refBody"), tok = token;
     const aN = GFHist.avail("NORD", "inertia"), aR = GFHist.avail("NORD", "inertia_ref");
-    if (!aN) { body.innerHTML = '<div class="nodata">Az északi terület becslése még nem áll rendelkezésre.</div>'; return; }
-    const lv = await lastHour("NORD"); if (!lv || tok !== token) { body.innerHTML = '<div class="nodata">Az északi területnek még nincs érvényes órája.</div>'; return; }
+    if (!aN) { body.innerHTML = '<div class="nodata">' + tr("Az északi terület becslése még nem áll rendelkezésre.", "The Nordic estimate is unavailable.") + '</div>'; return; }
+    const lv = await lastHour("NORD"); if (tok !== token) return;
+    if (!lv) { body.innerHTML = '<div class="nodata">' + tr("Az északi területnek még nincs érvényes órája.", "No valid hours for the Nordic area.") + '</div>'; return; }
     const to = lv.t + 3600, from = to - 720 * 3600;
     const pe = await parts("NORD", "inertia", from, to), est = grid(pe, ["total"], from, to).total, t = est.map((_, i) => from + i * 3600);
     let ref = null;
     if (aR) { const pr = await parts("NORD", "inertia_ref", from, to); ref = grid(pr, ["ref"], from, to).ref; if (!hasAny(ref)) ref = null; }
     if (tok !== token) return;
-    const common = '<p class="hint">A Fingrid (a finn rendszerüzemeltető) az északi rendszer mozgási energiáját saját módszerrel becsli és nyílt adatként közli. A módszere nem azonos a miénkkel, ezért az eltérés nem jelent hibát egyik oldalon sem; az összevetés tájékoztató. A mi becslésünk a fogyasztók mozgási energiáját nem tartalmazza, ezért alsó becslés.</p>';
+    const common = '<p class="hint">' +
+      tr("A Fingrid saját módszerével becsüli és nyílt adatként közli az északi rendszer mozgási energiáját. A mi becslésünk a fogyasztók mozgási energiáját kihagyja.",
+        "Fingrid publishes its own estimate of Nordic rotational energy as open data. Our calculation excludes kinetic energy in loads.") +
+      '</p>';
     if (ref) {
       const c = GI.compare(est, ref);
-      body.innerHTML = common + '<div class="gqrow" style="margin-bottom:8px">' + GFQ.chipHTML("estimated", "saját becslés: " + SRC) + " " + GFQ.chipHTML("estimated", "Fingrid Open Data, 260. adatkészlet", DEMO ? "DEMO: kitalált referencia" : "") + '</div><div class="chart" id="chRef" role="img" aria-label="Északi terület: saját becslés és a Fingrid becslése, GWs"></div><p class="note" id="refNote"></p>';
-      GFChart.line($("chRef"), { labels: labelsOf(t), series: [{ id: "est", label: "Saját becslés", values: est, dash: dashEst }, { id: "ref", label: "Fingrid becslése", values: ref, color: "var(--c2)", dash: dashEst }], unit: "GWs", dec: 0, ticks: tickList(t), tickPx: 90, longLabel: longOf(t), height: 300, zero: true, title: "Északi terület: saját becslés és a Fingrid becslése", resetHidden: true });
-      $("refNote").textContent = c.n ? c.n + " közös óra az elmúlt 30 napból: a saját becslés a Fingrid értékének mediánban " + nf(100 * c.ratioMed, 0) + " %-a (kvartilisek: " + nf(100 * c.ratioQ1, 0) + "–" + nf(100 * c.ratioQ3, 0) + " %)" + (c.corr == null ? "." : ", a lineáris korreláció r = " + nf(c.corr, 2) + " (az összefüggés nem jelent okozatiságot).") : "Az elmúlt 30 napban nincs olyan óra, amelyre mindkét érték érvényes.";
+      body.innerHTML = common + '<div class="gqrow" style="margin-bottom:8px">' + GFQ.chipHTML("estimated", tr("saját becslés: ", "our estimate: ") + source()) + " " + GFQ.chipHTML("estimated", tr("Fingrid Open Data, 260. adatkészlet", "Fingrid Open Data, dataset 260"), DEMO ? tr("DEMO: kitalált referencia", "DEMO: synthetic reference") : "") + '</div><div class="chart" id="chRef" role="img" aria-label="Északi terület: saját becslés és a Fingrid becslése, GWs"></div><p class="note" id="refNote"></p>';
+      GFChart.line($("chRef"), { labels: labelsOf(t), series: [{ id: "est", label: tr("Saját becslés", "Our estimate"), values: est, dash: dashEst }, { id: "ref", label: tr("Fingrid becslése", "Fingrid estimate"), values: ref, color: "var(--c2)", dash: dashEst }], unit: "GWs", dec: 0, ticks: tickList(t), tickPx: 90, minTickPx: 68, longLabel: longOf(t), height: 300, zero: true, title: tr("Északi terület: saját becslés és a Fingrid becslése", "Nordic system: our estimate and Fingrid’s"), resetHidden: reset });
+      $("refNote").textContent = c.n ? tr("Közös órák száma az elmúlt 30 napban: ", "Paired hours in the last 30 days: ") +
+        nf(c.n, 0) + ". " + tr("Saját becslés / Fingrid, medián: ", "Our estimate / Fingrid, median: ") +
+        nf(100 * c.ratioMed, 0) + tr(" % (kvartilisek: ", "% (quartiles: ") +
+        nf(100 * c.ratioQ1, 0) + "–" + nf(100 * c.ratioQ3, 0) + " %)." +
+        (c.corr == null ? "" : tr(" Lineáris korreláció: ", " Linear correlation: ") + nf(c.corr, 2) + ".") :
+        tr("Az elmúlt 30 napban nincs közös érvényes óra.", "No paired hourly values in the past 30 days.");
     } else {
       const tp = GI.typicalPosition(est), b = GI.NORD_TYPICAL;
-      body.innerHTML = common + '<div class="gqrow" style="margin-bottom:8px">' + GFQ.chipHTML("estimated", "saját becslés: " + SRC) + '</div><p class="hint"><b>Óránkénti Fingrid-adat még nincs betöltve</b> (a Fingrid nyílt adatainak lekéréséhez API-kulcs kell; a lekérés a kulcs beállítása után indul). Addig a Fingrid által közölt jellemző sávhoz viszonyítunk: az északi rendszer mozgási energiája jellemzően ' + nf(b[0], 0) + ' és ' + nf(b[1], 0) + ' GWs között mozog (<a href="https://www.fingrid.fi/en/electricity-market-information/InertiaofNordicpowersystem/" rel="noopener">Fingrid</a>).</p><div class="chart" id="chRef" role="img" aria-label="Északi terület becsült forgó tömege és a Fingrid jellemző sávja, GWs"></div><p class="note" id="refNote"></p>';
-      GFChart.line($("chRef"), { labels: labelsOf(t), series: [{ id: "est", label: "Saját becslés", values: est, dash: dashEst }], bands: [{ lo: b[0], hi: b[1] }], unit: "GWs", dec: 0, ticks: tickList(t), tickPx: 90, longLabel: longOf(t), height: 280, zero: true, title: "Északi terület becsült forgó tömege a Fingrid jellemző sávjához viszonyítva", resetHidden: true });
-      $("refNote").textContent = tp.n ? "A halvány vízszintes sáv a Fingrid jellemző " + nf(b[0], 0) + "–" + nf(b[1], 0) + " GWs tartománya. Az elmúlt 30 napból " + tp.n + " érvényes órából " + tp.below + " a sáv alatt, " + tp.within + " a sávban, " + tp.above + " a sáv fölött van. Mivel a mi becslésünk alsó becslés, a sáv alatti érték önmagában nem hiba." : "Az elmúlt 30 napban nincs érvényes óra.";
+      body.innerHTML = common + '<div class="gqrow" style="margin-bottom:8px">' +
+        GFQ.chipHTML("estimated", tr("saját becslés: ", "our estimate: ") + source()) + '</div><p class="hint">' +
+        tr("Óránkénti Fingrid-adat még nincs betöltve. Az összevetés a közzétett jellemző tartományt használja: ",
+          "Hourly Fingrid data is unavailable. The comparison uses the published typical range: ") +
+        nf(b[0], 0) + '–' + nf(b[1], 0) + ' GWs (<a href="https://www.fingrid.fi/en/electricity-market-information/InertiaofNordicpowersystem/" rel="noopener">Fingrid</a>).</p>' +
+        '<div class="chart" id="chRef"></div><p class="note" id="refNote"></p>';
+      GFChart.line($("chRef"), { labels: labelsOf(t), series: [{ id: "est", label: tr("Saját becslés", "Our estimate"), values: est, dash: dashEst }], bands: [{ lo: b[0], hi: b[1] }], unit: "GWs", dec: 0, ticks: tickList(t), tickPx: 90, minTickPx: 68, longLabel: longOf(t), height: 280, zero: true, title: tr("Északi terület becsült forgó tömege a Fingrid jellemző sávjához viszonyítva", "Nordic rotational energy estimate and Fingrid’s typical range"), resetHidden: reset });
+      $("refNote").textContent = tp.n ? tr("Érvényes órák az elmúlt 30 napban: ", "Valid hours in the last 30 days: ") +
+        nf(tp.n, 0) + ". " + tr("Sáv alatt: ", "Below range: ") + nf(tp.below, 0) +
+        tr(" · sávban: ", " · within range: ") + nf(tp.within, 0) + tr(" · sáv fölött: ", " · above range: ") + nf(tp.above, 0) :
+        tr("Az elmúlt 30 napban nincs érvényes óra.", "No valid hours in the last 30 days.");
     }
   }
 
@@ -449,8 +494,8 @@ ul.lim li{margin:3px 0}
   function csv(dec) {
     if (!D) return;
     const bs = GI.bandSeries(D.total, S.sens / 100);
-    const rows = D.t.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 16) + "Z", GFHist.longHour(t), D.total[i], bs.lo[i], bs.hi[i], GI.rocof(D.total[i], S.dp)].concat(GI.CLASSES.map((c) => D.cls[c][i])));
-    GFChart.csv("forgo-tomeg-" + S.area + ".csv", ["idő (UTC)", "idő (helyi)", "becsült forgó tömeg (GWs)", "sáv alsó (GWs)", "sáv felső (GWs)", "kezdeti RoCoF (Hz/s) " + S.dp + " MW kiesésnél"].concat(GI.CLASSES.map((c) => GI.LABELS[c] + " (GWs)")), rows, { decimal: dec });
+    const rows = D.t.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 16) + "Z", stampOf(t), D.total[i], bs.lo[i], bs.hi[i], GI.rocof(D.total[i], S.dp)].concat(GI.CLASSES.map((c) => D.cls[c][i])));
+    GFChart.csv("forgo-tomeg-" + S.area + ".csv", [tr("idő (UTC)", "time (UTC)"), tr("idő (helyi)", "time (Budapest)"), tr("becsült forgó tömeg (GWs)", "estimated rotational energy (GWs)"), tr("sáv alsó (GWs)", "lower bound (GWs)"), tr("sáv felső (GWs)", "upper bound (GWs)"), tr("kezdeti RoCoF (Hz/s) ", "initial RoCoF (Hz/s) at ") + S.dp + tr(" MW kiesésnél", " MW loss")].concat(GI.CLASSES.map((c) => t(GI.LABELS[c]) + " (GWs)")), rows, { decimal: dec });
   }
   $("csv").onclick = () => csv(","); $("csv2").onclick = () => csv(".");
 
@@ -462,28 +507,57 @@ ul.lim li{margin:3px 0}
     try {
       LAST = await lastHour(S.area);
       if (tok !== token) return;
-      if (!LAST) { $("cNow").innerHTML = '<h2>Legutóbbi érték</h2><div class="nodata">A kiválasztott területnek még nincs érvényes órája.</div>'; return; }
+      if (!LAST) { D = null; D90 = null; $("cNow").innerHTML = '<h2>' + tr("Legutóbbi érték", "Latest value") + '</h2><div class="nodata">' + tr("A kiválasztott területnek még nincs érvényes órája.", "No valid hours for the selected area.") + '</div>'; return; }
       const w = WINS.find((x) => x[0] === S.win) || WINS[1], to = LAST.t + 3600;
-      [D, D90] = await Promise.all([loadWindow(S.area, to - w[2] * 3600, to), loadWindow(S.area, to - 2160 * 3600, to)]);
+      const [windowData, recentData] = await Promise.all([loadWindow(S.area, to - w[2] * 3600, to), loadWindow(S.area, to - 2160 * 3600, to)]);
       if (tok !== token) return;
+      D = windowData; D90 = recentData;
       renderFast(); renderInv(); renderLong(); renderHeat(); renderZones(); renderRef();
     } catch (err) {
-      $("cNow").innerHTML = '<h2>Legutóbbi érték</h2><div class="err"><b>Az adat nem tölthető be.</b> (' + esc(err.message) + ")</div>";
+      if (tok !== token) return;
+      $("cNow").innerHTML = '<h2>' + tr("Legutóbbi érték", "Latest value") + '</h2><div class="err"><b>' + tr("Az adat nem tölthető be.", "Data could not be loaded.") + '</b> (' + esc(err.message) + ")</div>";
     }
   }
 
-  async function init() {
-    await GFHist.init({ root: ROOT });
-    const man = GFHist.manifest(), ok = GFHist.mode() === "hist" && Object.keys(AREAS).some((k) => GFHist.avail(k, "inertia"));
+  let manifest = null, availabilityKnown = false;
+  function showState() {
+    if (!availabilityKnown) return;
+    const ok = manifest && Object.keys(AREAS).some((k) => GFHist.avail(k, "inertia"));
     if (!ok) {
-      $("cNow").innerHTML = '<div class="err"><b>A forgó tömeg adata még nem érhető el.</b> Az óránkénti adattár visszatöltése után jelenik meg (a „Historikus adattár visszatöltése” futtatása kell).</div>';
-      document.querySelectorAll("main > section.card:not(#cNow):not(#cHow):not(#cWin)").forEach((s) => { s.style.display = "none"; });
-      $("cWin").style.display = "none"; return;
+      msg("cNow", tr("A forgó tömeg adata jelenleg nem érhető el.", "Rotational energy data is currently unavailable."));
+      $("cWin").hidden = true;
+      return;
     }
-    if (!GFHist.avail(S.area, "inertia")) { S.area = Object.keys(AREAS).find((k) => GFHist.avail(k, "inertia")); S.dp = AREAS[S.area].dp; }
-    const st = GF.banners($("banners"), { demo: !!man.demo, generatedUtc: man.generated_utc, now: new Date(), what: "az óránkénti adattár", demoText: "Csak az oldal kinézetének előnézete: a termelés, a forgó tömeg és a „Fingrid” referencia is kitalált." });
-    $("meta").innerHTML = GF.stateTag(st);
-    document.addEventListener("gf-theme", () => { if (D) { renderFast(); renderInv(); renderLong(); renderHeat(); renderRef(); } });
+    const demo = !!manifest.demo;
+    $("meta").textContent = demo ? tr("Demóadat", "Demo data") :
+      tr("Forrás: ENTSO-E történeti adattár", "Source: ENTSO-E historical archive");
+    const state = GF.state({demo, generatedUtc:manifest.generated_utc});
+    $("banners").innerHTML = demo ? '<div class="banner demo" role="status">' +
+      tr("DEMÓADAT · Szintetikus idősorok.", "DEMO DATA · Synthetic time series.") + '</div>' :
+      state.stale ? '<div class="banner warn" role="status">' +
+      tr("A történeti adattár frissítése késik. Utolsó frissítés: ", "The historical archive is stale. Last update: ") +
+      esc(GF.stamp(new Date(manifest.generated_utc))) + '</div>' : "";
+  }
+  async function init() {
+    document.addEventListener("gf-language", () => {
+      showState();
+      if (D) {
+        controls(); renderFast(false); renderInv(); renderLong(false); renderHeat(); renderZones(); renderRef(false);
+      }
+    });
+    try {
+      await GFHist.init({ root: ROOT });
+      manifest = GFHist.mode() === "hist" ? GFHist.manifest() : null;
+    } catch (err) { manifest = null; }
+    availabilityKnown = true;
+    showState();
+    if (!manifest || !Object.keys(AREAS).some((k) => GFHist.avail(k, "inertia"))) return;
+    if (!GFHist.avail(S.area, "inertia")) {
+      S.area = Object.keys(AREAS).find((k) => GFHist.avail(k, "inertia")); S.dp = AREAS[S.area].dp;
+    }
+    document.addEventListener("gf-theme", () => {
+      if (D) { renderFast(false); renderInv(); renderLong(false); renderHeat(); renderRef(false); }
+    });
     start();
   }
   { const go = () => { const w = () => (window.GFHist && window.GFChart ? init() : setTimeout(w, 30)); w(); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); }

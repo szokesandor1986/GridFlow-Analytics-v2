@@ -107,7 +107,7 @@
       host.textContent = "";
       var vis = o2.series.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) { return !hidden[x.s.id != null ? x.s.id : x.i]; });
       if (o2.series.length >= 2 && !o2.noLegend) {
-        var lg = document.createElement("div"); lg.className = "chips"; lg.setAttribute("role", "group"); lg.setAttribute("aria-label", "Sorozatok");
+        var lg = document.createElement("div"); lg.className = "chips"; lg.setAttribute("role", "group"); lg.setAttribute("aria-label", (window.GFI18n?.t("Sorozatok") || "Sorozatok"));
         o2.series.forEach(function (s, i) {
           var key = s.id != null ? s.id : i, b = document.createElement("button"); b.type = "button"; b.className = "chip";
           b.setAttribute("aria-pressed", String(!hidden[key]));
@@ -197,7 +197,7 @@
     var last = -1e9;
     idx.forEach(function (t) {
       var x = bars ? m.l + plotW * (t.i + 0.5) / count : m.l + (count > 1 ? plotW * t.i / (count - 1) : plotW / 2);
-      if (x - last < 38) return; last = x;
+      if (x - last < (o.minTickPx || 38)) return; last = x;
       el("line", { x1: x, x2: x, y1: H - m.b, y2: H - m.b + 4, style: "stroke:var(--muted)" }, g);
       var tx = el("text", { x: x, y: H - m.b + 18, "text-anchor": "middle", style: "fill:var(--ink2);font-size:12px" }, g); tx.textContent = t.label;
     });
@@ -215,7 +215,7 @@
     return [lo, hi];
   }
   function noData(ctx, msg) {
-    var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = msg || "Nincs közölt adat a kiválasztott időszakra."; ctx.wrap.appendChild(d); return null;
+    var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = msg || (window.GFI18n?.t("Nincs közölt adat a kiválasztott időszakra.") || "Nincs közölt adat a kiválasztott időszakra."); ctx.wrap.appendChild(d); return null;
   }
   function fmtv(o) { return o.vfmt || function (v) { return nf(v, o.dec); }; }
 
@@ -376,7 +376,7 @@
       var R = o.rowLabels.length, C = o.colLabels.length, vals = o.values, lo = Infinity, hi = -Infinity;
       vals.forEach(function (r) { r.forEach(function (v) { if (v != null && !isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }); });
       host.textContent = "";
-      if (!isFinite(lo)) { var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = "Nincs közölt adat a kiválasztott időszakra."; host.appendChild(d); return; }
+      if (!isFinite(lo)) { var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = (window.GFI18n?.t("Nincs közölt adat a kiválasztott időszakra.") || "Nincs közölt adat a kiválasztott időszakra."); host.appendChild(d); return; }
       var W = Math.max(280, host.clientWidth || 600); st.w = host.clientWidth;
       var ml = 64, mt = 20, mb = 26, mr = 8, cw = (W - ml - mr) / C, ch = Math.max(14, Math.min(28, (o.height || 300) / R)), H = mt + R * ch + mb;
       var lowC = cssColor(getComputedStyle(host).getPropertyValue("--surface") || "#fff"), hiC = cssColor(o.diverging ? "var(--c2)" : "var(--c1)"), midC = cssColor("var(--neutral)"), loC = cssColor("var(--c1)");
@@ -429,7 +429,7 @@
     function render() {
       host.textContent = "";
       var pts = o.points.filter(function (p) { return p.x != null && p.y != null && !isNaN(p.x) && !isNaN(p.y); });
-      if (pts.length < 3) { var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = "Nincs elég közös adatpont a kiválasztott időszakra."; host.appendChild(d); return; }
+      if (pts.length < 3) { var d = document.createElement("div"); d.className = "nodata"; d.style.padding = "24px 8px"; d.textContent = (window.GFI18n?.t("Nincs elég közös adatpont a kiválasztott időszakra.") || "Nincs elég közös adatpont a kiválasztott időszakra."); host.appendChild(d); return; }
       var W = Math.max(280, host.clientWidth || 600); st.w = host.clientWidth;
       var H = o.height || (W < 520 ? 260 : 320), m = { l: 56, r: 12, t: 22, b: 40 };
       var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });

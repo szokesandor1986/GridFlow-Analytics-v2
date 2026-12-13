@@ -115,16 +115,16 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
     <div class="chart" id="windChart" role="img" aria-label="Széltermelés: tény és előrejelzés" style="margin-top:8px"></div>
   </section>
 
-  <section class="card" id="fq_cNow" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info"></section>
+  <section class="card" id="fq_cNow" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info" data-src-en="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info"></section>
 
-  <section class="card" id="fq_cMin" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info">
+  <section class="card" id="fq_cMin" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info" data-src-en="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info">
     <h2>Frekvencia, az elmúlt 24 óra percenként</h2>
     <p class="hint">A vastag vonal a percátlag, a vékonyak a percen belüli legkisebb és legnagyobb másodperces érték. A szaggatott vonalak az 50,00 Hz névleges értéket és a ±50 mHz-es normál sávot jelölik.</p>
     <div class="legend" id="fq_minLegend"></div>
     <div class="chart" id="fq_minChart"></div>
   </section>
 
-  <section class="card" id="fq_cDaily" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; napi mutatók saját számítás">
+  <section class="card" id="fq_cDaily" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; napi mutatók saját számítás" data-src-en="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; calculated daily indicators">
     <h2>Frekvencia, napi mutatók</h2>
     <p class="hint">A napokat egyezményesen UTC szerint számoljuk. A szórás a frekvencia ingadozásának mértéke: a nagyobb szórású napokon a rendszer rosszabbul tartotta az egyensúlyt.</p>
     <div class="chips" id="fq_win" role="group" aria-label="Időablak"></div>
@@ -137,7 +137,7 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
     <div class="chart" id="fq_mmChart"></div>
   </section>
 
-  <section class="card" id="fq_cHist" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; saját számítás">
+  <section class="card" id="fq_cHist" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; saját számítás" data-src-en="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; calculated indicators">
     <h2>Frekvencia, eloszlás</h2>
     <p class="hint">A másodperces értékek 10 mHz-es sávokba sorolva, az 50 Hz-hez képesti eltérés szerint. A vonal a legutóbbi nap eloszlása, az oszlopok a fenti időablak napjaié.</p>
     <div class="legend" id="fq_histLegend"></div>
@@ -146,7 +146,7 @@ nav.jump a:hover{color:var(--ink);border-color:var(--ink2)}
     <div class="tbl" id="fq_tailTable"></div>
   </section>
 
-  <section class="card" id="fq_cEvents" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; saját számítás"></section>
+  <section class="card" id="fq_cEvents" data-src="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; saját számítás" data-src-en="Energy-Charts (Fraunhofer ISE), CC BY 4.0, energy-charts.info; calculated indicators"></section>
 
   <section class="card" id="cFlow" data-src="ENTSO-E Transparency Platform – fizikai áramlás (12.1.G), menetrendezett kereskedelmi csere (12.1.F), napi NTC (11.1.A)">
     <h2>Határkeresztező áramlás: fizikai és menetrendezett</h2>
@@ -286,7 +286,7 @@ let HX = null;
 
 const getJson = (url, opt) => GF.getJson(url, opt);   // assets/gf.js: feltételes kérés (ETag), betöltésjelző
 async function load(){
-  const demo = new URLSearchParams(location.search).get("demo");
+  const demo = new URLSearchParams(location.search).has("demo");
   try{
     const [e, d] = await Promise.all([
       getJson(demo ? "demo-engineer.json" : "engineer.json"),
@@ -1206,16 +1206,27 @@ function foot(){
 
 // ================================================================ Hálózati frekvencia (Energy-Charts, frequency.json)
 const FQ = (() => {
+  const tr = (hu, en) => window.GFI18n?.language === "en" ? en : hu;
+  const t = (key) => window.GFI18n?.t(key) || key;
+  const dateFormats = {};
+  function fqDate(date, style){
+    const locale = tr("hu-HU", "en-GB"), key = locale + style;
+    const options = style === "month" ? {month:"short", timeZone:"UTC"} :
+      {year:"numeric", month:"short", day:"numeric", timeZone: style === "utc" ? "UTC" : TZ,
+        ...(style === "time" ? {hour:"2-digit", minute:"2-digit", hourCycle:"h23"} : {})};
+    dateFormats[key] ||= new Intl.DateTimeFormat(locale, options);
+    return dateFormats[key].format(date);
+  }
+  const freqTime = {format: date => fqDate(date, "time")};
+
   const nf2 = mkNum({minimumFractionDigits:2,maximumFractionDigits:2});
   const nf3 = mkNum({minimumFractionDigits:3,maximumFractionDigits:3});
-  const nf2h = (v) => v.toFixed(2).replace(".", ",");
-  const fDayY = new Intl.DateTimeFormat("hu-HU",{timeZone:"UTC",year:"numeric",month:"short",day:"numeric"});
+  const nf2h = (v) => GF.nf(v, 2);
   const has = (v) => v != null && !Number.isNaN(v);
   const lastIdx = (arr) => { for (let i = arr.length - 1; i >= 0; i--) if (has(arr[i])) return i; return -1; };
   const ud = (s) => new Date(s + "T00:00:00Z");
   const addDays = (s, k) => new Date(ud(s).getTime() + k * 864e5).toISOString().slice(0, 10);
-  const dayLabel = (s) => fDayY.format(ud(s));
-  const MONTHS = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+  const dayLabel = (s) => fqDate(ud(s), "utc");
   let Q = null;
 
   // ---------------------------------------------------------------- általános rajzoló elemek
@@ -1336,12 +1347,14 @@ function dateTicks(dates, narrow){
     if (d.slice(8) !== "01") return;
     const mo = +d.slice(5, 7);
     if (mo === 1) out.push({i, label:d.slice(0, 4), bold:true});
-    else if (k++ % step === 0) out.push({i, label:MONTHS[mo - 1].slice(0, 3) + "."});
+    else if (k++ % step === 0) out.push({i, label:fqDate(new Date(d + "T00:00:00Z"), "month")});
   });
   return out;
 }
 
 
+  const freqNum = [0, 1, 2, 3].map(d => v => GF.nf(v, d));
+  const hourFormat = new Intl.DateTimeFormat("en-GB", {timeZone:TZ, hour:"2-digit", hourCycle:"h23"});
   let fqWin = 60;
   const days = () => Object.keys(Q.daily).sort();
   function nowSection(){
@@ -1352,16 +1365,16 @@ function dateTicks(dates, narrow){
     if (li >= 0){
       const f = M.mean[li], dev = (f - 50) * 1000, ab = Math.abs(dev);
       const mins = M.min.filter(has), maxs = M.max.filter(has);
-      tiles += tile("Frekvencia (percátlag)", nf3.format(f) + ' <small>Hz</small>', fFull.format(new Date(Date.parse(M.t0) + li * 60000)));
-      tiles += tile("Eltérés 50 Hz-től", signed(dev, nf0) + ' <small>mHz</small>', ab <= 50 ? "a ±50 mHz-es normál sávban" : ab <= 200 ? "a normál sávon kívül" : "a ±200 mHz-es határon túl");
-      tiles += tile("24 órás legkisebb", nf3.format(Math.min(...mins)) + ' <small>Hz</small>', "másodperces érték");
-      tiles += tile("24 órás legnagyobb", nf3.format(Math.max(...maxs)) + ' <small>Hz</small>', "másodperces érték");
+      tiles += tile(tr("Frekvencia (percátlag)", "Frequency (minute mean)"), freqNum[3](f) + ' <small>Hz</small>', freqTime.format(new Date(Date.parse(M.t0) + li * 60000)));
+      tiles += tile(tr("Eltérés 50 Hz-től", "Deviation from 50 Hz"), signed(dev, {format:freqNum[0]}) + ' <small>mHz</small>', ab <= 50 ? tr("a ±50 mHz-es normál sávban", "within the ±50 mHz normal range") : ab <= 200 ? tr("a normál sávon kívül", "outside the normal range") : tr("a ±200 mHz-es határon túl", "beyond ±200 mHz"));
+      tiles += tile(tr("24 órás legkisebb", "24-hour minimum"), (mins.length ? freqNum[3](Math.min(...mins)) : "–") + ' <small>Hz</small>', tr("másodperces érték", "one-second value"));
+      tiles += tile(tr("24 órás legnagyobb", "24-hour maximum"), (maxs.length ? freqNum[3](Math.max(...maxs)) : "–") + ' <small>Hz</small>', tr("másodperces érték", "one-second value"));
     }
   }
-  tiles += tile("A legutóbbi nap szórása", nf1.format(last.std) + ' <small>mHz</small>', dayLabel(ds_[ds_.length - 1]) + (last.cov < 0.95 ? " (a nap még nem teljes)" : ""));
-  tiles += tile("±50 mHz-en kívül", nf1.format(last.out50) + ' <small>%</small>', "ugyanezen a napon");
-  tiles += tile("Legnagyobb df/dt", nf1.format(last.dfdt) + ' <small>mHz/s</small>', "10 s-os átlagok között");
-  host.innerHTML = '<h2>Hálózati frekvencia</h2><p class="hint">A kontinentális európai szinkronterület frekvenciája: az egész területen azonos, ezért nem magyar, hanem kontinentális állapotot mutat. Forrás: Energy-Charts, másodperces felbontás.</p><div class="tiles">' + tiles + '</div>';
+  tiles += tile(tr("A legutóbbi nap szórása", "Latest day’s standard deviation"), freqNum[1](last.std) + ' <small>mHz</small>', dayLabel(ds_[ds_.length - 1]) + (last.cov < 0.95 ? tr(" (a nap még nem teljes)", " (incomplete day)") : ""));
+  tiles += tile(tr("±50 mHz-en kívül", "Outside ±50 mHz"), freqNum[1](last.out50) + ' <small>%</small>', tr("ugyanezen a napon", "on the same day"));
+  tiles += tile(tr("Legnagyobb df/dt", "Maximum df/dt"), freqNum[1](last.dfdt) + ' <small>mHz/s</small>', tr("10 s-os átlagok között", "between 10-second means"));
+  host.innerHTML = '<h2>' + tr("Hálózati frekvencia", "Grid frequency") + '</h2><p class="hint">' + tr("A kontinentális európai szinkronterület frekvenciája: az egész területen azonos, ezért nem magyar, hanem kontinentális állapotot mutat. Forrás: Energy-Charts, másodperces felbontás.", "Frequency in the Continental European synchronous area, from Energy-Charts one-second data.") + '</p><div class="tiles">' + tiles + '</div>';
 }
 
 function minSection(){
@@ -1372,27 +1385,27 @@ function minSection(){
   for (let i = 0; i < n; i++){
     const ts = t0 + i * 60;
     if (ts % 3600 !== 0) continue;
-    const lab = new Intl.DateTimeFormat("hu-HU", {timeZone:TZ, hour:"2-digit", hour12:false}).format(new Date(ts * 1000));
+    const lab = hourFormat.format(new Date(ts * 1000));
     if (+lab % (narrow ? 6 : 3) === 0) ticks.push({i, label:lab + ":00", bold:+lab === 0});
   }
   const flat = (v) => new Array(n).fill(v);
   const ser = [
-    {label:"Percátlag", color:css("--c1"), values:M.mean, w:2.4},
-    {label:"Percminimum", color:css("--c2"), values:M.min, w:1.1},
-    {label:"Percmaximum", color:css("--c4"), values:M.max, w:1.1},
-    {label:"50,00 Hz", color:css("--muted"), values:flat(50), dash:"6 4", w:1.2},
+    {label:tr("Percátlag", "Minute mean"), color:css("--c1"), values:M.mean, w:2.4},
+    {label:tr("Percminimum", "Minute minimum"), color:css("--c2"), values:M.min, w:1.1},
+    {label:tr("Percmaximum", "Minute maximum"), color:css("--c4"), values:M.max, w:1.1},
+    {label:tr("50,00 Hz", "50.00 Hz"), color:css("--muted"), values:flat(50), dash:"6 4", w:1.2},
     {label:"+50 mHz", color:css("--muted"), values:flat(50.05), dash:"2 4", w:1},
     {label:"−50 mHz", color:css("--muted"), values:flat(49.95), dash:"2 4", w:1}
   ];
-  legend("fq_minLegend", [{label:"Percátlag", color:css("--c1")}, {label:"Percminimum", color:css("--c2")}, {label:"Percmaximum", color:css("--c4")}, {label:"50,00 Hz és ±50 mHz", color:css("--muted"), kind:"dash", w:1.4}].map(x => ({...x, kind:x.kind || "line"})));
-  dchart($("fq_minChart"), {n, series:ser, unit:"Hz", zero:false, yMin:49.9, yMax:50.1, height:310, axfmt:nf2h, fmt:nf3.format, ticks,
-    title:i => fFull.format(new Date((t0 + i * 60) * 1000))});
+  legend("fq_minLegend", [{label:tr("Percátlag", "Minute mean"), color:css("--c1")}, {label:tr("Percminimum", "Minute minimum"), color:css("--c2")}, {label:tr("Percmaximum", "Minute maximum"), color:css("--c4")}, {label:tr("50,00 Hz és ±50 mHz", "50.00 Hz and ±50 mHz"), color:css("--muted"), kind:"dash", w:1.4}].map(x => ({...x, kind:x.kind || "line"})));
+  dchart($("fq_minChart"), {n, series:ser, unit:"Hz", zero:false, yMin:49.9, yMax:50.1, height:310, axfmt:nf2h, fmt:freqNum[3], ticks,
+    title:i => freqTime.format(new Date((t0 + i * 60) * 1000))});
 }
 
 const FQWIN = [["14 nap", 14], ["30 nap", 30], ["60 nap", 60], ["180 nap", 180], ["1 év", 365], ["Mind", 99999]];
 function fqWinChips(){
   const host = $("fq_win"), tot = days().length;
-  host.innerHTML = FQWIN.filter(([l, k], i) => k <= 99999 && (k === 99999 || k < tot + 14)).map(([l, k]) => '<button class="chip" type="button" data-k="' + k + '" aria-pressed="' + (fqWin === k) + '">' + l + '</button>').join("") + '<span class="winlabel" style="align-self:center;font-size:13px;color:var(--ink2)">Az elérhető adat: ' + tot + ' nap' + (tot < 365 ? ' (a gyűjtés naponta bővül)' : '') + '</span>';
+  host.innerHTML = FQWIN.filter(([l, k], i) => k <= 99999 && (k === 99999 || k < tot + 14)).map(([l, k]) => '<button class="chip" type="button" data-k="' + k + '" aria-pressed="' + (fqWin === k) + '">' + t(l) + '</button>').join("") + '<span class="winlabel" style="align-self:center;font-size:13px;color:var(--ink2)">' + tr("Elérhető napok: ", "Available days: ") + tot + '</span>';
   host.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { fqWin = +b.dataset.k; dailySection(); histSection(); }));
 }
 function dailySection(){
@@ -1400,65 +1413,70 @@ function dailySection(){
   const ds_ = days().slice(-fqWin), a = ds_[0], b = ds_[ds_.length - 1], dates = [];
   for (let d = a; d <= b; d = addDays(d, 1)) dates.push(d);
   const get = (f) => dates.map(d => Q.daily[d] ? Q.daily[d][f] : null);
-  const narrow = $("fq_stdChart").clientWidth < 520, ticks = dateTicks(dates, narrow), n = dates.length, title = i => dayLabel(dates[i]) + (Q.daily[dates[i]] && Q.daily[dates[i]].cov < 0.95 ? " (nem teljes nap)" : "");
-  dchart($("fq_stdChart"), {n, ticks, title, unit:"mHz", fmt:nf1.format, height:240, series:[{label:"Szórás", color:css("--c1"), values:get("std"), kind:"bar"}]});
-  dchart($("fq_outChart"), {n, ticks, title, unit:"%", fmt:nf1.format, height:240, series:[{label:"±50 mHz-en kívül", color:css("--c2"), values:get("out50"), kind:"bar"}]});
+  const narrow = $("fq_stdChart").clientWidth < 520, ticks = dateTicks(dates, narrow), n = dates.length, title = i => dayLabel(dates[i]) + (Q.daily[dates[i]] && Q.daily[dates[i]].cov < 0.95 ? tr(" (nem teljes nap)", " (incomplete day)") : "");
+  dchart($("fq_stdChart"), {n, ticks, title, unit:"mHz", fmt:freqNum[1], height:240, series:[{label:tr("Szórás", "Standard deviation"), color:css("--c1"), values:get("std"), kind:"bar"}]});
+  dchart($("fq_outChart"), {n, ticks, title, unit:"%", fmt:freqNum[1], height:240, series:[{label:tr("±50 mHz-en kívül", "Outside ±50 mHz"), color:css("--c2"), values:get("out50"), kind:"bar"}]});
   const flat = (v) => new Array(n).fill(v);
-  legend("fq_mmLegend", [{label:"Legnagyobb", color:css("--c4"), kind:"line"}, {label:"Legkisebb", color:css("--c2"), kind:"line"}, {label:"50,00 Hz", color:css("--muted"), kind:"dash", w:1.4}]);
-  dchart($("fq_mmChart"), {n, ticks, title, unit:"Hz", zero:false, yMin:49.9, yMax:50.1, height:280, axfmt:nf2h, fmt:nf3.format, series:[
-    {label:"Legnagyobb", color:css("--c4"), values:get("max"), w:1.8}, {label:"Legkisebb", color:css("--c2"), values:get("min"), w:1.8},
-    {label:"50,00 Hz", color:css("--muted"), values:flat(50), dash:"6 4", w:1.2}]});
+  legend("fq_mmLegend", [{label:tr("Legnagyobb", "Maximum"), color:css("--c4"), kind:"line"}, {label:tr("Legkisebb", "Minimum"), color:css("--c2"), kind:"line"}, {label:tr("50,00 Hz", "50.00 Hz"), color:css("--muted"), kind:"dash", w:1.4}]);
+  dchart($("fq_mmChart"), {n, ticks, title, unit:"Hz", zero:false, yMin:49.9, yMax:50.1, height:280, axfmt:nf2h, fmt:freqNum[3], series:[
+    {label:tr("Legnagyobb", "Maximum"), color:css("--c4"), values:get("max"), w:1.8}, {label:tr("Legkisebb", "Minimum"), color:css("--c2"), values:get("min"), w:1.8},
+    {label:tr("50,00 Hz", "50.00 Hz"), color:css("--muted"), values:flat(50), dash:"6 4", w:1.2}]});
 }
 
 function histSection(){
-  const ds_ = days(), L = Q.hist_labels, nb = L.length, hn = Math.min(fqWin, ds_.length), hlab = "Utolsó " + hn + " nap";
+  const ds_ = days(), L = Q.hist_labels, nb = L.length, hn = Math.min(fqWin, ds_.length), hlab = tr("Utolsó ", "Past ") + hn + tr(" nap", " days");
   const sum = new Array(nb).fill(0);
   ds_.slice(-hn).forEach(d => Q.daily[d].hist.forEach((c, i) => sum[i] += c));
   const tot = sum.reduce((a, b) => a + b, 0), lastH = Q.daily[ds_[ds_.length - 1]].hist, lt = lastH.reduce((a, b) => a + b, 0);
   const pct = sum.map(c => tot ? c / tot * 100 : null), lp = lastH.map(c => lt ? c / lt * 100 : null);
   const ticks = [];
   for (let i = 1; i < nb - 1; i++){ const mhz = (i - 21) * 10; if (mhz % 50 === 0) ticks.push({i, label:(mhz > 0 ? "+" : mhz < 0 ? "−" : "") + Math.abs(mhz), bold:mhz === 0}); }
-  legend("fq_histLegend", [{label:hlab, color:css("--c1")}, {label:"Legutóbbi nap (" + dayLabel(ds_[ds_.length - 1]) + ")", color:css("--c2"), kind:"line"}]);
-  dchart($("fq_histChart"), {n:nb, unit:"%", fmt:nf2.format, height:280, ticks,
-    title:i => "Eltérés: " + L[i] + " mHz",
-    series:[{label:hlab, color:css("--c1"), values:pct, kind:"bar"}, {label:"Legutóbbi nap", color:css("--c2"), values:lp, w:2}]});
+  legend("fq_histLegend", [{label:hlab, color:css("--c1")}, {label:tr("Legutóbbi nap (", "Latest day (") + dayLabel(ds_[ds_.length - 1]) + ")", color:css("--c2"), kind:"line"}]);
+  dchart($("fq_histChart"), {n:nb, unit:"%", fmt:freqNum[2], height:280, ticks,
+    title:i => tr("Eltérés: ", "Deviation: ") + L[i] + " mHz",
+    series:[{label:hlab, color:css("--c1"), values:pct, kind:"bar"}, {label:tr("Legutóbbi nap", "Latest day"), color:css("--c2"), values:lp, w:2}]});
   // az eltérés nagysága szerinti arányok: a 10 mHz-es sávok összegzése
-  let html = '<table><thead><tr><th>Eltérés 50 Hz-től</th><th class="r">Az idő %-ában</th><th class="r hide-sm">Percben naponta (átlag)</th></tr></thead><tbody>';
+  let html = '<table><thead><tr><th>' + tr("Eltérés 50 Hz-től", "Deviation from 50 Hz") + '</th><th class="r">' + tr("Az idő %-ában", "Share of time (%)") + '</th><th class="r hide-sm">' + tr("Percben naponta (átlag)", "Minutes per day (mean)") + '</th></tr></thead><tbody>';
   [50, 100, 150, 200].forEach(T => {
     let c = 0; sum.forEach((v, i) => { if (i >= 21 + T / 10 || i <= 20 - T / 10) c += v; });
-    const share = tot ? c / tot : 0;
-    html += '<tr><td class="nm">több mint ±' + T + ' mHz</td><td class="r num">' + (share * 100 < 0.1 ? nf2.format(share * 100) : nf1.format(share * 100)) + '</td><td class="r num hide-sm">' + nf1.format(share * 1440) + '</td></tr>';
+    const share = tot ? c / tot : null;
+    html += '<tr><td class="nm">' + tr("több mint ±", "beyond ±") + T + ' mHz</td><td class="r num">' + (share == null ? "–" : freqNum[share * 100 < 0.1 ? 2 : 1](share * 100)) + '</td><td class="r num hide-sm">' + (share == null ? "–" : freqNum[1](share * 1440)) + '</td></tr>';
   });
-  $("fq_tailTable").innerHTML = html + '</tbody></table><p class="note">A normál sáv ±50 mHz; a kontinentális európai szinkronterületen a frekvenciatartó tartalék (FCR) a ±200 mHz-es eltérésnél aktiválódik teljesen. A pontos küszöbértékeket a rendszerirányítási uniós rendelet (SO GL) rögzíti.</p>';
+  $("fq_tailTable").innerHTML = html + '</tbody></table><p class="note">' + tr("A normál sáv ±50 mHz; a kontinentális európai szinkronterületen a frekvenciatartó tartalék (FCR) a ±200 mHz-es eltérésnél aktiválódik teljesen. A pontos küszöbértékeket a rendszerirányítási uniós rendelet (SO GL) rögzíti.", "The normal range is ±50 mHz. The Continental European FCR full-activation deviation is ±200 mHz. Thresholds are set out in the EU System Operation Guideline.") + '</p>';
 }
 
 function eventsSection(){
   const host = $("fq_cEvents"), ds_ = days();
   const rows = ds_.map(d => { const x = Q.daily[d], lo = 50 - x.min, hi = x.max - 50; return {d, x, dev:Math.max(lo, hi), low:lo >= hi}; }).sort((a, b) => b.dev - a.dev).slice(0, 8);
-  let html = '<h2>A legnagyobb kilengések</h2><p class="hint">Azok a napok, amelyeken a frekvencia a legtávolabb került az 50 Hz-től. A mély beesés általában egy nagy termelőegység vagy összeköttetés kiesésére utal, a hirtelen emelkedés a termelés vagy a fogyasztás hirtelen megszűnésére. Az okot a rendszerüzemeltetők jelentései és a kiesési adatok (lásd feljebb) tudják megmutatni.</p><div class="tbl"><table><thead><tr><th>Nap (UTC)</th><th class="r">Szélsőérték, Hz</th><th class="r">Eltérés, mHz</th><th>Időpont (budapesti)</th><th class="r hide-sm">Legnagyobb df/dt, mHz/s</th></tr></thead><tbody>';
+  let html = '<h2>' + tr("A legnagyobb kilengések", "Largest deviations") + '</h2><p class="hint">' + tr("Azok a napok, amelyeken a frekvencia a legtávolabb került az 50 Hz-től. A mély beesés általában egy nagy termelőegység vagy összeköttetés kiesésére utal, a hirtelen emelkedés a termelés vagy a fogyasztás hirtelen megszűnésére. Az okot a rendszerüzemeltetők jelentései és a kiesési adatok (lásd feljebb) tudják megmutatni.", "Days with the greatest deviation from 50 Hz. Operator reports and outage records provide context for the cause.") + '</p><div class="tbl"><table><thead><tr><th>' + tr("Nap (UTC)", "Day (UTC)") + '</th><th class="r">' + tr("Szélsőérték, Hz", "Extreme, Hz") + '</th><th class="r">' + tr("Eltérés, mHz", "Deviation, mHz") + '</th><th>' + tr("Időpont (budapesti)", "Time (Budapest)") + '</th><th class="r hide-sm">' + tr("Legnagyobb df/dt, mHz/s", "Maximum df/dt, mHz/s") + '</th></tr></thead><tbody>';
   rows.forEach(r => {
     const f = r.low ? r.x.min : r.x.max, ts = r.low ? r.x.min_ts : r.x.max_ts;
-    html += '<tr><td class="nm">' + dayLabel(r.d) + '</td><td class="r num">' + nf3.format(f) + '</td><td class="r num"><b>' + signed((f - 50) * 1000, nf0) + '</b></td><td>' + fFull.format(new Date(ts)) + (r.low ? ", beesés" : ", emelkedés") + '</td><td class="r num hide-sm">' + nf1.format(r.x.dfdt) + '</td></tr>';
+    html += '<tr><td class="nm">' + dayLabel(r.d) + '</td><td class="r num">' + freqNum[3](f) + '</td><td class="r num"><b>' + signed((f - 50) * 1000, {format:freqNum[0]}) + '</b></td><td>' + freqTime.format(new Date(ts)) + (r.low ? tr(", beesés", ", drop") : tr(", emelkedés", ", rise")) + '</td><td class="r num hide-sm">' + freqNum[1](r.x.dfdt) + '</td></tr>';
   });
-  host.innerHTML = html + '</tbody></table></div><p class="note">A df/dt a 10 másodperces átlagok közötti legnagyobb változás. Minél kisebb a rendszer tehetetlensége (kevesebb forgó tömeg, több inverteres termelés), adott teljesítményhiánynál annál nagyobb a változási sebesség.</p>';
+  host.innerHTML = html + '</tbody></table></div><p class="note">' + tr("A df/dt a 10 másodperces átlagok közötti legnagyobb változás. Minél kisebb a rendszer tehetetlensége (kevesebb forgó tömeg, több inverteres termelés), adott teljesítményhiánynál annál nagyobb a változási sebesség.", "The df/dt indicator uses changes between 10-second means. For the same power imbalance, lower inertia gives a larger initial rate of change.") + '</p>';
 }
 
 
 
   function render(){
-    if (!Q){ ["fq_cMin","fq_cDaily","fq_cHist","fq_cEvents"].forEach(id => $(id).style.display = "none"); return; }
+    if (!Q){
+      ["fq_cMin","fq_cDaily","fq_cHist","fq_cEvents"].forEach(id => $(id).style.display = "none");
+      $("fq_cNow").innerHTML = "<h2>" + tr("Hálózati frekvencia", "Grid frequency") + '</h2><p class="nodata">' +
+        tr("A frekvenciaadat jelenleg nem érhető el.", "Frequency data is currently unavailable.") + '</p>';
+      return;
+    }
     ["fq_cMin","fq_cDaily","fq_cHist","fq_cEvents"].forEach(id => $(id).style.display = "");
     nowSection(); minSection(); dailySection(); histSection(); eventsSection();
   }
   async function load(){
-    const demo = new URLSearchParams(location.search).get("demo");
+    const demo = new URLSearchParams(location.search).has("demo");
     try {
       const j = await getJson(demo ? "demo-frequency.json" : "frequency.json");
       Q = j && j.daily && Object.keys(j.daily).length ? j : null;
     } catch (e) { Q = null; }
-    if (!Q) $("fq_cNow").innerHTML = '<h2>Hálózati frekvencia</h2><div class="nodata">A frekvenciaadat még nem érhető el. A <code>frequency.json</code> az adatfrissítő workflow következő sikeres futásakor jelenik meg, a visszamenőleges napok néhány óra alatt töltődnek fel.</div>';
     render();
   }
+  document.addEventListener("gf-language", render);
   return {load, render};
 })();
 
