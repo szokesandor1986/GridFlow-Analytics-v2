@@ -181,10 +181,11 @@
     var M = root.GFMap, D = root.GFMapData, N = root.GFNow, A = d.agsi, dates = A.dates, names = Object.assign({}, d.lng && d.lng.names, A.names);
     host.setAttribute("data-i18n-ignore", "");
     function country(code, fallback) {
-      return (tr(false, true) && /^[A-Z]{2}$/.test(code) ? englishRegions.of(code) : null) || names[code] || fallback || code;
+      return (tr(false, true) && /^[A-Z]{2}$/.test(code) ? englishRegions.of(code) : null) || fallback || names[code] || code;
     }
     var st = { tab: "storage", i: dates.length - 1, sel: "HU", playing: false }, huRings = M.parsePath(D.hu);
-    var flows = d.flows && d.flows.points && d.flows.points.length ? d.flows : null, lng = d.lng && d.lng.fac && d.lng.fac.length ? d.lng : null;
+    var flows = d.flows?.days?.length && d.flows?.points?.length ? d.flows : null;
+    var lng = d.lng?.fac_dates?.length && d.lng?.fac?.length ? d.lng : null;
     var theme = function () { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; };
     var pipes = root.GFGasPipes && root.GFGasPipes.lines && root.GFGasPipes.lines.length ? root.GFGasPipes : null;
     var tabs = TABS.filter(function (t) { return t[0] === "storage" || (t[0] === "flows" && flows) || (t[0] === "lng" && lng) || (t[0] === "pipes" && pipes); });
@@ -313,7 +314,7 @@
         }
       });
       // földalatti tárolók: a magyar tárolók közös nettó kivétele (vagy betáplálása), tárolónként azonos arányban (a tárolónkénti adat itt nincs)
-      var hs = A.series.HU, ai = G.idxOf(dates, iso()), net0 = hs && hs.inj && hs.wdr ? G.dayBalance(null, -1, G.valueAt(hs.inj, ai, 0), G.valueAt(hs.wdr, ai, 0)).stNet : null;
+      var hs = A.series.HU, ai = G.idxOf(dates, iso()), net0 = dates[ai] === iso() && hs?.inj && hs?.wdr ? G.dayBalance(null, -1, G.valueAt(hs.inj, ai, 0), G.valueAt(hs.wdr, ai, 0)).stNet : null;
       var stors = (pipes.sites || []).filter(function (x) { return x.k === "stor" && x.x > 16 && x.x < 23 && x.y > 45.6 && x.y < 48.7; });
       if (num(net0) && Math.abs(net0) >= 1 && stors.length) stors.forEach(function (s0) {
         var part = Math.abs(net0) / stors.length, nm = s0.n;
@@ -551,6 +552,10 @@
         if (button) button.setAttribute("aria-label", tr(z[1], z[2]));
       });
       map.tip.hide();
+      map.svg.querySelectorAll(".gm-cn[data-c]").forEach(function (label) {
+        var code = label.dataset.c;
+        label.textContent = country(code, D.countries[code]?.name);
+      });
       $("#gzHelp").textContent = tr(...HELP[st.tab]);
       setSrc(); legend(); update();
     }
