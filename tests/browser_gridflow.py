@@ -231,7 +231,7 @@ def check(browser, url, width, theme):
     gas('#gz_cWin [data-k="30"]').click()
     assert gas("#gz_cWin").evaluate("e => getComputedStyle(e).position") == ("static" if width <= 640 else "sticky")
     gas("#gz_areaChips").get_by_role("button", name="Germany", exact=True).click()
-    gas("#gz_flowMap svg").wait_for()
+    gas("#gz_flowMap > svg[role=img]").wait_for()
     gas("#gz_mapSlider").press("ArrowLeft")
     gas_date = gas("#gz_mapSlider").input_value()
     assert gas("#gz_cSeason h2").inner_text() == "Storage fullness by gas year"
