@@ -192,6 +192,7 @@ ul.lim li{margin:3px 0}
   if (query("dp") == null) S.dp = AREAS[S.area].dp;
   S.sens = Math.round(GI.clampSens(S.sens / 100) * 100);
   let D = null, D90 = null, LAST = null, token = 0, resetSeries = true;
+  let manifest = null, availabilityKnown = false;
   const dashEst = GFQ.lineStyle("estimated").dash;
 
   function writeUrl() {
@@ -250,7 +251,7 @@ ul.lim li{margin:3px 0}
     });
     return out.length ? out : null;
   }
-  const labelsOf = (t) => t.map((k) => GFHist.labelHour(k));
+  const labelsOf = (times) => times.map(stampOf);
   const longOf = (t) => (i) => stampOf(t[i]) + tr(" (budapesti idő)", " (Budapest time)");
   const hasAny = (a) => a.some((v) => v != null);
   function msg(id, text) { $(id).innerHTML = '<div class="nodata">' + esc(text) + "</div>"; }
@@ -339,8 +340,16 @@ ul.lim li{margin:3px 0}
       [tr("Legkisebb érték az ablakban", "Minimum in the selected window"), nf(st.min, 0) + " <small>GWs</small>", stampOf(D.t[st.imin]) + " · RoCoF: " + nf(GI.rocof(st.min, S.dp), 3) + " Hz/s"]
     ];
     if (nz) tiles.push([tr("Az összegben szereplő zónák", "Zones included"), esc(nz), tr("az óra érvényes, ha minden törzszóna érvényes", "an hour requires data from every core zone")]);
-    host.innerHTML = '<h2>' + tr("Legutóbbi érvényes óra – ", "Latest valid hour – ") + esc(t(AREAS[S.area].name)) + '</h2><div class="gqrow" style="margin-bottom:12px">' + chips + '</div><div class="tiles">' +
-      tiles.map((t) => '<div class="tile"><div class="k">' + esc(t[0]) + '</div><div class="n num">' + t[1] + '</div><div class="s">' + esc(t[2]) + "</div></div>").join("") + "</div>";
+    const archiveTime = Date.parse(manifest?.generated_utc);
+    const ageDays = LAST ? Math.floor((archiveTime - LAST.t * 1000) / 864e5) : 0;
+    const ageNote = !manifest?.demo && ageDays > 0 ? '<p class="note inertia-age">' +
+      tr("Az utolsó érvényes óra és az archívum frissítése között eltelt teljes napok: ",
+         "Full days between the latest valid hour and the archive refresh: ") + nf(ageDays, 0) +
+      ". " + tr("Az archívum frissítése: ", "Archive refreshed: ") + esc(stampOf(archiveTime / 1000)) + '</p>' : "";
+    host.innerHTML = '<h2>' + tr("Legutóbbi érvényes óra – ", "Latest valid hour – ") + esc(t(AREAS[S.area].name)) +
+      '</h2><div class="gqrow" style="margin-bottom:12px">' + chips + '</div><div class="tiles">' +
+      tiles.map((t) => '<div class="tile"><div class="k">' + esc(t[0]) + '</div><div class="n num">' + t[1] +
+        '</div><div class="s">' + esc(t[2]) + "</div></div>").join("") + "</div>" + ageNote;
   }
 
   function renderE() {
@@ -506,13 +515,13 @@ ul.lim li{margin:3px 0}
     const a = GFHist.avail(S.area, "inertia");
     if (!a) return;
     try {
-      LAST = await lastHour(S.area);
+      const latest = await lastHour(S.area);
       if (tok !== token) return;
-      if (!LAST) { D = null; D90 = null; $("cNow").innerHTML = '<h2>' + tr("Legutóbbi érték", "Latest value") + '</h2><div class="nodata">' + tr("A kiválasztott területnek még nincs érvényes órája.", "No valid hours for the selected area.") + '</div>'; return; }
-      const w = WINS.find((x) => x[0] === S.win) || WINS[1], to = LAST.t + 3600;
+      if (!latest) { LAST = null; D = null; D90 = null; $("cNow").innerHTML = '<h2>' + tr("Legutóbbi érték", "Latest value") + '</h2><div class="nodata">' + tr("A kiválasztott területnek még nincs érvényes órája.", "No valid hours for the selected area.") + '</div>'; return; }
+      const w = WINS.find((x) => x[0] === S.win) || WINS[1], to = latest.t + 3600;
       const [windowData, recentData] = await Promise.all([loadWindow(S.area, to - w[2] * 3600, to), loadWindow(S.area, to - 2160 * 3600, to)]);
       if (tok !== token) return;
-      D = windowData; D90 = recentData;
+      LAST = latest; D = windowData; D90 = recentData;
       renderFast(); renderInv(); renderLong(); renderHeat(); renderZones(); renderRef();
     } catch (err) {
       if (tok !== token) return;
@@ -520,7 +529,6 @@ ul.lim li{margin:3px 0}
     }
   }
 
-  let manifest = null, availabilityKnown = false;
   function showState() {
     if (!availabilityKnown) return;
     const ok = manifest && Object.keys(AREAS).some((k) => GFHist.avail(k, "inertia"));

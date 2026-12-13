@@ -203,6 +203,7 @@ def check(browser, url, width, theme):
     indicator.click()
     assert "bal-ind=imb_short_avg" in p.url and p.url.endswith("#halozat") and "lang=en" in p.url
     assert stress.locator("#detTitle").inner_text() == "Shortfall imbalance price, daily mean"
+    assert "at least 30 prior days are required" in stress.locator("#cHow").inner_text()
     network.locator('details.mod-fold').filter(has=loc('.mod[data-src="forgotomeg.html"]')).locator(":scope > summary").click()
     inertia = network.locator('.mod[data-src="forgotomeg.html"]')
     inertia.locator("#chE svg").first.wait_for()
@@ -211,12 +212,15 @@ def check(browser, url, width, theme):
     inertia.locator("#dpChips").get_by_role("button", name="1,000 MW").click()
     assert "inertia-dp=1000" in p.url and "bal-ind=imb_short_avg" in p.url
     assert "Estimated rotational energy" in inertia.locator("#chE").get_attribute("aria-label")
+    assert "The model uses H = 0 for solar and wind plants." in inertia.locator("#cHow").inner_text()
+    assert inertia.locator(".inertia-age").count() == 0
     p.evaluate("GFI18n.set('hu')")
     assert "Percátlag" in technical.locator("#fq_minLegend").inner_text()
     assert technical.locator('#fq_win [data-k="14"]').get_attribute("aria-pressed") == "true"
     assert stress.locator("#detTitle").inner_text() == "Hiány-oldali eltérési ár, napi átlag"
     assert indicator.get_attribute("aria-pressed") == "true"
     assert "Becsült forgó tömeg" in inertia.locator("#chE").get_attribute("aria-label")
+    assert "A nap- és szélerőművek H értéke nulla." in inertia.locator("#cHow").inner_text()
     assert "1" in inertia.locator('#dpChips [aria-pressed="true"]').inner_text()
     p.evaluate("GFI18n.set('en')")
     assert "Minute mean" in technical.locator("#fq_minLegend").inner_text()

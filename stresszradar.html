@@ -92,7 +92,7 @@ ul.lim li{margin:3px 0}
       <li><b>Nem index.</b> A mutatók között nincs súlyozás és összegzés. Az, hogy egyszerre több is kiugró, érdekes, de nem bizonyít okot: a mutatók részben ugyanabból a rendszerhelyzetből erednek (együttjárás, nem ok-okozat).</li>
       <li><b>Hiányzó adat.</b> Ha egy közlés hiányzik, a nap üres marad, nem nulla. A napi érték a közölt negyedórákból készül.</li>
       <li><b>Közlési késés.</b> Az ENTSO-E Transparency Platformon a kiegyenlítő energia adatai az üzemeltetők közlésétől függően késve érkeznek meg, ezért a legutóbbi napok hiányosak lehetnek.</li>
-      <li><b>Mértékegység.</b> Az eltérés mennyiségének mértékegységét (MW) az első éles futáson ellenőrizzük.</li>
+      <li><b>Mértékegység.</b> Az adattár az eltérés mennyiségét MW-ban jelöli. Az eredeti forrásmezők és a mértékegység megfeleltetését külön kell ellenőrizni.</li>
     </ul>
     <p class="note">A módszertan és a források a <a href="modszertan.html#stresszradar">Módszertan és adatforrások</a> oldal „Kiegyenlítő energia” szakaszában találhatók.</p>
   </section>
@@ -140,6 +140,12 @@ ul.lim li{margin:3px 0}
     en: new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", month:"short", day:"numeric"})
   };
   const dayLabel = (k) => dayFormat[tr("hu", "en")].format(new Date(k + "T00:00:00Z"));
+  const hourFormat = {
+    hu: new Intl.DateTimeFormat("hu-HU", {timeZone:"Europe/Budapest", year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}),
+    en: new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Budapest", year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"})
+  };
+  const hourLabel = (epoch) => hourFormat[tr("hu", "en")].format(new Date(epoch * 1000));
+
 
   // ------------------------------------------------------------ adat: napi szint, 2024-től
   async function loadDaily() {
@@ -221,7 +227,7 @@ ul.lim li{margin:3px 0}
     if (p80 != null) series.push({ id: "p80", label: tr("80. percentilis (a korábbi napok alapján)", "80th percentile (previous days)"), values: vv.map(() => p80), color: "var(--c2)", dash: "5 4" });
     if (p95 != null) series.push({ id: "p95", label: tr("95. percentilis", "95th percentile"), values: vv.map(() => p95), color: "var(--c3, var(--c2))", dash: "2 3" });
     const tk = []; keys.forEach((k, j) => { if (k.slice(8) === "01" && (keys.length <= 400 || k.slice(5, 7) % 3 === 1)) tk.push({ i: j, label: k.slice(0, 7).replace("-", ".") }); });
-    GFChart.line($("chDet"), { labels: keys.map(dayLabel), series: series, unit: i.unit, dec: i.dec, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => keys[j], height: 300, title: t(i.label), resetHidden: reset });
+    GFChart.line($("chDet"), { labels: keys, series: series, unit: i.unit, dec: i.dec, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => keys[j], height: 300, title: t(i.label), resetHidden: reset });
     $("detNote").textContent = e.p80 == null ?
       tr("A küszöbökhöz szükséges korábbi napok száma: ", "Prior days needed to calculate thresholds: ") + GS.MIN_DAYS :
       tr("A vizsgált nap előtti 80. és 95. percentilis: ", "80th and 95th percentiles before the selected day: ") +
@@ -240,7 +246,7 @@ ul.lim li{margin:3px 0}
       const ser = ids.map((id) => ({ id: id, label: t(meta.series[id]), values: r.series[id], dash: dashPub, bold: id === i.series })).filter((s) => hasAny(s.values));
       if (!ser.length) { msg("chHr", tr("Az elmúlt 7 napra nincs közlés.", "No reports for the past seven days.")); return; }
       const tk = []; r.keys.forEach((k, j) => { if (GFHist.hourOfDay(k) === 0) tk.push({ i: j, label: dayLabel(GFHist.day(k)) }); });
-      GFChart.line($("chHr"), { labels: r.keys.map((k) => GFHist.labelHour(k)), series: ser, unit: meta.unit, dec: 0, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => GFHist.longHour(r.keys[j]) + tr(" (helyi idő)", " (Budapest time)"), height: 280, title: t(meta.label), resetHidden: reset });
+      GFChart.line($("chHr"), { labels: r.keys.map(hourLabel), series: ser, unit: meta.unit, dec: 0, ticks: tk.length ? tk : null, tickPx: 70, minTickPx: 65, longLabel: (j) => hourLabel(r.keys[j]) + tr(" (helyi idő)", " (Budapest time)"), height: 280, title: t(meta.label), resetHidden: reset });
     } catch (err) { if (tok === token) msg("chHr", tr("Az óránkénti adat nem tölthető be.", "Hourly data is unavailable.")); }
   }
 
