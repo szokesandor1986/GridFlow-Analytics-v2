@@ -110,9 +110,12 @@
 
   function readUrl() { for (const k of Object.keys(S)) if (qs.has(k) && k !== "demo") S[k] = qs.get(k); }
   function writeUrl() {
-    const p = new URLSearchParams(); if (DEMO) p.set("demo", "1"); if (qs.get("hist") === "off") p.set("hist", "off");
-    Object.keys(S).forEach((k) => { if (S[k]) p.set(k, S[k]); });
-    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : "") + location.hash);
+    const url = new URL(location.href);
+    for (const [key, value] of Object.entries(S)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(history.state, "", url);
   }
   const el = (id) => $(id);
   function fill(sel, opts, val) {
@@ -158,7 +161,7 @@
     const meta = GFHist.catalog().cats[cat], o = [["avg", "Átlag"]];
     if (res === "h" || res === "q") {
       if (meta.unit === "MW") o.push(["energy", "Energia (GWh)"]);
-      if (cat === "price_da") o.push(["neg", "Negatív árú órák száma"]);
+      if (cat === "price_da") o.push(["neg", res === "q" ? "Negatív árú negyedórák" : "Negatív árú órák száma"]);
       return o;
     }
     if (cat !== "ramp" || true) { o.push(["min", "Legkisebb"], ["max", "Legnagyobb"]); }
@@ -323,7 +326,15 @@
     }
     el("qline").innerHTML = `<span>Minőség: ${qh}</span><span>${missing}</span>${part}<span>Utolsó adat: ${GF.esc(GFHist.longHour(av.last))}</span>`;
     let q15 = "";
-    if (q.res === "q" && q.keys.length) q15 = q.native15_from == null ? " A negyedórás rács az óránkénti adatot négy negyedórára ismétli, nem interpolál." : ` Natív negyedórás adat ettől: ${GFHist.longHour(q.native15_from)}; ez előtt az óránkénti érték ismétlődik a négy negyedórán, nem interpolál.`;
+    if (q.res === "q" && q.keys.length && !q.overlay && !q.cmpSeries) {
+      const en = window.GFI18n?.language === "en";
+      const nativeSlots = q.keys.filter(key => (q.native15_ranges || []).some(r => key >= r.from && key < r.until)).length;
+      q15 = en
+        ? " Native quarter-hour provenance is recorded for " + nativeSlots + "/" + q.keys.length +
+          " slots. The remaining slots have unverified provenance. Counts describe provenance only."
+        : " A natív negyedórás eredet " + nativeSlots + "/" + q.keys.length +
+          " időponthoz dokumentált. A többi eredete nem igazolt. Az arány az eredetet jelzi.";
+    }
     el("srcline").textContent = `Forrás: ${meta.source}. Mértékegység: ${q.unit}.${q15}`;
     const msgs = [];
     if (GFHist.mode() === "monthly") msgs.push("Az óránkénti történeti adattár még nem készült el, ezért csak a havi és az éves összesítések látszanak (a havi összesítésből számolva). A visszatöltés lefutása után ugyanez az oldal napi, órás és negyedórás nézetet is ad.");

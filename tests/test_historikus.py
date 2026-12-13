@@ -114,11 +114,12 @@ class Page:
 
 
 def run(base, browser):
-    u = base + "/historikus.html?demo=1&modul=1"
+    u = base + "/historikus.html?demo=1&modul=1&lang=en"
 
     print("[alapnézet]")
     p = Page(browser, u)
     check(not p.errs, "nincs JS-, konzol- vagy kérési hiba: %s" % p.errs[:3])
+    check('lang=en' in p.pg.url, 'a nyelvi URL-paraméter megmarad')
     check(p.has_svg(), "az alapnézetben van ábra")
     check("Termelés" in p.pg.inner_text("#mainTitle"), "a cím a kategóriát és az országot mutatja: " + p.pg.inner_text("#mainTitle"))
     check("Minőség" in p.pg.inner_text("#qline") and "Utolsó adat" in p.pg.inner_text("#qline"), "a minőségsor és az utolsó adat látszik")

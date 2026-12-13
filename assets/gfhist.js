@@ -124,13 +124,20 @@ window.GFHist = (function createReader() {
     var e0 = midnight(o.from), e1 = midnight(addDays(o.to, 1)), y0 = +dayOf(e0).slice(0, 4), y1 = +dayOf(e1 - 1).slice(0, 4), years = [];
     for (var y = y0; y <= y1; y++) if (step === 900 ? (a.q_years || []).indexOf(y) >= 0 : (a.years || []).indexOf(y) >= 0) years.push(y);
     return Promise.all(years.map(function (y) { return H.partition(o.zone, o.cat, y, step); })).then(function (parts) {
-      var keys = [], series = {}, nat = null;
+      var keys = [], series = {}, nativeRanges = [];
       ids.forEach(function (id) { series[id] = []; });
       parts.forEach(function (p) {
-        if (p.native15_from != null) nat = nat == null ? p.native15_from : Math.min(nat, p.native15_from);
         // Csak az első és az utolsó mért óra közötti rész kerül vissza: a még be nem következett órák nem "hiányzó" adatok.
         var lo = Math.max(e0, a.first != null ? a.first : e0), hi = Math.min(e1, a.last != null ? a.last + 3600 : e1);
         var i0 = Math.max(0, Math.ceil((lo - p.t0) / p.step)), i1 = Math.min(p.n, Math.ceil((hi - p.t0) / p.step));
+        // Provenance is local to the partition. Legacy epoch sentinels do not establish native resolution.
+        if (step === 900 && p.step === step && Number.isInteger(p.native15_from) &&
+            p.native15_from >= p.t0 && p.native15_from < p.t0 + p.n * step &&
+            (p.native15_from - p.t0) % step === 0) {
+          var from = Math.max(p.t0 + i0 * step, p.native15_from);
+          var until = p.t0 + i1 * step;
+          if (from < until) nativeRanges.push({from: from, until: until});
+        }
         for (var i = i0; i < i1; i++) {
           keys.push(p.t0 + i * p.step);
           ids.forEach(function (id) {
@@ -141,7 +148,7 @@ window.GFHist = (function createReader() {
           });
         }
       });
-      return { res: o.res, keys: keys, series: series, n: null, h: null, unit: stat === "energy" ? "GWh" : stat === "neg" ? "óra" : meta.unit, cat: o.cat, last: a.last, per: "h", stat: stat, agg: meta.agg, step: step, native15_from: nat };
+      return { res: o.res, keys: keys, series: series, n: null, h: null, unit: stat === "energy" ? "GWh" : stat === "neg" ? (step === 900 ? "negyedóra" : "óra") : meta.unit, cat: o.cat, last: a.last, per: step === 900 ? "q" : "h", stat: stat, agg: meta.agg, step: step, native15_from: nativeRanges[0]?.from ?? null, native15_ranges: nativeRanges };
     });
   }
 
