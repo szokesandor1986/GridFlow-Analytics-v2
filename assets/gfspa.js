@@ -145,7 +145,8 @@
     });
     var prev = box.previousElementSibling, nav = prev && prev.classList && prev.classList.contains("fold-nav") && prev.hasAttribute("data-auto") ? prev : null;
     if (cards.length < 4) { if (nav) nav.remove(); return; }
-    if (!nav) { nav = document.createElement("nav"); nav.className = "fold-nav"; nav.setAttribute("data-auto", ""); nav.setAttribute("aria-label", "Ugrás a részhez"); box.parentNode.insertBefore(nav, box); nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-goto]"); if (!b) return; var t = document.getElementById(b.getAttribute("data-goto")); if (!t) return; var rm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches; t.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); }); }
+    if (!nav) { nav = document.createElement("nav"); nav.className = "fold-nav"; nav.setAttribute("data-auto", ""); box.parentNode.insertBefore(nav, box); nav.addEventListener("click", function (e) { var b = e.target.closest("button[data-goto]"); if (!b) return; var t = Array.from(box.querySelectorAll("[id]")).find(function (card) { return card.id === b.getAttribute("data-goto"); }); if (!t) return; var rm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches; t.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); }); }
+    nav.setAttribute("aria-label", root.GFI18n?.t("Ugrás a részhez") || "Ugrás a részhez");
     var seen = {}, html = "";
     cards.forEach(function (c) {
       var l = S.navLabel(c.querySelector("h2, h3").textContent); if (seen[l]) return; seen[l] = 1;
@@ -230,6 +231,16 @@
       head.appendChild(p);
     });
   };
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("gf-language", function () {
+      requestAnimationFrame(function () {
+        document.querySelectorAll(".mod[data-nav]").forEach(function (box) {
+          if (box.__mounted && box.offsetHeight) S.nav(box);
+        });
+      });
+    });
+  }
 
   if (typeof module !== "undefined" && module.exports) module.exports = S;
   root.GFSpa = S;

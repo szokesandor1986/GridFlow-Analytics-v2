@@ -39,6 +39,7 @@ nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 nav.tabs a{padding:7px 14px;border-radius:999px;border:1px solid var(--grid);color:var(--ink2);text-decoration:none;font-size:14px;background:var(--surface)}
 nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--ink2);font-weight:650}
 .card[data-src]::after{content:"Forrás: " attr(data-src);display:block;margin-top:14px;padding-top:8px;border-top:1px solid var(--grid);color:var(--muted);font-size:12px;line-height:1.4}
+.card[data-src-en]:lang(en)::after{content:"Source: " attr(data-src-en)}
 text{font-family:inherit}
 .card .hint{margin:0 0 14px;color:var(--ink2);font-size:14px;max-width:90ch}
 .chip i{display:inline-block;width:10px;height:10px;border-radius:3px}

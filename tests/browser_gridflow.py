@@ -180,9 +180,44 @@ def check(browser, url, width, theme):
     pipes.click()
     assert "Actual pipeline flows are unavailable." in loc("#gzSel").inner_text()
     assert loc("#gzMap .gz-pp").count() > 0
+    assert "Compressor station" in loc("#gzLegend").inner_text()
+    legend = loc("#gzLegend").bounding_box()
+    gas_map = loc("#gzMap").bounding_box()
+    if width <= 560:
+        assert legend["y"] >= gas_map["y"] + gas_map["height"]
+    else:
+        assert legend["y"] < gas_map["y"] + gas_map["height"]
     assert "synthetic demo data" in loc("#gzSrc").inner_text()
     settle()
     snapshot("#gzHost", "gas-pipes")
+    network = loc("#halozat")
+    assert "How the grid balances generation and demand" in network.locator(".sec-sub").inner_text()
+    assert "Generation and demand (ENTSO-E)" in network.locator(".sec-data").inner_text()
+    gas = loc('#gaz .mod[data-src="foldgaz.html"]').locator
+    loc("#gaz details.mod-fold > summary").first.click()
+    gas("#gz_areaChips button").first.wait_for()
+    gas('#gz_cWin [data-k="30"]').click()
+    gas("#gz_areaChips").get_by_role("button", name="Germany", exact=True).click()
+    gas("#gz_flowMap svg").wait_for()
+    gas("#gz_mapSlider").press("ArrowLeft")
+    gas_date = gas("#gz_mapSlider").input_value()
+    assert gas("#gz_cSeason h2").inner_text() == "Storage fullness by gas year"
+    assert "Source: GIE AGSI+" in gas("#gz_cSeason").evaluate("e => getComputedStyle(e, '::after').content")
+    assert gas("#gz_flowTable th").first.inner_text() == "Border point"
+    assert "Demo data" in gas("#meta").inner_text()
+    p.evaluate("GFI18n.set('hu')")
+    assert gas("#gz_cSeason h2").inner_text() == "Töltöttség gázévenként"
+    assert "Forrás: GIE AGSI+" in gas("#gz_cSeason").evaluate("e => getComputedStyle(e, '::after').content")
+    assert gas('#gz_areaChips [aria-pressed="true"]').inner_text() == "Németország"
+    assert gas('#gz_cWin [data-k="30"]').get_attribute("aria-pressed") == "true"
+    assert gas("#gz_mapSlider").input_value() == gas_date
+    p.evaluate("GFI18n.set('en')")
+    assert gas('#gz_areaChips [aria-pressed="true"]').inner_text() == "Germany"
+    assert gas("#gz_lngCountries th").first.inner_text() == "Country"
+    assert gas("#gz_cRemit h2").inner_text() == "Gas infrastructure outages reported by HUPX"
+    loc("#gaz .fold-nav[data-auto]").get_by_role("button", name="Storage fullness by gas year").wait_for()
+    settle()
+    snapshot('#gaz .mod[data-src="foldgaz.html"] #gz_cSeason', "gas-year")
     weather = loc('#idojaras .mod[data-src="idojaras.html"]').locator
     loc("#idojaras details.mod-fold > summary").first.click()
     weather("#winChips button").first.wait_for()

@@ -29,6 +29,15 @@
   }
 
   // ------------------------------------------------------------------ tiszta függvények
+  // Közös szökőéves tengely, hogy március 1. minden gázévben ugyanoda kerüljön.
+  G.gasYearDay = function (iso) {
+    var month = +iso.slice(5, 7), day = +iso.slice(8, 10);
+    return (Date.UTC(month >= 10 ? 2023 : 2024, month - 1, day) - Date.UTC(2023, 9, 1)) / 864e5;
+  };
+  G.gasYearDate = function (year, monthDay) {
+    var date = (Number(monthDay.slice(0, 2)) >= 10 ? year : year + 1) + "-" + monthDay;
+    return new Date(date + "T00:00:00Z").toISOString().slice(0, 10) === date ? date : null;
+  };
   // Az iso dátumhoz tartozó index a dates (növekvő ISO-dátumok) listában: a legutolsó nem későbbi nap; ha az első napnál korábbi, vagy üres a lista: -1.
   G.idxOf = function (dates, iso) {
     if (!dates || !dates.length || iso < dates[0]) return -1;
@@ -192,7 +201,7 @@
     host.innerHTML =
       '<div class="wx gz">' +
       '<div class="panel wx-main"><div class="wx-bar"><div class="wx-seg" role="group" aria-label="Térképréteg">' + tabs.map(function (t, i) { return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (i === 0) + '">' + tr(t[1], t[2]) + '</button>'; }).join("") + '</div></div>' +
-      '<div class="wx-mapbox"><div id="gzMap"></div><div class="wx-legend" id="gzLegend" aria-hidden="true"></div>' + (demo ? '<span class="wx-demo">demo adat</span>' : "") + '</div>' +
+      '<div class="wx-mapbox"><div id="gzMap"></div><div class="wx-legend" id="gzLegend"></div>' + (demo ? '<span class="wx-demo">demo adat</span>' : "") + '</div>' +
       '<div class="wx-time"><button type="button" class="wx-play" id="gzPlay" aria-label="Lejátszás">▶</button><div class="wx-chart" id="gzChart"></div><div class="wx-when"><b id="gzWhen"></b><small id="gzKind"></small></div></div>' +
       '<input type="range" class="wx-range" id="gzRange" min="0" max="' + (dates.length - 1) + '" step="1" value="' + st.i + '" aria-label="Nap">' +
       '<p class="wx-help" id="gzHelp"></p></div>' +
@@ -328,13 +337,19 @@
     // ---- jelmagyarázat
     function legend() {
       var th = theme(), stops = [0, 25, 50, 75, 100].map(function (v) { return G.css(G.fillColor(v, th)) + " " + v + "%"; }).join(",");
+      var key = $("#gzLegend");
+      key.classList.toggle("gz-pipe-legend", st.tab === "pipes");
       if (st.tab === "pipes") {
-        $("#gzLegend").innerHTML = "<b>" + tr("Gázvezetékek (OpenStreetMap)", "Gas pipelines (OpenStreetMap)") +
-          '</b><span class="gz-lg2"><i class="hu"></i>FGSZ<i class="tso"></i>' + tr("szomszédos átvitel", "neighbouring transmission") +
-          '<i class="dist"></i>' + tr("egyéb", "other") + '</span><span class="gz-lg2"><s class="c"></s>' +
-          tr("kompresszorállomás", "compressor station") + '<s class="t"></s>' + tr("tároló", "storage") + '</span>' +
-          (flows ? '<span class="gz-lg2"><i class="rin"></i>' + flowDirection("entry") + '<i class="rout"></i>' +
-            flowDirection("exit") + '<i class="rst"></i>' + tr("tároló", "storage") + '</span>' : "");
+        function item(tag, cls, label) {
+          return '<span><' + tag + ' class="' + cls + '" aria-hidden="true"></' + tag + '>' + label + '</span>';
+        }
+        key.innerHTML = "<b>" + tr("Gázvezetékek (OpenStreetMap)", "Gas pipelines (OpenStreetMap)") +
+          '</b><div class="gz-lg2">' + item("i", "hu", "FGSZ") +
+          item("i", "tso", tr("Szomszédos átvitel", "Neighbouring transmission")) + item("i", "dist", tr("Egyéb", "Other")) +
+          '</div><div class="gz-lg2">' + item("s", "c", tr("Kompresszorállomás", "Compressor station")) +
+          item("s", "t", tr("Tároló", "Storage")) + '</div>' +
+          (flows ? '<div class="gz-lg2">' + item("i", "rin", tr("Behozatal", "Imports")) +
+            item("i", "rout", tr("Kivitel", "Exports")) + item("i", "rst", tr("Tárolói áramlás", "Storage flow")) + '</div>' : "");
         return;
       }
       if (st.tab === "storage" || st.tab === "lng") $("#gzLegend").innerHTML = "<b>" + (st.tab === "storage" ? tr("Tároló töltöttsége (%)", "Storage fullness (%)") : tr("Terminál készlete (% a névlegesből)", "Terminal inventory (% of nominal capacity)")) + '</b><span class="bar" style="background:linear-gradient(to right,' + stops + ')"></span><span class="ticks"><i>0</i><i>25</i><i>50</i><i>75</i><i>100</i></span>';

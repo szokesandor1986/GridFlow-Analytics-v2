@@ -10,6 +10,11 @@ const dates = ["2024-01-01", "2024-01-02", "2024-01-04", "2024-01-05"];
 ok(G.idxOf(dates, "2024-01-02") === 1 && G.idxOf(dates, "2024-01-03") === 1 && G.idxOf(dates, "2024-01-04") === 2, "dátum -> a legutolsó nem későbbi nap");
 ok(G.idxOf(dates, "2023-12-31") === -1 && G.idxOf(dates, "2030-01-01") === 3 && G.idxOf([], "2024-01-01") === -1 && G.idxOf(null, "x") === -1, "a lista elején túl -1, a végén túl az utolsó, üres: -1");
 ok(G.dateLabel("2026-11-22") === "2026. november 22." && G.dateLabel("2026-03-05") === "2026. március 5.", "magyar dátumcímke");
+ok(G.gasYearDay("2024-03-01") === G.gasYearDay("2025-03-01") &&
+  G.gasYearDay("2024-02-29") + 1 === G.gasYearDay("2025-03-01"), "a szökőnap után azonos naptári napra illeszkednek a gázévek");
+ok(G.gasYearDay("2025-10-01") === 0 && G.gasYearDay("2025-09-30") === 365, "a közös gázéves tengely határai");
+ok(G.gasYearDate(2023, "02-29") === "2024-02-29" && G.gasYearDate(2024, "02-29") === null &&
+  G.gasYearDate(2024, "03-01") === "2025-03-01", "a hiányzó február 29. nem helyettesíthető március 1-jével");
 ok(G.fillColor(null, "dark") === null && G.fillColor(NaN, "dark") === null, "adat nélkül nincs szín");
 const c0 = G.fillColor(0, "dark"), c50 = G.fillColor(50, "dark"), c100 = G.fillColor(100, "dark");
 ok(c0.every((v, i) => v === [27, 37, 48][i]) && c100.every((v, i) => v === [143, 183, 214][i]), "a sötét skála két vége");
