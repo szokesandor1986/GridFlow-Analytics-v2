@@ -197,6 +197,7 @@ def check(browser, url, width, theme):
     loc("#gaz details.mod-fold > summary").first.click()
     gas("#gz_areaChips button").first.wait_for()
     gas('#gz_cWin [data-k="30"]').click()
+    assert gas("#gz_cWin").evaluate("e => getComputedStyle(e).position") == ("static" if width <= 640 else "sticky")
     gas("#gz_areaChips").get_by_role("button", name="Germany", exact=True).click()
     gas("#gz_flowMap svg").wait_for()
     gas("#gz_mapSlider").press("ArrowLeft")
