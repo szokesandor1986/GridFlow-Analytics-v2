@@ -323,6 +323,11 @@ def check_embedded_locale(base, browser):
     page.evaluate("GFI18n.set('hu')")
     page.wait_for_function("document.querySelector('#adattar #srcline')?.textContent.includes('A közölt órák energiája.')")
     check(root.locator("#stat").input_value() == "energy", "nyelvváltáskor az energianézet megmarad")
+    root.locator("#cat").select_option("net_import")
+    page.wait_for_function("document.querySelector('#adattar #msg')?.textContent.includes('mind a hét')")
+    page.evaluate("GFI18n.set('en')")
+    page.wait_for_function("document.querySelector('#adattar #msg')?.textContent.includes('all seven borders')")
+    check(root.locator("#cat").input_value() == "net_import", "a régi nettóimport-adatok lefedettségi figyelmeztetése kétnyelvű")
     page.close()
 
 

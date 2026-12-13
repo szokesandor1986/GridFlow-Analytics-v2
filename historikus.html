@@ -397,6 +397,10 @@
         : tr(" A közölt órák energiája.", " Energy for reported hours.");
     el("srcline").textContent = `${tr("Forrás:","Source:")} ${meta.source}. ${tr("Mértékegység:","Unit:")} ${text(q.unit)}.${energyBasis}${q15}`;
     const msgs = [];
+    if (S.cat === "net_import") msgs.push(tr(
+      "Az országos nettó importhoz mind a hét fizikai határáramlás szükséges. A régebbi archivált értékek részösszeget is tartalmazhatnak.",
+      "National net imports require physical flows at all seven borders. Older archive values may include partial sums."
+    ));
     if (GFHist.mode() === "monthly") msgs.push(tr("Az óránkénti történeti adattár nem érhető el. A havi és az éves nézet a havi összesítéseket használja.",
       "The hourly archive is unavailable. Monthly and yearly views use monthly summaries."));
     else if (days <= RES_MAX_DAYS.h && !allowedRes(S.zone, S.cat, days, p.trim).includes("h") && !q.step)
