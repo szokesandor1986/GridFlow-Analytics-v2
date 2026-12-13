@@ -114,11 +114,12 @@ class Page:
 
 
 def run(base, browser):
-    u = base + "/historikus.html?demo=1&modul=1"
+    u = base + "/historikus.html?demo=1&modul=1&lang=en"
 
     print("[alapnézet]")
     p = Page(browser, u)
     check(not p.errs, "nincs JS-, konzol- vagy kérési hiba: %s" % p.errs[:3])
+    check('lang=en' in p.pg.url, 'a nyelvi URL-paraméter megmarad')
     check(p.has_svg(), "az alapnézetben van ábra")
     check("Termelés" in p.pg.inner_text("#mainTitle"), "a cím a kategóriát és az országot mutatja: " + p.pg.inner_text("#mainTitle"))
     check("Minőség" in p.pg.inner_text("#qline") and "Utolsó adat" in p.pg.inner_text("#qline"), "a minőségsor és az utolsó adat látszik")
@@ -297,10 +298,29 @@ def run(base, browser):
         p.close()
 
 
+def check_embedded_locale(base, browser):
+    page = browser.new_page()
+    page.goto(base + "/index.html?demo=1&lang=en#adattar")
+    page.evaluate("GFSpa.ensure('adattar')")
+    root = page.locator("#adattar .mod[data-src='historikus.html']")
+    root.locator("#cat").select_option("price_da")
+    page.wait_for_function("document.querySelector('#adattar #mainTitle')?.textContent.includes('Day-ahead price')")
+    page.wait_for_function("document.querySelector('#adattar #qline')?.textContent.includes('Quality:')")
+    page.evaluate("GFI18n.set('hu')")
+    page.wait_for_function("document.querySelector('#adattar #mainTitle')?.textContent.includes('Day-ahead ár')")
+    check(root.locator("#cat").input_value() == "price_da", "nyelvváltáskor az adattári kategória megmarad")
+    page.evaluate("GFI18n.set('en')")
+    page.wait_for_function("document.querySelector('#adattar #mainSub')?.textContent.includes('Monthly resolution')")
+    check("lang=en" in page.url, "a beágyazott adattár megőrzi az URL nyelvét")
+    page.close()
+
+
+
 def main():
     with serve() as base, sync_playwright() as pw:
         b = launch(pw)
         try:
+            check_embedded_locale(base, b)
             run(base, b)
         finally:
             b.close()

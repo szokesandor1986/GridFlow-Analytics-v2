@@ -52,10 +52,16 @@ def check(browser, url, width, theme):
     snapshot("#nowWatch", "monitor")
     p.evaluate("GFI18n.set('hu')")
     assert "Nem tervezett kiesés" in loc("#nowWatch").inner_text()
+    assert "érvényes óra" in loc("#nowEnergySummary").inner_text()
+    assert "Napi termelési szerkezet" in loc("#nowGenerationSummary").inner_text()
     assert "névleges" in loc("#nowMap .gm-p").first.get_attribute("aria-label").lower()
     p.evaluate("GFI18n.set('en')")
     settle()
     assert loc("#nowWatch .fg-how").evaluate("d=>d.open")
+    assert loc("#nowEnergySummary > div").count() == 6
+    assert "valid hours" in loc("#nowEnergySummary").inner_text()
+    assert loc("#nowGenerationSummary strong").count() == 8
+    assert "Daily generation mix" in loc("#nowGenerationSummary").inner_text()
     assert "Nameplate" in loc("#nowMap .gm-p").first.get_attribute("aria-label")
     loc('#nowMap .gm-p[data-id="paks"]').press("Enter")
     assert "Last reported output" in loc(".network-mode-data").inner_text()
@@ -98,6 +104,12 @@ def check(browser, url, width, theme):
         loc(".gf-engineering select").first.select_option(tech)
         assert loc(".gf-engineering svg").first.get_attribute("aria-label")
         settle()
+        if tech == "sub":
+            panel = loc(".gfiso-sub")
+            assert panel.locator("[data-iso-part]").count() == 6
+            assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            panel.locator('button[data-id="3"]').click()
+            assert "Circuit breaker" in panel.locator('[aria-live="polite"]').inner_text()
         if tech == "battery":
             assert loc(".gf-engineering [marker-start]").count() == 3
         if width == 1440:
