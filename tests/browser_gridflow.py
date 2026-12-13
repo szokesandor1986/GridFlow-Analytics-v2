@@ -100,6 +100,19 @@ def check(browser, url, width, theme):
         if mode == "eu":
             p.wait_for_function("document.querySelector('.network-mode-data').innerText.includes('Countries with prices')")
         settle()
+    p.evaluate("GFSpa.ensure('piac')")
+    loc("#pmRange").wait_for()
+    loc('#prHost [data-t="delta"]').click()
+    interval = loc("#pmRange").input_value()
+    assert "Physical flows and market constraints require separate data." in loc("#pmHelp").inner_text()
+    assert loc("#pmPlay").get_attribute("aria-label") == "Play"
+    p.evaluate("GFI18n.set('hu')")
+    assert "piaci kapacitáskorlátokat" in loc("#pmHelp").inner_text()
+    assert loc('#prHost [data-t="delta"]').get_attribute("aria-pressed") == "true"
+    assert loc("#pmRange").input_value() == interval
+    p.evaluate("GFI18n.set('en')")
+    assert "Countries ranked by price" in loc("#pmRank").inner_text()
+    settle()
     for tech in ["ccgt", "nuclear", "wind", "solar", "sub", "battery"]:
         loc(".gf-engineering select").first.select_option(tech)
         assert loc(".gf-engineering svg").first.get_attribute("aria-label")
