@@ -102,14 +102,19 @@ window.GFHist = (function createReader() {
       var keys = t.keys.slice(i0, i1), out = { res: o.res, keys: keys, series: {}, n: {}, h: t.h.slice(i0, i1), unit: meta.unit, cat: o.cat, last: t.last, per: t.per || "h", stat: stat, agg: meta.agg };
       ids.forEach(function (id) {
         var s = t.series[id]; if (!s) return;
-        var avg = s.avg.slice(i0, i1), v;
+        var avg = s.avg.slice(i0, i1), counts = s.n.slice(i0, i1), v;
         if (stat === "avg") v = avg;
         else if (stat === "min") v = s.min.slice(i0, i1);
         else if (stat === "max") v = s.max.slice(i0, i1);
         else if (stat === "neg") v = (s.neg || []).slice(i0, i1);
-        else if (stat === "energy") v = avg.map(function (x, i) { return x == null ? null : Math.round(x * out.h[i]) / 1000; });     // MW × h = MWh -> GWh
-        out.series[id] = v; // Fallback hours are aggregation weights, not reported samples.
-        out.n[id] = t.estimatedCounts ? keys.map(function () { return null; }) : s.n.slice(i0, i1);
+        else if (stat === "energy") v = avg.map(function (x, i) {
+          // MW × covered hours = MWh. In monthly fallback, counts are weights for available months.
+          var hours = counts[i];
+          return x == null || out.per !== "h" || !Number.isInteger(hours) || hours <= 0 || hours > out.h[i]
+            ? null : Math.round(x * hours) / 1000;
+        });
+        out.series[id] = v;
+        out.n[id] = t.estimatedCounts ? keys.map(function () { return null; }) : counts;
       });
       out.unit = stat === "energy" ? "GWh" : stat === "neg" ? "óra" : meta.unit;
       return out;
@@ -257,7 +262,7 @@ window.GFHist = (function createReader() {
     result.estimatedCounts = true;
     return result;
   }
-  function fbYear(t) {      // az éves érték csak teljes (12 érvényes hónapos) évre, a hónapok órákkal súlyozott átlaga
+  function fbYear(t) {      // 12 naptári hónap és legalább 70%-nyi érvényes havi súly szükséges
     var byY = {};
     t.keys.forEach(function (k, i) { (byY[k.slice(0, 4)] = byY[k.slice(0, 4)] || []).push(i); });
     var keys = Object.keys(byY).sort(), out = { schema: 1, zone: t.zone, cat: t.cat, tier: "y", unit: t.unit, keys: keys, h: [], series: {}, per: "h", last: null };

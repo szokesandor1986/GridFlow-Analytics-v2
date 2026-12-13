@@ -7,7 +7,7 @@ Használat:
     python aggregate.py --root hist --derive-years 2026   # a származtatott óránkénti fájlokat csak erre az évre számolja újra
 
 Összesítési szabályok (a Módszertan oldal is ezt írja le):
-  - teljesítmény (MW): a rendelkezésre álló órák átlaga, min., max.; az energia = átlag × az időszak tényleges órái (23/25 órás napok)
+  - teljesítmény (MW): a rendelkezésre álló órák átlaga, min., max.; a közölt órák energiája = átlag × a közölt órák száma
   - ár (€/MWh): időátlag (egyenlő súly), min., max., a negatív órák száma külön
   - CO2-intenzitás: termeléssel súlyozott (Σ g·F / Σ g), nem az óránkénti értékek átlaga
   - lefedettség (n / órák száma) a MIN_COV alatt: az összesítés null (nem becsült, nem nulla)

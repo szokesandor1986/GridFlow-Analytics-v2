@@ -72,6 +72,14 @@ const rd = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
   const mo = await H.query({ zone: "HU", cat: "load", res: "m", from: "2026-09-01", to: "2026-11-30" });
   same(mo.keys, ["2026-09", "2026-10", "2026-11"]);
   assert.ok(mo.n.load[2] < mo.h[2] && mo.n.load[2] / mo.h[2] >= 0.7 && mo.series.load[2] != null, "a folyó hó részleges, de 70 % felett: van értéke");
+  const me = await H.query({ zone: "HU", cat: "load", res: "m", from: "2026-09-01", to: "2026-11-30", stat: "energy" });
+  same(me.series.load, mo.series.load.map((avg, i) => Math.round(avg * mo.n.load[i]) / 1000));
+  const originalTier = H.tier;
+  H.tier = async () => ({ keys: ["2026-10-25", "2026-10-26", "2026-10-27"], h: [25, 24, 24],
+    per: "h", series: { load: { avg: [5000, null, 0], n: [20, 10, 24] } } });
+  const partial = await H.query({ zone: "HU", cat: "load", res: "d", from: "2026-10-25", to: "2026-10-27", stat: "energy" });
+  same(partial.series.load, [100, null, 0], "részleges DST-nap, küszöb alatti érték, tényleges nulla");
+  H.tier = originalTier;
   const mo2 = await H.query({ zone: "HU", cat: "load", res: "m", from: "2026-11-01", to: "2026-11-30" });
   assert.strictEqual(mo2.n.load[0], mo.n.load[2]);
   const fut = await H.query({ zone: "HU", cat: "load", res: "h", from: "2026-11-25", to: "2026-11-26" });
@@ -133,6 +141,9 @@ const rd = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
   const hrs = g.h[6];                                       // július: 744 óra
   assert.strictEqual(hrs, 744);
   assert.ok(Math.abs(g.series.solar[6] - hist.months["2025-07"].gen.solar * 1000 / 744) < 0.06);
+  const ge = await H.query({ zone: "HU", cat: "generation", res: "m", from: "2025-01-01", to: "2025-12-31", series: ["solar"], stat: "energy" });
+  assert.ok(Math.abs(ge.series.solar[6] - hist.months["2025-07"].gen.solar) < 0.04);
+  same(ge.n.solar, Array(12).fill(null), "a havi tartalékból nem következik ismert mintaszám");
   const prices = await H.query({ zone: "HU", cat: "price_da", res: "m", from: "2025-01-01", to: "2025-12-31" });
   const priceId = Object.keys(prices.series)[0];
   assert.strictEqual(prices.h[0], 744);

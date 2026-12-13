@@ -19,7 +19,6 @@ import functools
 import http.server
 import io
 import os
-import socketserver
 import sys
 import threading
 
@@ -46,12 +45,15 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 @contextlib.contextmanager
 def serve():
-    srv = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    try:
-        yield "http://127.0.0.1:%d" % srv.server_address[1]
-    finally:
-        srv.shutdown()
+    handler = functools.partial(Quiet, directory=ROOT)
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as srv:
+        worker = threading.Thread(target=srv.serve_forever)
+        worker.start()
+        try:
+            yield "http://127.0.0.1:%d" % srv.server_address[1]
+        finally:
+            srv.shutdown()
+            worker.join()
 
 
 def launch(pw):
@@ -312,6 +314,15 @@ def check_embedded_locale(base, browser):
     page.evaluate("GFI18n.set('en')")
     page.wait_for_function("document.querySelector('#adattar #mainSub')?.textContent.includes('Monthly resolution')")
     check("lang=en" in page.url, "a beágyazott adattár megőrzi az URL nyelvét")
+    root.locator("#cat").select_option("load")
+    root.locator("#stat").select_option("energy")
+    page.wait_for_function("document.querySelector('#adattar #srcline')?.textContent.includes('Energy for reported hours')")
+    en = root.locator("#qline").inner_text()
+    check(root.locator("#qline .gq-calculated").count() > 0, "a számolt energia minőségcímkéje látható")
+    check("Partial latest period" in en and "hours" in en, "az energia részleges lefedettsége angolul látható")
+    page.evaluate("GFI18n.set('hu')")
+    page.wait_for_function("document.querySelector('#adattar #srcline')?.textContent.includes('A közölt órák energiája.')")
+    check(root.locator("#stat").input_value() == "energy", "nyelvváltáskor az energianézet megmarad")
     page.close()
 
 

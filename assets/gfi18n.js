@@ -90,6 +90,8 @@
     "Aszály és talajnedvesség": "Drought and soil moisture",
     "OVF állomások": "OVF monitoring stations",
     "Módszertan és adatforrások": "Methods and data sources",
+    "Az átlag a közölt órák teljesítményéből készül.": "The mean uses power values for reported hours.",
+    "A közölt órák átlagteljesítménye szorozva a közölt órák számával. A havi tartalékadatoknál a közölt órák száma nem ismert.": "Mean power over reported hours multiplied by the number of reported hours. Monthly fallback data has no reported-hour counts.",
     "Rólunk": "About us",
     "Ugrás a részhez": "Jump to section",
     "termelés, fogyasztás, frekvencia, határáramlás, egyensúly": "Generation, demand, frequency, cross-border flows and balancing",

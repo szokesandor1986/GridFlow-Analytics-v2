@@ -91,7 +91,7 @@
 
   <section class="card plain" aria-labelledby="hh">
     <h2 id="hh">Hogyan olvasd</h2>
-    <p class="hint">A teljesítményadatok (MW) az időszak átlagai; az energia (GWh) az átlag és az időszak tényleges óraszámának szorzata, így a 23 és 25 órás napok és a szökőév is helyes. Az ár időátlag. Ha egy időszak adatainak kevesebb mint 70 %-a áll rendelkezésre, az érték üres marad (nem nulla, nem becsült). A helyi idő mindenhol Europe/Budapest. Az „Előzetes” címkéjű adat az utolsó 90 napból való, később módosulhat. A teljes leírás a <a href="modszertan.html">Módszertanban</a> olvasható.</p>
+    <p class="hint"><span id="energyMethod">Az Adattár a közölt órák átlagteljesítményéből (MW) és számából számítja a közölt órák energiáját (GWh). A naptári lefedettség figyelembe veszi a 23 és 25 órás napokat.</span> Az ár időátlag. Ha egy időszak adatainak kevesebb mint 70 %-a áll rendelkezésre, az érték üres marad (nem nulla, nem becsült). A helyi idő mindenhol Europe/Budapest. Az „Előzetes” címkéjű adat az utolsó 90 napból való, később módosulhat. A teljes leírás a <a href="modszertan.html">Módszertanban</a> olvasható.</p>
   </section>
 </main>
 <noscript><p style="padding:16px">Az oldal JavaScriptet igényel.</p></noscript>
@@ -360,16 +360,24 @@
     return st + len > GFHist.prelimFrom() ? "előzetes" : "végleges";
   }
   function status(q, av, meta, p, days) {
+    el("energyMethod").textContent = tr(
+      "Az Adattár a közölt órák átlagteljesítményéből (MW) és számából számítja a közölt órák energiáját (GWh). A naptári lefedettség figyelembe veszi a 23 és 25 órás napokat.",
+      "The archive calculates energy (GWh) over reported hours from their mean power (MW) and count. Calendar coverage accounts for 23- and 25-hour days."
+    );
     const ids = Object.keys(q.series), vals = q.overlay ? q.overlay.list.map((x) => x.values) : ids.map((id) => q.series[id]);
     const tot = vals.reduce((s, v) => s + v.length, 0), miss = vals.reduce((s, v) => s + v.filter((x) => x == null).length, 0);
     const kinds = new Set(q.keys.map((_, i) => rowQuality(meta, q, i)));
-    const qh = [...kinds].map((k) => GF.q({ "végleges": "final", "előzetes": "prelim", "számított": "calc", "becsült": "est" }[k])).join(" ");
-    const missing = miss ? GF.q("miss") + ` ${GF.nf(miss)} / ${GF.nf(tot)} érték hiányzik (${GF.nf(100 * miss / Math.max(1, tot), 1)} %)` : text("Nincs hiányzó érték az ábrán");
+    const qh = [...kinds].map((k) => {
+      const kind = { "végleges": "final", "előzetes": "prelim", "számított": "calc", "becsült": "est" }[k];
+      return q.stat === "energy" && (kind === "final" || kind === "prelim")
+        ? GF.qrev("calculated", kind) : GF.q(kind);
+    }).join(" ");
+    const missing = miss ? GF.q("miss") + ` ${tr("Hiányzó értékek","Missing values")} · ${GF.nf(miss)} / ${GF.nf(tot)} (${GF.nf(100 * miss / Math.max(1, tot), 1)} %)` : text("Nincs hiányzó érték az ábrán");
     let part = "";
     if (q.per === "h" && q.h && q.n && q.keys.length && !q.overlay) {
       const li = q.keys.length - 1, id0 = ids.find((id) => q.n[id]);
       if (id0 && q.n[id0][li] != null && q.h[li] > 0 && q.n[id0][li] < q.h[li] && q.n[id0][li] > 0)
-        part = `<span>Az utolsó időszak (${GF.esc(GFHist.label(q.res, q.keys[li]))}) még nem teljes: ${GF.nf(q.n[id0][li])} / ${GF.nf(q.h[li])} órából számolt.</span>`;
+        part = `<span>${tr("Az utolsó időszak részleges","Partial latest period")} (${GF.esc(GFHist.label(q.res, q.keys[li]))}) · ${GF.nf(q.n[id0][li])} / ${GF.nf(q.h[li])} ${tr("óra","hours")} · ${GF.esc(seriesLabel(S.cat, id0))}</span>`;
     }
     el("qline").innerHTML = `<span>${tr("Minőség:","Quality:")} ${qh}</span><span>${missing}</span>${part}<span>${tr("Utolsó adat:","Latest observation:")} ${GF.esc(GFHist.longHour(av.last))}</span>`;
     let q15 = "";
@@ -382,9 +390,15 @@
         : " A natív negyedórás eredet " + nativeSlots + "/" + q.keys.length +
           " időponthoz dokumentált. A többi eredete nem igazolt. Az arány az eredetet jelzi.";
     }
-    el("srcline").textContent = `${tr("Forrás:","Source:")} ${meta.source}. ${tr("Mértékegység:","Unit:")} ${text(q.unit)}.${q15}`;
+    const energyBasis = q.stat !== "energy" ? "" : GFHist.mode() === "monthly"
+      ? tr(" Havi összesítésekből számolva. A közölt órák száma ismeretlen.", " Derived from monthly summaries. The number of reported hours is unknown.")
+      : q.step
+        ? tr(" A közölt időlépések energiája.", " Energy for reported intervals.")
+        : tr(" A közölt órák energiája.", " Energy for reported hours.");
+    el("srcline").textContent = `${tr("Forrás:","Source:")} ${meta.source}. ${tr("Mértékegység:","Unit:")} ${text(q.unit)}.${energyBasis}${q15}`;
     const msgs = [];
-    if (GFHist.mode() === "monthly") msgs.push("Az óránkénti történeti adattár még nem készült el, ezért csak a havi és az éves összesítések látszanak (a havi összesítésből számolva). A visszatöltés lefutása után ugyanez az oldal napi, órás és negyedórás nézetet is ad.");
+    if (GFHist.mode() === "monthly") msgs.push(tr("Az óránkénti történeti adattár nem érhető el. A havi és az éves nézet a havi összesítéseket használja.",
+      "The hourly archive is unavailable. Monthly and yearly views use monthly summaries."));
     else if (days <= RES_MAX_DAYS.h && !allowedRes(S.zone, S.cat, days, p.trim).includes("h") && !q.step)
       msgs.push("Ehhez az országhoz, kategóriához és időszakhoz nincs óránkénti adat az adattárban, ezért napi vagy durvább felbontás látszik.");
     if (p.cut) msgs.push("Az évek összevetéséhez az időszakot az utolsó naptári évre (január–december) szűkítettük, hogy az x-tengely egyetlen naptári ablak legyen.");
@@ -451,7 +465,9 @@
       const r = [iso, GFHist.longLabel(q.res, k)].concat(ids.map((id) => q.series[id][i]));
       if (q.cmpSeries) r.push(q.cmpSeries[i]);
       if (q.overlay) q.overlay.list.forEach((x) => r.push(x.values[i]));
-      r.push(rowQuality(meta, q, i), meta.source); return r;
+      const quality = rowQuality(meta, q, i);
+      r.push(q.stat === "energy" && ["végleges", "előzetes"].includes(quality) ? `számított (${quality})` : quality, meta.source);
+      return r;
     });
     GFChart.csv(`gridflow_${S.zone}_${S.cat}_${q.res}_${last.p.from}_${last.p.to}${decimal === "." ? "_pont" : ""}.csv`, head, rows, { decimal });
   }

@@ -128,8 +128,8 @@ nav.hubjump{margin:14px 0 18px}
     <div class="tbl"><table class="mt">
       <thead><tr><th scope="col">Mennyiség</th><th scope="col">Összevonás az időben</th><th scope="col">Megjegyzés</th></tr></thead>
       <tbody>
-        <tr><td>Termelés, fogyasztás, áramlás, nettó import (MW)</td><td>átlag; a minimum és a maximum külön mezőben</td><td>Az energia az átlag és az időszak tényleges óráinak szorzata. A hiányzó órák nem nullák.</td></tr>
-        <tr><td>Energia (GWh)</td><td>összeg</td><td>Teljesítményből számolt energiánál az órák száma a tényleges, nem 24.</td></tr>
+        <tr><td>Termelés, fogyasztás, áramlás, nettó import (MW)</td><td>átlag; a minimum és a maximum külön mezőben</td><td>Az átlag a közölt órák teljesítményéből készül.</td></tr>
+        <tr><td>Energia (GWh)</td><td>összeg</td><td>A közölt órák átlagteljesítménye szorozva a közölt órák számával. A havi tartalékadatoknál a közölt órák száma nem ismert.</td></tr>
         <tr><td>Day-ahead ár (€/MWh)</td><td>időátlag, egyenlő súllyal</td><td>A negatív árú órák száma külön mutató, nem az átlagból olvasható ki.</td></tr>
         <tr><td>CO₂-intenzitás (g/kWh)</td><td>termeléssel súlyozott átlag</td><td>Nem az óránkénti intenzitások egyszerű átlaga.</td></tr>
         <tr><td>Frekvencia (Hz)</td><td>átlag, szórás, minimum, maximum, a ±50 és ±100 mHz-es sávon kívül töltött idő aránya</td><td>Az átlagos frekvencia önmagában félrevezető, ezért a szélső értékek és a sávon kívüli idő is szerepel.</td></tr>
