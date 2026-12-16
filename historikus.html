@@ -106,13 +106,59 @@
   const RES_MAX_DAYS = { q: 14, h: 92, d: 3700, w: 3700, m: 36500, y: 36500 };
   const STAT_NAME = { avg: "Átlag", min: "Legkisebb", max: "Legnagyobb", energy: "Energia (GWh)", neg: "Negatív árú órák száma" };
   let S = { zone: "HU", cat: "generation", per: "12m", res: "m", stat: "avg", cmp: "none", ser: "", kind: "auto", from: "", to: "", from2: "", to2: "" };
+  const EN = {
+  "15 perces": "Quarter-hourly",
+  "Óránkénti": "Hourly",
+  "Napi": "Daily",
+  "Heti": "Weekly",
+  "Havi": "Monthly",
+  "Éves": "Yearly",
+  "Átlag": "Mean",
+  "Legkisebb": "Minimum",
+  "Legnagyobb": "Maximum",
+  "Energia (GWh)": "Energy (GWh)",
+  "Negatív árú órák száma": "Negative-price hours",
+  "Negatív árú negyedórák": "Negative-price quarters",
+  "Termelés típusonként": "Generation by technology",
+  "Fogyasztás (tény)": "Actual demand",
+  "Fogyasztás (day-ahead előrejelzés)": "Day-ahead demand forecast",
+  "Day-ahead ár": "Day-ahead price",
+  "Fizikai határkeresztező áramlás (nettó, + = import Magyarországra)": "Net physical cross-border flows (+ imports)",
+  "Menetrendezett kereskedelmi csere (nettó, + = import Magyarországra)": "Net scheduled exchanges (+ imports)",
+  "Nettó import (a fizikai áramlásokból)": "Net physical imports",
+  "Maradék terhelés (fogyasztás − nap − szél)": "Residual demand (demand minus solar and wind)",
+  "Napi rámpa-mutatók (maradék terhelés)": "Daily residual-demand ramps",
+  "Becsült forgó tömeg (a szinkron termelők mozgási energiája)": "Estimated synchronous kinetic energy",
+  "Inverteres (nap + szél) és összes közölt termelés": "Inverter-based solar and wind output and total reported generation",
+  "A területi összegben szereplő zónák száma": "Zones included in the area total",
+  "Eltérési (kiegyenlítő energia) ár": "Imbalance price",
+  "Eltérés mennyisége (rendszer)": "System imbalance volume",
+  "aFRR: aktivált és ajánlott teljesítmény": "aFRR activated and offered capacity",
+  "mFRR: aktivált és ajánlott teljesítmény": "mFRR activated and offered capacity",
+  "Aktivált szabályozási energia ára": "Activated balancing energy price",
+  "óra": "hour",
+  "negyedóra": "quarter-hour",
+  "Nincs hiányzó érték az ábrán": "No missing values in the chart",
+  "Az adat nem tölthető be": "Data could not be loaded",
+  "A hivatkozás a vágólapon van.": "Link copied to clipboard.",
+  "A hivatkozás a címsorban van, másold onnan.": "Copy the link from the address bar."
+};
+  const tr = (hu, en) => window.GFI18n?.language === "en" ? en : hu;
+  const text = value => tr(value, EN[value] || window.GFI18n?.t(value) || value);
+  const localMonth = i => new Intl.DateTimeFormat(tr("hu-HU","en-GB"),
+    {month:"short", timeZone:"UTC"}).format(Date.UTC(2020,i,1));
+  const seriesLabel = (cat,id) => text(GFHist.seriesLabel(cat,id));
+  let GFHist, moreToken = 0;
   let last = null, token = 0;
 
   function readUrl() { for (const k of Object.keys(S)) if (qs.has(k) && k !== "demo") S[k] = qs.get(k); }
   function writeUrl() {
-    const p = new URLSearchParams(); if (DEMO) p.set("demo", "1"); if (qs.get("hist") === "off") p.set("hist", "off");
-    Object.keys(S).forEach((k) => { if (S[k]) p.set(k, S[k]); });
-    history.replaceState(null, "", "?" + p.toString() + (/[?&]modul=1/.test(location.search) ? "&modul=1" : "") + location.hash);
+    const url = new URL(location.href);
+    for (const [key, value] of Object.entries(S)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(history.state, "", url);
   }
   const el = (id) => $(id);
   function fill(sel, opts, val) {
@@ -120,7 +166,7 @@
     if (opts.some((o) => o[0] === val)) sel.value = val; else if (opts.length) sel.value = opts[0][0];
     return sel.value;
   }
-  const catLabel = (c) => GFHist.catalog().cats[c].label;
+  const catLabel = (c) => text(GFHist.catalog().cats[c].label);
   function monthStart(ds, back) { const a = ds.split("-").map(Number); const d = new Date(Date.UTC(a[0], a[1] - 1 - back, 1)); return d.toISOString().slice(0, 10); }
   function daysBetween(a, b) { return Math.round((GFHist.midnight(b) - GFHist.midnight(a)) / 86400) + 1; }
 
@@ -158,7 +204,7 @@
     const meta = GFHist.catalog().cats[cat], o = [["avg", "Átlag"]];
     if (res === "h" || res === "q") {
       if (meta.unit === "MW") o.push(["energy", "Energia (GWh)"]);
-      if (cat === "price_da") o.push(["neg", "Negatív árú órák száma"]);
+      if (cat === "price_da") o.push(["neg", res === "q" ? "Negatív árú negyedórák" : "Negatív árú órák száma"]);
       return o;
     }
     if (cat !== "ramp" || true) { o.push(["min", "Legkisebb"], ["max", "Legnagyobb"]); }
@@ -170,14 +216,14 @@
   // ---------------------------------------------------------------- vezérlők szinkronizálása
   function syncControls() {
     const zones = GFHist.zones(), cat = GFHist.catalog();
-    S.zone = fill(el("zone"), zones.map((z) => [z, cat.zones[z].name + (cat.zones[z].note ? " – " + cat.zones[z].note : "")]), S.zone);
+    S.zone = fill(el("zone"), zones.map((z) => [z, text(cat.zones[z].name) + (cat.zones[z].note ? " – " + text(cat.zones[z].note) : "")]), S.zone);
     S.cat = fill(el("cat"), GFHist.cats(S.zone).map((c) => [c, catLabel(c)]), S.cat);
     const av = GFHist.avail(S.zone, S.cat), p = period(av), days = daysBetween(p.from, p.to);
     const ro = allowedRes(S.zone, S.cat, days, p.trim);
-    S.res = fill(el("res"), ro.map((r) => [r, RES_NAME[r]]), ro.includes(S.res) ? S.res : defaultRes(ro, S.per, days));
-    S.stat = fill(el("stat"), statOptions(S.cat, S.res), S.stat);
+    S.res = fill(el("res"), ro.map((r) => [r, text(RES_NAME[r])]), ro.includes(S.res) ? S.res : defaultRes(ro, S.per, days));
+    S.stat = fill(el("stat"), statOptions(S.cat, S.res).map(([id,label]) => [id, text(label)]), S.stat);
     const ser = GFHist.seriesOf(S.zone, S.cat);
-    S.ser = fill(el("ser"), ser.map((s) => [s, GFHist.seriesLabel(S.cat, s)]), S.ser);
+    S.ser = fill(el("ser"), ser.map((s) => [s, seriesLabel(S.cat, s)]), S.ser);
     const cmp = S.cmp !== "none";
     el("serWrap").hidden = !(cmp && ser.length > 1);
     el("cust").classList.toggle("on", S.per === "custom");
@@ -199,7 +245,7 @@
     Object.keys(q.series).forEach((id) => { o.series[id] = q.series[id].slice(-n); });
     return o;
   }
-  const MON = ["jan", "feb", "már", "ápr", "máj", "jún", "júl", "aug", "szep", "okt", "nov", "dec"];
+  const MON = Array.from({length: 12}, (_, i) => localMonth(i));
   function ovLabel(q, k) {      // az átfedett nézetben az x-tengely év nélküli (minden év ugyanarra a naptári időre esik)
     if (q.res === "m") return MON[+k.slice(5, 7) - 1];
     if (q.res === "w") return "H" + k.slice(6);
@@ -227,11 +273,14 @@
   }
   async function render() {
     const my = ++token;
+    ++moreToken;
+    last = null;
+    el("csv").disabled = el("csv2").disabled = true;
     const { av, p, days } = syncControls();
     writeUrl();
     const catMeta = GFHist.catalog().cats[S.cat];
     el("msg").className = "note"; el("msg").textContent = "";
-    el("mainTitle").textContent = catLabel(S.cat) + " – " + GFHist.catalog().zones[S.zone].name;
+    el("mainTitle").textContent = catLabel(S.cat) + " – " + text(GFHist.catalog().zones[S.zone].name);
     try {
       let q, extra = null, seriesIds = GFHist.seriesOf(S.zone, S.cat);
       const base = { zone: S.zone, cat: S.cat, res: S.res, stat: S.stat, from: p.from, to: p.to };
@@ -270,6 +319,7 @@
       last = { q, p, seriesIds };
       draw(q, seriesIds, catMeta, p);
       status(q, av, catMeta, p, days);
+      el("csv").disabled = el("csv2").disabled = !q.keys.length;
     } catch (e) {
       if (my !== token) return;
       el("chart").innerHTML = '<div class="nodata" style="padding:24px 8px">Az adat nem tölthető be: ' + GF.esc(e.message || e) + "</div>";
@@ -278,9 +328,9 @@
   }
   function draw(q, ids, meta, p) {
     const labels = labelsFor(q), host = el("chart"), ticks = tickList(q);
-    const unit = q.unit, dec = unit === "€/MWh" ? 2 : (unit === "GWh" ? 1 : (S.cat === "co2" ? 0 : 0));
-    const series = ids.filter((id) => q.series[id]).map((id, i) => ({ id, label: GFHist.seriesLabel(S.cat, id), values: q.series[id] }));
-    if (q.cmpSeries) { series[0].label = (series[0].label + " – " + p.from + " – " + p.to).replace(/ – $/, ""); series.push({ id: "cmp", label: GFHist.seriesLabel(S.cat, ids[0]) + " – " + q.cmp.label, values: q.cmpSeries, dash: "6 4", color: "var(--c2)" }); }
+    const unit = text(q.unit), dec = unit === "€/MWh" ? 2 : (unit === "GWh" ? 1 : (S.cat === "co2" ? 0 : 0));
+    const series = ids.filter((id) => q.series[id]).map((id, i) => ({ id, label: seriesLabel(S.cat, id), values: q.series[id] }));
+    if (q.cmpSeries) { series[0].label = (series[0].label + " – " + p.from + " – " + p.to).replace(/ – $/, ""); series.push({ id: "cmp", label: seriesLabel(S.cat, ids[0]) + " – " + q.cmp.label, values: q.cmpSeries, dash: "6 4", color: "var(--c2)" }); }
     if (q.overlay) {
       series.length = 0;
       q.overlay.list.forEach((x) => series.push({ id: x.id, label: x.label, values: x.values, color: "var(--c" + (x.ci % 8 + 1) + ")" }));
@@ -293,7 +343,7 @@
     else if (kind === "stackbars") GFChart.bars(host, Object.assign(o, { stacked: true }));
     else if (kind === "bars") GFChart.bars(host, o);
     else GFChart.line(host, Object.assign(o, { zero: S.cat === "generation" || S.cat === "load" || S.cat === "load_forecast" }));
-    el("mainSub").textContent = `${RES_NAME[q.res]} felbontás · ${STAT_NAME[S.stat]} · ${p.from} – ${p.to}` + (q.cmpSeries ? ` · összehasonlítva: ${q.cmp.label}` : "") + (q.overlay ? " · az évek azonos naptári időszaka" + (p.cut ? " (az utolsó naptári évre szűkítve)" : "") : "");
+    el("mainSub").textContent = `${text(RES_NAME[q.res])}${tr(" felbontás"," resolution")} · ${text(STAT_NAME[S.stat])} · ${p.from} – ${p.to}` + (q.cmpSeries ? ` · összehasonlítva: ${q.cmp.label}` : "") + (q.overlay ? " · az évek azonos naptári időszaka" + (p.cut ? " (az utolsó naptári évre szűkítve)" : "") : "");
   }
   function bucketStart(res, key) {
     if (res === "h" || res === "q") return key;
@@ -314,17 +364,25 @@
     const tot = vals.reduce((s, v) => s + v.length, 0), miss = vals.reduce((s, v) => s + v.filter((x) => x == null).length, 0);
     const kinds = new Set(q.keys.map((_, i) => rowQuality(meta, q, i)));
     const qh = [...kinds].map((k) => GF.q({ "végleges": "final", "előzetes": "prelim", "számított": "calc", "becsült": "est" }[k])).join(" ");
-    const missing = miss ? GF.q("miss") + ` ${GF.nf(miss)} / ${GF.nf(tot)} érték hiányzik (${GF.nf(100 * miss / Math.max(1, tot), 1)} %)` : "Nincs hiányzó érték az ábrán";
+    const missing = miss ? GF.q("miss") + ` ${GF.nf(miss)} / ${GF.nf(tot)} érték hiányzik (${GF.nf(100 * miss / Math.max(1, tot), 1)} %)` : text("Nincs hiányzó érték az ábrán");
     let part = "";
-    if (q.h && q.n && q.keys.length && !q.overlay) {
+    if (q.per === "h" && q.h && q.n && q.keys.length && !q.overlay) {
       const li = q.keys.length - 1, id0 = ids.find((id) => q.n[id]);
       if (id0 && q.n[id0][li] != null && q.h[li] > 0 && q.n[id0][li] < q.h[li] && q.n[id0][li] > 0)
         part = `<span>Az utolsó időszak (${GF.esc(GFHist.label(q.res, q.keys[li]))}) még nem teljes: ${GF.nf(q.n[id0][li])} / ${GF.nf(q.h[li])} órából számolt.</span>`;
     }
-    el("qline").innerHTML = `<span>Minőség: ${qh}</span><span>${missing}</span>${part}<span>Utolsó adat: ${GF.esc(GFHist.longHour(av.last))}</span>`;
+    el("qline").innerHTML = `<span>${tr("Minőség:","Quality:")} ${qh}</span><span>${missing}</span>${part}<span>${tr("Utolsó adat:","Latest observation:")} ${GF.esc(GFHist.longHour(av.last))}</span>`;
     let q15 = "";
-    if (q.res === "q" && q.keys.length) q15 = q.native15_from == null ? " A negyedórás rács az óránkénti adatot négy negyedórára ismétli, nem interpolál." : ` Natív negyedórás adat ettől: ${GFHist.longHour(q.native15_from)}; ez előtt az óránkénti érték ismétlődik a négy negyedórán, nem interpolál.`;
-    el("srcline").textContent = `Forrás: ${meta.source}. Mértékegység: ${q.unit}.${q15}`;
+    if (q.res === "q" && q.keys.length && !q.overlay && !q.cmpSeries) {
+      const en = window.GFI18n?.language === "en";
+      const nativeSlots = q.keys.filter(key => (q.native15_ranges || []).some(r => key >= r.from && key < r.until)).length;
+      q15 = en
+        ? " Native quarter-hour provenance is recorded for " + nativeSlots + "/" + q.keys.length +
+          " slots. The remaining slots have unverified provenance. Counts describe provenance only."
+        : " A natív negyedórás eredet " + nativeSlots + "/" + q.keys.length +
+          " időponthoz dokumentált. A többi eredete nem igazolt. Az arány az eredetet jelzi.";
+    }
+    el("srcline").textContent = `${tr("Forrás:","Source:")} ${meta.source}. ${tr("Mértékegység:","Unit:")} ${text(q.unit)}.${q15}`;
     const msgs = [];
     if (GFHist.mode() === "monthly") msgs.push("Az óránkénti történeti adattár még nem készült el, ezért csak a havi és az éves összesítések látszanak (a havi összesítésből számolva). A visszatöltés lefutása után ugyanez az oldal napi, órás és negyedórás nézetet is ad.");
     else if (days <= RES_MAX_DAYS.h && !allowedRes(S.zone, S.cat, days, p.trim).includes("h") && !q.step)
@@ -335,53 +393,57 @@
 
   // ---------------------------------------------------------------- további nézetek
   async function renderMore() {
+    const request = ++moreToken;
     const host = el("more"), view = el("mview").value, av = GFHist.avail(S.zone, S.cat), note = el("morenote");
     el("myWrap").hidden = view === "heatmy"; el("mxWrap").hidden = view !== "scatter"; note.textContent = "";
     const sers = GFHist.seriesOf(S.zone, S.cat), want = el("mser").value;
     el("msWrap").hidden = view === "scatter" || sers.length < 2;
-    el("mser").innerHTML = sers.map((x) => `<option value="${GF.esc(x)}">${GF.esc(GFHist.seriesLabel(S.cat, x))}</option>`).join("");
+    el("mser").innerHTML = sers.map((x) => `<option value="${GF.esc(x)}">${GF.esc(seriesLabel(S.cat, x))}</option>`).join("");
     el("mser").value = sers.includes(want) ? want : (sers.includes(S.ser) ? S.ser : (sers[0] || ""));
     const msel = el("mser").value;
     const years = [];
     if (av) { const y1 = +GFHist.day(av.first).slice(0, 4), y2 = +GFHist.day(av.last).slice(0, 4); for (let y = y2; y >= y1; y--) years.push(y); }
     const yv = el("myear").value, cur = years.includes(+yv) ? yv : String(years[0] || "");
     el("myear").innerHTML = years.map((y) => `<option>${y}</option>`).join(""); el("myear").value = cur;
-    host.innerHTML = "";
+    GFChart.destroy(host);
     try {
       if (view === "heatmy") {
         const id = msel;
         const stat = S.stat === "neg" ? "neg" : (S.stat === "min" || S.stat === "max" ? S.stat : "avg");
         const q = await GFHist.query({ zone: S.zone, cat: S.cat, res: "m", from: GFHist.day(av.first), to: GFHist.day(av.last), series: [id], stat });
+        if (request !== moreToken) return;
         const ys = [...new Set(q.keys.map((k) => k.slice(0, 4)))];
         const grid = ys.map((y) => Array.from({ length: 12 }, (_, m) => { const i = q.keys.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)); return i < 0 ? null : q.series[id][i]; }));
-        GFChart.heat(host, { rowLabels: ys, colLabels: ["jan", "feb", "már", "ápr", "máj", "jún", "júl", "aug", "szep", "okt", "nov", "dec"], values: grid, unit: q.unit, dec: S.cat === "price_da" ? 1 : 0, title: GFHist.seriesLabel(S.cat, id) + " – " + STAT_NAME[stat].toLowerCase(), height: 200 });
+        GFChart.heat(host, { rowLabels: ys, colLabels: Array.from({length: 12}, (_, i) => localMonth(i)), values: grid, unit: q.unit, dec: S.cat === "price_da" ? 1 : 0, title: seriesLabel(S.cat, id) + " – " + text(STAT_NAME[stat]).toLowerCase(), height: 200 });
         note.textContent = "A havi értékek évenkénti összevetése; az üres (szürke) cella hiányzó vagy 70 % alatti lefedettségű hónap.";
       } else if (view === "heathm") {
         if (!GFHist.hasHourly(S.zone, S.cat) || !av.years.includes(+cur)) { host.innerHTML = '<div class="nodata" style="padding:24px 8px">Ehhez az évhez nincs óránkénti adat. A visszatöltés lefutása után érhető el.</div>'; return; }
         const id = msel, q = await GFHist.query({ zone: S.zone, cat: S.cat, res: "h", from: cur + "-01-01", to: cur + "-12-31", series: [id] });
+        if (request !== moreToken) return;
         const sum = Array.from({ length: 24 }, () => new Array(12).fill(0)), n = Array.from({ length: 24 }, () => new Array(12).fill(0));
         q.keys.forEach((k, i) => { const v = q.series[id][i]; if (v == null) return; const m = +GFHist.day(k).slice(5, 7) - 1, h = GFHist.hourOfDay(k); sum[h][m] += v; n[h][m]++; });
         const grid = sum.map((r, h) => r.map((s, m) => n[h][m] >= 20 ? Math.round(s / n[h][m] * 10) / 10 : null));
-        GFChart.heat(host, { rowLabels: Array.from({ length: 24 }, (_, h) => ("0" + h).slice(-2) + ":00"), colLabels: ["jan", "feb", "már", "ápr", "máj", "jún", "júl", "aug", "szep", "okt", "nov", "dec"], values: grid, unit: q.unit, dec: S.cat === "price_da" ? 1 : 0, title: GFHist.seriesLabel(S.cat, id) + " – átlag", diverging: S.cat === "flow_physical" || S.cat === "net_import", height: 620 });
+        GFChart.heat(host, { rowLabels: Array.from({ length: 24 }, (_, h) => ("0" + h).slice(-2) + ":00"), colLabels: Array.from({length: 12}, (_, i) => localMonth(i)), values: grid, unit: q.unit, dec: S.cat === "price_da" ? 1 : 0, title: seriesLabel(S.cat, id) + " – átlag", diverging: S.cat === "flow_physical" || S.cat === "net_import", height: 620 });
         note.textContent = `${cur}. év, a hónap azonos helyi órájának átlaga (legalább 20 érvényes nap kell egy cellához); a helyi idő a nyári időszámítást követi.`;
       } else {
         const px = el("mx").value.split(":"), pr = GFHist.avail(S.zone, "price_da"), xa = GFHist.avail(S.zone, px[0]);
         if (!pr || !xa || !GFHist.hasHourly(S.zone, "price_da") || !GFHist.hasHourly(S.zone, px[0]) || !(pr.years || []).includes(+cur) || !(xa.years || []).includes(+cur)) { host.innerHTML = '<div class="nodata" style="padding:24px 8px">Az ár–termelés összefüggéshez óránkénti adat kell ehhez az országhoz és évhez. A visszatöltés lefutása után érhető el.</div>'; return; }
         const [a, b] = await Promise.all([GFHist.query({ zone: S.zone, cat: "price_da", res: "h", from: cur + "-01-01", to: cur + "-12-31" }), GFHist.query({ zone: S.zone, cat: px[0], res: "h", from: cur + "-01-01", to: cur + "-12-31", series: [px[1]] })]);
+        if (request !== moreToken) return;
         const m = new Map(); a.keys.forEach((k, i) => m.set(k, a.series.price[i]));
         const pts = []; b.keys.forEach((k, i) => { const y = m.get(k), x = b.series[px[1]][i]; if (y != null && x != null) pts.push({ x, y }); });
-        GFChart.scatter(host, { points: pts, xLabel: GFHist.seriesLabel(px[0], px[1]), yLabel: "Day-ahead ár", xUnit: "MW", yUnit: "€/MWh", title: "Day-ahead ár és " + GFHist.seriesLabel(px[0], px[1]).toLowerCase() });
+        GFChart.scatter(host, { points: pts, xLabel: seriesLabel(px[0], px[1]), yLabel: "Day-ahead ár", xUnit: "MW", yUnit: "€/MWh", title: "Day-ahead ár és " + seriesLabel(px[0], px[1]).toLowerCase() });
         note.textContent = `${cur}. év, óránkénti értékek; minden pont egy közös óra. Az összefüggés leíró, nem okozati: az árat a teljes európai piac és a rendszer együtt alakítja.`;
       }
-    } catch (e) { host.innerHTML = '<div class="nodata" style="padding:24px 8px">Az adat nem tölthető be: ' + GF.esc(e.message || e) + "</div>"; }
+    } catch (e) { if (request !== moreToken) return; host.innerHTML = '<div class="nodata" style="padding:24px 8px">Az adat nem tölthető be: ' + GF.esc(e.message || e) + "</div>"; }
   }
 
   // ---------------------------------------------------------------- CSV és hivatkozás
   function csv(decimal) {
     if (!last) return;
     const { q, seriesIds } = last, meta = GFHist.catalog().cats[S.cat], ids = seriesIds.filter((id) => q.series[id]);
-    const head = ["kulcs", "helyi idő"].concat(ids.map((id) => GFHist.seriesLabel(S.cat, id) + " [" + q.unit + "]"));
-    if (q.cmpSeries) head.push(GFHist.seriesLabel(S.cat, ids[0]) + " – összehasonlítás " + q.cmp.label + " [" + q.unit + "]");
+    const head = ["kulcs", "helyi idő"].concat(ids.map((id) => seriesLabel(S.cat, id) + " [" + q.unit + "]"));
+    if (q.cmpSeries) head.push(seriesLabel(S.cat, ids[0]) + " – összehasonlítás " + q.cmp.label + " [" + q.unit + "]");
     if (q.overlay) q.overlay.list.forEach((x) => head.push(x.label + " [" + q.unit + "]"));
     head.push("minőség", "forrás");
     const rows = q.keys.map((k, i) => {
@@ -408,9 +470,10 @@
     ["mview", "myear", "mx", "mser"].forEach((id) => el(id).addEventListener("change", renderMore));
     el("csv").addEventListener("click", () => csv(","));
     el("csv2").addEventListener("click", () => csv("."));
-    el("link").addEventListener("click", () => { writeUrl(); (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => { el("msg").className = "note"; el("msg").textContent = "A hivatkozás a vágólapon van."; }, () => { el("msg").className = "note"; el("msg").textContent = "A hivatkozás a címsorban van, másold onnan."; }); });
+    el("link").addEventListener("click", () => { writeUrl(); (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => { el("msg").className = "note"; el("msg").textContent = text("A hivatkozás a vágólapon van."); }, () => { el("msg").className = "note"; el("msg").textContent = text("A hivatkozás a címsorban van, másold onnan."); }); });
   }
   function start() {
+    GFHist = window.GFHist.createReader();
     readUrl();
     GFHist.init({ root: ROOT, fallbackUrl: FALLBACK }).then((info) => {
       GF.loaded();
@@ -424,7 +487,14 @@
       const st = GF.state({ demo, generatedUtc: man.generated_utc, staleHours: 60, what: "a történeti adattár" });
       GF.banners($("banners"), { demo, generatedUtc: man.generated_utc, staleHours: 60, what: "a történeti adattár", demoText: "A kitalált minta csak az oldal működését mutatja." });
       el("status").innerHTML = GF.stateTag(st) + `<span><b>Adattár:</b> ${info.mode === "hist" ? "óránkénti és összesített" : "csak havi összesítés"}</span><span><b>Zónák:</b> ${GFHist.zones().length}</span><span><b>Frissítve:</b> ${GF.esc(GF.stamp(man.generated_utc))} (helyi idő)</span>`;
-      bind(); render();
+      bind();
+      const controls = el("ctl");
+      function updateLanguage() {
+        if (!controls.isConnected) return document.removeEventListener("gf-language", updateLanguage);
+        render();
+      }
+      document.addEventListener("gf-language", updateLanguage);
+      render();
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { const w = () => (window.GFHist && window.GFChart ? start() : setTimeout(w, 20)); w(); });

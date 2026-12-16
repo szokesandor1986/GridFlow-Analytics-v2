@@ -253,4 +253,20 @@ eq(q2.alerts.filter((x) => x.kind === "price").length, 0, "a küszöb felülírh
 eq(A.monthName("2019-01"), "2019. január", "hónapnév magyarul");
 eq(A.dayKey(Date.UTC(2026, 11, 2, 23, 30)), "2026-12-03", "a nap határa magyar idő szerint (23:30 UTC = másnap 00:30)");
 
+const sparse = {prices:{ts:[0,15,30,45,60].map(m=>iso(D1+m*MIN)),zones:{HU:[1,2,3,4,999]}}};
+eq(A.priceDays(sparse,NOW).days[0].hourMax,2.5,"csak teljes óra hasonlítható az archívumhoz");
+sparse.prices.zones.HU[2]=null;
+eq(A.priceDays(sparse,NOW).days[0].hourMax,null,"nincs összehasonlítható ár");
+ctx.GFI18n = {language:"en"};
+const enResult = A.detect({D:priceData({peak:906.97}), E:eng(), F:freq(), H:hist(), nowMs:NOW});
+const ep = find(enResult, "price:2026-12-03");
+ok(ep.title.includes("tomorrow") && ep.summary.includes("906.97"),"angol cím és tizedespont");
+ok(ep.facts.some(f=>f.id==="daNet" && f.text.includes("6/7 borders")), "részleges menetrend lefedettsége");
+ok(enResult.checks.every(c=>!/[áéíóöőúüű]/i.test(c.label+c.rule+c.now)), "angol ellenőrzési szabályok és értékek");
+ctx.GFI18n.language = "hu";
+eq(A.monthName("2019-01"),"2019. január","visszaváltás magyarra");
+const mixedPrices = {prices:{ts:[iso(D1+HOUR),iso(D2+15*MIN)],zones:{HU:[50,900]}}};
+const mixedDays = A.priceDays(mixedPrices,NOW).days;
+eq(mixedDays[0].hourMax,50,"a korábbi órás ár érvényes");
+eq(mixedDays[1].hourMax,null,"negyedórás csúcs nem órás átlag");
 console.log("\n" + n + " ellenőrzés rendben.");

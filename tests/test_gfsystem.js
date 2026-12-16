@@ -66,8 +66,13 @@ eq(m.net, 100 + 200 - 50 - 30 + 20 + 10, "nettó import = a közlő határok fiz
 eq(m.imp, 330, "import összesen"); eq(m.exp, 80, "export összesen");
 eq(m.netKnown, 6, "6 határ közölt");
 ok(m.silent && m.silent.length === 1 && m.silent[0] === "Ukrajna", "az egész időszakban néma határ (Ukrajna) külön jelölt");
-ok(m.netComplete, "a néma határ nélkül a nettó import teljesnek számít");
-eq(m.residual, 5000 - m.genTotal - m.net, "nem közölt rész = fogyasztás − közölt termelés − nettó import");
+ok(!m.netComplete, "a nem közlő határ mellett részleges marad a nettó import");
+eq(m.residual, null, "hat hiánytalan határ nem elég az országos mérleghez");
+const withAll = make();
+withAll.flows.UA.phys_net = ser(0);
+const allBorders = S.model({ E: withAll, nowMs: now });
+ok(allBorders.netComplete, "7/7 határ közölt, a közölt nulla érvényes");
+eq(allBorders.residual, 5000 - allBorders.genTotal - allBorders.net, "mérleg csak 7/7 határ és 8/8 csoport mellett");
 ok(m.imbalance && m.imbalance.long === 60 && m.imbalance.short === 110, "eltérési ár");
 ok(m.afrr && m.afrr.up === 70 && m.afrr.down === 5, "aktivált aFRR");
 eq(m.txCount, 2, "két aktív átviteli kiesés"); eq(m.txUnplanned, 1, "ebből egy nem tervezett");
@@ -96,7 +101,7 @@ eq(m.freq, null, "csupa hiányzó frekvenciaértéknél null");
 E = make(); E.flows = {};
 const D = { hourly_ts: ts, net_import_mw: ts.map(() => 123), complete: ts.map(() => true) };
 m = S.model({ E, D, nowMs: now });
-ok(m.netOnly && m.net === 123 && m.netComplete, "határonkénti adat nélkül az összesített nettó import jelenik meg (netOnly)");
+ok(m.netOnly && m.net === 123 && !m.netComplete, "határonkénti adat nélkül az összesített nettó import jelenik meg (netOnly)");
 D.complete[25] = false; m = S.model({ E, D, nowMs: now });
 eq(m.net, null, "nem teljes órára az összesített nettó import nem használható");
 

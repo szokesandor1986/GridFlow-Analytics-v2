@@ -117,7 +117,7 @@
   // ------------------------------------------------------------------ nézet
   var TABS = [["price", "Ár"], ["delta", "Különbség a magyar ártól"], ["flow", "Áramlás"]];
   var HELP = {
-    price: "A day-ahead ár a másnapi piacon, óránként előre kialkudott ár. Az ország színe az adott órában érvényes zónaár. Húzd az időcsúszkát, vagy indítsd el a lejátszást: látni fogod, ahogy napközben a napenergia lenyomja az árakat, este pedig felmegy.",
+    price: "A day-ahead ár a másnapi aukció eredménye. Az ország színe a kiválasztott piaci időszak zónaárát mutatja. Időszakot a csúszkával vagy lejátszással választhatsz.",
     delta: "A szín azt mutatja, mennyivel drágább vagy olcsóbb az adott zóna Magyarországnál. A villamos energia az olcsóbb zóna felől áramlik a drágább felé, amíg a határkeresztező vezetékek kapacitása engedi. Ahol a vezeték megtelt, ott marad az árkülönbség.",
     flow: "A nyilak a határokon az adott órában mért nettó fizikai áramlást mutatják, iránya az energia útja, vastagsága a teljesítmény (MW). A mozgó szaggatás az áramlás irányát jelzi. Hasonlítsd össze az Ár és a Különbség nézettel: a legtöbb nyíl az olcsóbb zóna felől a drágább felé mutat."
   };
@@ -287,7 +287,7 @@
       var d = c !== "HU" && hu ? p.v - hu.v : null, sv = series(c), dk = P.dayKey(ts[st.i]), a = -1, b = -1;
       ts.forEach(function (t, i) { if (P.dayKey(t) === dk) { if (a < 0) a = i; b = i; } });
       var ex = P.extremes(sv, a, b), fl = P.flowIdx(E, st.i);
-      var note = p.v < 0 ? "Negatív ár: ebben az órában több a termelés, mint amennyit el lehet fogyasztani vagy exportálni, ezért a termelők fizetnek azért, hogy leadhassák az energiát." : p.v > 200 ? "Magas ár: kevés az olcsó termelés (nap, szél), drága erőművek is dolgoznak." : "";
+      var note = p.v < 0 ? "Negatív day-ahead ár. Az okok vizsgálatához az ajánlatok és a piaci korlátok ismerete is szükséges." : p.v > 200 ? "Magas day-ahead ár. Az ár önmagában nem mutatja a termelési összetételt." : "";
       el.innerHTML = "<h3>" + esc(cname(c)) + '</h3><p class="sub">' + esc(P.whenLabel(ts[st.i])) + (p.n > 1 ? " · " + p.n + " zóna egyszerű átlaga" : "") + '</p><p class="mk-big"><b>' + f(p.v, 1) + "</b> <small>€/MWh</small></p>" +
         (d != null ? '<p class="mk-d ' + (d < 0 ? "dn" : "up") + '">' + (Math.abs(d) < 0.5 ? "ugyanannyi, mint a magyar ár" : f(Math.abs(d), 0) + " €/MWh-val " + (d < 0 ? "olcsóbb" : "drágább") + " a magyar árnál") + "</p>" : "") +
         (ex.lo != null ? '<dl class="mk-ex"><div><dt>A nap legolcsóbb órája</dt><dd>' + esc(P.hourLabel(ts[ex.lo])) + " · " + f(sv[ex.lo], 0) + " <small>€/MWh</small></dd></div><div><dt>A nap legdrágább órája</dt><dd>" + esc(P.hourLabel(ts[ex.hi])) + " · " + f(sv[ex.hi], 0) + " <small>€/MWh</small></dd></div></dl>" : "") +

@@ -175,3 +175,111 @@ details.mod-fold>.mod{padding:0 16px 14px}
 .dash-chips li.ce .cv{color:var(--exp)}
 .dash-chips small{font:400 11px/1 var(--sans);color:var(--muted)}
 :root[data-theme="light"] .dash-chips li{background:#fff;box-shadow:0 0 0 1px #d4dde4}
+
+
+/* Visual refinement: scoped to the existing overview, no chart or map geometry changes. */
+.spa-now .dash-top{gap:16px 28px;padding:clamp(16px,2vw,26px)}
+.spa-now .dash-top h1{max-width:24ch;line-height:1.16;letter-spacing:-.025em}
+.spa-now .dash-top .now-lead{line-height:1.6}
+.spa-now .dash-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.spa-now .dash-kpis>div{min-width:0;padding:16px;border-radius:8px}
+.spa-now .dash-kpis dd{font-size:clamp(24px,2.4vw,32px);line-height:1.15;overflow-wrap:anywhere}
+.spa-now .dash-kpis dt{line-height:1.4}
+.spa-now .dash-kpis dt small{line-height:1.45}
+.spa-now .dash-anchors a{min-height:36px;display:inline-flex;align-items:center;line-height:1.3}
+.spa-now .dash-anchors a:focus-visible,.spa-now button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.spa-now .dash-map .now-ctl{flex-wrap:wrap;row-gap:8px}
+@media(max-width:600px){
+  .spa-now .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .spa-now .dash-kpis>div{padding:12px 10px}
+  .spa-now .dash-kpis dd{font-size:clamp(20px,5vw,26px)}
+  .spa-now .dash-kpis dd small{display:inline-block;margin-left:4px}
+  .spa-now .dash-map{padding:10px}
+}
+@media(max-width:340px){.spa-now .dash-kpis{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Stage 02: navigation hierarchy; preserve map, chart and scene styles. */
+header.site.spa-head .gfbar{gap:10px 20px}
+header.site.spa-head nav.mainnav{display:flex;flex-direction:column;gap:3px;min-width:0}
+header.site.spa-head nav.mainnav ul{flex-wrap:wrap;overflow:visible;gap:2px 4px}
+header.site.spa-head nav.mainnav a{line-height:1.35;padding:7px 9px}
+header.site.spa-head nav.mainnav .nav-context{border-top:1px solid var(--grid);padding-top:3px}
+header.site.spa-head nav.mainnav .nav-context a{font-size:12px;color:var(--hdr-ink2)}
+header.site.spa-head nav.mainnav a[aria-current]{color:var(--hdr-ink);box-shadow:inset 0 -2px 0 var(--brass)}
+header.site.spa-head :is(a,button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.spa .sec-head h2{line-height:1.16;letter-spacing:-.02em}
+.spa .sec-head .sec-sub{line-height:1.6}
+@media(max-width:980px){
+  header.site.spa-head nav.mainnav{display:none;flex-basis:100%}
+  header.site.spa-head nav.mainnav.open{display:flex;max-height:60vh;overflow-y:auto}
+  header.site.spa-head nav.mainnav ul{flex-direction:column}
+  header.site.spa-head nav.mainnav a{padding:10px 8px;min-height:40px}
+  header.site.spa-head nav.mainnav .nav-context a{font-size:14px}
+}
+
+
+/* Stage 04A: overview hierarchy, existing map and panorama retained. */
+.spa-now .now-map-heading{margin:0 0 14px}
+.spa-now .now-map-heading h2,.spa-now .now-system-panel>h2{font:600 clamp(20px,2.1vw,28px)/1.2 var(--sans);color:var(--ink);margin:0 0 5px;letter-spacing:-.02em}
+.spa-now .now-map-heading p{margin:0;color:var(--ink2);font:400 13px/1.5 var(--sans)}
+.spa-now .now-system-panel{padding:clamp(12px,2vw,22px);margin:14px 0;min-width:0}
+.spa-now .now-system-panel .dt-pano{min-width:0;width:100%;margin-top:12px}
+.spa-now .dash-map{scroll-margin-top:160px}
+.spa-now .dash-kpis>div{border-top:2px solid var(--panel-line)}
+.spa-now .dash-kpis>div:nth-child(-n+3){border-top-color:var(--brass)}
+@media(max-width:600px){.spa-now .now-map-heading{margin-bottom:10px}}
+
+/* Stage 04B: calculated technical indicators, scoped to overview. */
+.spa-now .now-detail{margin:14px 0;padding:clamp(12px,2vw,22px)}
+.spa-now .now-detail h2{font:600 clamp(20px,2vw,26px)/1.2 var(--sans);margin:0 0 6px}
+.spa-now .now-detail-note{font-size:13px;color:var(--ink2);margin:0 0 14px}
+.spa-now .now-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.spa-now .now-detail-grid>div{border:1px solid var(--panel-line);border-radius:6px;padding:12px;min-width:0}
+.spa-now .now-detail-grid dt{font-size:13px;color:var(--ink2);line-height:1.4}
+.spa-now .now-detail-grid dd{font:600 clamp(20px,2vw,28px)/1.3 var(--sans);font-variant-numeric:tabular-nums;margin:6px 0;overflow-wrap:anywhere}
+.spa-now .now-detail-grid dd small{font-size:12px;color:var(--muted)}
+.spa-now .now-detail-grid p{font-size:12px;color:var(--ink2);margin:0;line-height:1.45}
+@media(max-width:850px){.spa-now .now-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.spa-now .now-detail-grid{grid-template-columns:1fr}}
+
+/* Stage 04C: technology capacity cards below the original animated SVG. */
+.spa-now .now-mix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.spa-now .now-mix-item{min-width:0;padding:12px;border:1px solid var(--panel-line,var(--grid));border-top:3px solid var(--tech);border-radius:6px}
+.spa-now .now-mix-item h4{margin:0 0 10px;font-size:15px}
+.spa-now .now-mix-item dl{margin:0;display:grid;gap:8px}
+.spa-now .now-mix-item dt{font-size:12px;color:var(--ink2)}
+.spa-now .now-mix-item dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.spa-now .now-mix-item dl>div:first-child dd{font-size:clamp(20px,2vw,27px)}
+.spa-now .now-mix-track{height:6px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:12px}
+.spa-now .now-mix-track i{display:block;height:100%;background:var(--tech)}
+.spa-now .now-mix-item p{font-size:12px;color:var(--ink2)}
+@media(max-width:1000px){.spa-now .now-mix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.spa-now .now-mix{grid-template-columns:1fr}}
+
+/* Stage 04D: daily chart panel. */
+.spa-now .now-daily{margin:14px 0;padding:clamp(12px,2vw,22px);min-width:0}
+.spa-now .now-daily h2{font:600 clamp(20px,2vw,26px)/1.2 var(--sans);margin:0 0 12px}
+.spa-now .now-daily select{max-width:100%;margin:0 0 12px 6px;padding:7px;color:var(--ink);background:var(--surface);border:1px solid var(--grid);border-radius:5px}
+.spa-now #nowDayPower,.spa-now #nowDayPrice{min-width:0;margin-top:12px}
+.spa-now #nowDayPrice{border-top:1px solid var(--grid);padding-top:12px}
+
+/* Stage 04F: consistent hierarchy and progressive disclosure. */
+.spa-now :is(.now-detail,.now-system-panel,.now-daily,.dash-map){margin-block:14px;padding:clamp(12px,2vw,22px)}
+.spa-now :is(.now-detail,.now-more)>summary{cursor:pointer;font-weight:600;line-height:1.4;padding:8px 0}
+.spa-now .now-detail>summary{font-size:clamp(18px,2vw,24px)}
+.spa-now .now-more{margin-top:12px;border-top:1px solid var(--grid)}
+.spa-now details[open]>summary{margin-bottom:10px}
+.spa-now summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.spa-now :is(#nowSystemTitle,#nowDailyTitle,#nowMapBox,#nowWatch){scroll-margin-top:calc(var(--nav-h,100px) + 16px)}
+.spa-now .now-daily h3{margin-top:24px;padding-top:16px;border-top:1px solid var(--grid)}
+
+/* 04G mobile audit: compact existing heading and legend without hiding information. */
+@media(max-width:600px){
+ .spa-now .dash-top{padding:12px;gap:8px}
+ .spa-now .dt-title h1{font-size:clamp(20px,5.5vw,25px);line-height:1.15;margin-bottom:6px}
+ .spa-now .now-lead{font-size:12px;line-height:1.35;margin-block:4px}
+ .spa-now .gm-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;line-height:1.3}
+ .spa-now .gm-legend li{margin:0}
+ .spa-now .now-ctl-h{font-size:11px;line-height:1.3}
+}

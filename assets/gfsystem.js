@@ -74,7 +74,7 @@
     var E = o && o.E, D = o && o.D, F = o && o.F, idx = o && o.idx != null ? o.idx : S.pickIdx(E, o && o.nowMs);
     if (idx < 0 || !E || !E.hourly_ts || idx >= E.hourly_ts.length || !E.load || !num(E.load.actual && E.load.actual[idx])) return null;
     var ts = E.hourly_ts[idx], t = Date.parse(ts), m = { idx: idx, ts: ts };
-    var G = E.generation, n = 0, tot = 0;
+    var G = E.generation || {}, n = 0, tot = 0;
     m.gen = S.TECH.map(function (tk) {
       var v = G[tk[0]] && num(G[tk[0]][idx]) ? G[tk[0]][idx] : null;
       if (v != null) { n++; tot += v; }
@@ -102,11 +102,11 @@
     m.exp = known.reduce(function (a, b) { return a + (b.net < 0 ? -b.net : 0); }, 0);
     // Határonkénti adat nélkül (történeti tár tartaléka) csak az összesített nettó import ismert (data.json, csak teljes órára).
     m.netOnly = false;
-    if (!known.length && D && di >= 0 && D.net_import_mw && num(D.net_import_mw[di]) && (!D.complete || D.complete[di] !== false)) { m.net = D.net_import_mw[di]; m.netComplete = true; m.netOnly = true; }
-    // Ha egy határ az egész időszakban nem közölt (nincs benne egyetlen érték sem), nem várjuk el az „teljes” egyenlegtől.
+    if (!known.length && D && di >= 0 && D.net_import_mw && num(D.net_import_mw[di]) && D.complete && D.complete[di] === true) { m.net = D.net_import_mw[di]; m.netOnly = true; }
+    // Az egész ablakból hiányzó határ külön jelzés, a lefedettséget nem növeli.
     if (!m.netOnly && E.flows) {
       var silent = m.borders.filter(function (b) { var a = E.flows[b.code] && E.flows[b.code].phys_net; return b.net == null && !(a && a.some(num)); });
-      if (silent.length) { m.silent = silent.map(function (b) { return b.name; }); m.netComplete = known.length + silent.length === m.borders.length && known.length > 0; }
+      if (silent.length) m.silent = silent.map(function (b) { return b.name; });
     }
     // egyenleg: fogyasztás − közölt termelés − nettó import = a nem közölt rész (kis termelők, háztartási napelemek) és a veszteség.
     // Csak akkor számoljuk, ha minden termelési csoport és minden határ közölt; különben nem tudjuk.
@@ -272,7 +272,7 @@
     // az ellátás forrása: közölt termelés + nettó import + nem közölt rész = fogyasztás
     var parts = [{ k: "Közölt termelés", v: m.genTotal, c: "var(--ink2)" }, { k: "Nettó import", v: m.net, c: "var(--turq)" }, { k: "Nem közölt rész", v: m.residual, c: "var(--muted)" }];
     var pos = parts.filter(function (q) { return q.v != null && q.v > 0; }), sum = pos.reduce(function (a, q) { return a + q.v; }, 0), bwid = cons.w - 32, xx = cons.x + 16, by = cons.y + 112;
-    if (sum > 0) pos.forEach(function (q) { var w = bwid * q.v / sum; el("rect", { x: xx, y: by, width: Math.max(1, w - 2), height: 12, rx: 3, style: "fill:" + q.c + (q.k === "Nem közölt rész" ? ";opacity:.55" : "") }, g); xx += w; });
+    if (m.residual != null && sum > 0) pos.forEach(function (q) { var w = bwid * q.v / sum; el("rect", { x: xx, y: by, width: Math.max(1, w - 2), height: 12, rx: 3, style: "fill:" + q.c + (q.k === "Nem közölt rész" ? ";opacity:.55" : "") }, g); xx += w; });
     var pv = function (q) { return q.k + " " + (q.v == null ? "nincs adat" : (q.k === "Közölt termelés" ? (m.genComplete ? "" : "≥ ") + nf(q.v, 0) : q.k === "Nem közölt rész" && q.v >= 0 ? nf(q.v, 0) : sg(q.v, 0)) + " MW"); };
     text(g, cons.x + 16, cons.y + 142, pv(parts[0]) + "  ·  " + pv(parts[1]), "rk-sm");
     text(g, cons.x + 16, cons.y + 162, pv(parts[2]) + " (számított)", "rk-sm");

@@ -88,7 +88,7 @@ def test_ranges_and_keyless():
     check(fg.plan_ranges(C, now)[0][0] == T("2015-03-27"), "az adatkészlet 2015. március 27-én indul")
     # kulcs nélkül: kilép 0 kóddal, semmit nem tölt le, és nem ír fájlt
     env = {"PATH": "/usr/bin:/bin"}
-    r = subprocess.run([sys.executable, str(ROOT / "fingrid.py"), "--root", str(TMP / "nokey")], capture_output=True, text=True, env=env, cwd=str(ROOT))
+    r = subprocess.run([sys.executable, str(ROOT / "fingrid.py"), "--root", str(TMP / "nokey")], capture_output=True, encoding="utf-8", env={**env, "PYTHONIOENCODING": "utf-8"}, cwd=str(ROOT))
     check(r.returncode == 0 and "FINGRID_KEY" in r.stdout and not (TMP / "nokey").exists(), (r.returncode, r.stdout, r.stderr))
     check(abs(fg.TYPICAL_BAND[0] - 120) < 1e-9 and fg.TYPICAL_BAND[1] == 280, "a Fingrid által közölt jellemző sáv")
     print("4. időszak-tervezés; kulcs nélkül 0 kóddal kilép és nem ír")

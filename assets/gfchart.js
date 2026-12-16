@@ -8,6 +8,70 @@
   var NS = "http://www.w3.org/2000/svg", GFChart = (window.GFChart = {});
   var nf = function (v, d) { return GF.nf(v, d); };
 
+  GFChart.destroy = function (host) {
+    if (host._gfc && host._gfc.ro) host._gfc.ro.disconnect();
+    if (host._tv) host._tv.remove();
+    delete host._tv;
+    host.removeAttribute("role");
+    host.removeAttribute("aria-label");
+    delete host._gfc;
+    host.replaceChildren();
+  };
+
+  // Snapshot computed styles so downloads do not depend on the site's stylesheet.
+  function addExport(ctx, source) {
+    const {host, o, vis} = ctx;
+    const en = window.GFI18n?.language === "en";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chip";
+    button.textContent = en ? "Download SVG" : "SVG letöltése";
+    button.setAttribute("aria-label", button.textContent + " · " + o.title);
+    button.onclick = () => {
+      const plot = source.cloneNode(true);
+      const styles = ["fill","stroke","stroke-width","stroke-linejoin","stroke-linecap","stroke-dasharray",
+        "fill-opacity","stroke-opacity","opacity","font-size","font-weight","text-anchor","display"];
+      const copies = plot.querySelectorAll("*");
+      source.querySelectorAll("*").forEach((item, i) => {
+        const css = getComputedStyle(item), clone = copies[i];
+        if (item.hasAttribute("data-cursor")) { clone.remove(); return; }
+        clone.removeAttribute("style");
+        clone.removeAttribute("class");
+        for (const prop of styles) clone.style.setProperty(prop, css.getPropertyValue(prop));
+        if (item.classList.contains("gfc-line")) clone.style.strokeDasharray = "none";
+      });
+      const {width:w, height:h} = source.viewBox.baseVal;
+      const top = 72, width = Math.max(560, w + 40), height = h + top + vis.length * 22 + 52;
+      const doc = el("svg", {viewBox:"0 0 "+width+" "+height, width, height, "font-family":"Arial, sans-serif"});
+      const style = getComputedStyle(host);
+      const ink = style.color;
+      el("title",{},doc).textContent = o.title + " · " + o.exportLabel;
+      el("rect",{width,height,fill:style.getPropertyValue("--surface").trim() || "#fff"},doc);
+      const text = (x,y,label,size) => { el("text",{x,y,fill:ink,"font-size":size},doc).textContent=label; };
+      text(20,28,o.title + " · " + o.unit,18);
+      text(20,51,o.exportLabel,12);
+      plot.removeAttribute("style");
+      plot.setAttribute("width",w); plot.setAttribute("height",h);
+      plot.setAttribute("x",(width-w)/2); plot.setAttribute("y",top);
+      doc.appendChild(plot);
+      const lines = source.querySelectorAll("path[data-series]");
+      vis.forEach(({s},i)=>{
+        const y = top + h + 18 + i * 22;
+        el("path",{d:"M20 "+(y-4)+"h28",stroke:getComputedStyle(lines[i]).stroke,
+          "stroke-width":2,"stroke-dasharray":s.dash || "none"},doc);
+        text(56,y,s.label,13);
+      });
+      text(20,height-14,"GridFlow Analytics · ENTSO-E · Europe/Budapest",11);
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)],{type:"image/svg+xml;charset=utf-8"}));
+      const link = document.createElement("a");
+      link.href=url;
+      link.download="gridflow-"+host.id+"-"+o.exportLabel.replace(/[^0-9-]+/g,"_")+".svg";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    };
+    host.appendChild(button);
+  }
+
   function el(name, attrs, parent) {
     var e = document.createElementNS(NS, name);
     if (attrs) for (var k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
@@ -64,13 +128,14 @@
       var ctx = { host: host, wrap: wrap, tip: tip, W: W, vis: vis, o: o2, st: st };
       var n = draw(ctx);
       if (n) wire(ctx, n);
+      if (n?.svg && o2.exportLabel) addExport(ctx, n.svg);
       if (window.GF && GF.a11y && o2.labels) {
         GF.a11y(host, { xs: o2.labels, series: vis.map(function (x) { return { label: x.s.label, values: x.s.values }; }), unit: o2.unit, title: o2.title, fmt: o2.vfmt || function (v) { return nf(v, o2.dec); } });
       }
     }
     st.render = render;
     if (!st.ro && window.ResizeObserver) {
-      st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) render(); });
+      st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) st.render(); });
       st.ro.observe(host);
     }
     render();
@@ -191,10 +256,10 @@
           var pv = x.s.values[i - 1], nx = x.s.values[i + 1];
           if ((pv == null || isNaN(pv)) && (nx == null || isNaN(nx))) single.push(i);
         });
-        el("path", { d: d, fill: "none", pathLength: x.s.dash ? null : 1, "class": x.s.dash ? null : "gfc-line", style: "stroke:" + color(x.i, x.s) + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (x.s.dash ? ";stroke-dasharray:" + x.s.dash : "") }, svg);
+        el("path", { d: d, fill: "none", "data-series":x.i, pathLength: x.s.dash ? null : 1, "class": x.s.dash ? null : "gfc-line", style: "stroke:" + color(x.i, x.s) + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (x.s.dash ? ";stroke-dasharray:" + x.s.dash : "") }, svg);
         single.forEach(function (i) { el("circle", { cx: X(i), cy: Y(x.s.values[i]), r: 3, style: "fill:" + color(x.i, x.s) }, svg); });
       });
-      var cross = el("line", { y1: m.t, y2: H - m.b, style: "stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), dots = [];
+      var cross = el("line", { "data-cursor":"", y1: m.t, y2: H - m.b, style: "stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), dots = [];
       var vf = fmtv(o);
       return {
         svg: svg, plot: { l: m.l, t: m.t, w: pw, h: ph }, count: n, kind: "line", cross: cross,
@@ -202,7 +267,7 @@
           dots.forEach(function (d) { d.remove(); }); dots = [];
           var rows = vis.map(function (x) {
             var v = x.s.values[i];
-            if (v != null && !isNaN(v)) dots.push(el("circle", { cx: X(i), cy: Y(v), r: 4.5, style: "fill:" + color(x.i, x.s) + ";stroke:var(--surface);stroke-width:2;pointer-events:none" }, svg));
+            if (v != null && !isNaN(v)) dots.push(el("circle", { "data-cursor":"", cx: X(i), cy: Y(v), r: 4.5, style: "fill:" + color(x.i, x.s) + ";stroke:var(--surface);stroke-width:2;pointer-events:none" }, svg));
             var rg = (o.ranges || []).filter(function (r) { return r.of === (x.s.id != null ? x.s.id : x.i); })[0], rt = "";
             if (rg && v != null && !isNaN(v) && rg.lo[i] != null && rg.hi[i] != null) rt = ' <span class="nodata">(' + GF.esc(rg.label || "sáv") + ": " + GF.esc(vf(rg.lo[i])) + "–" + GF.esc(vf(rg.hi[i])) + ")</span>";
             return { label: x.s.label, color: color(x.i, x.s), text: v == null || isNaN(v) ? '<span class="nodata">nincs adat</span>' : GF.esc(vf(v)) + (o.unit ? " " + GF.esc(o.unit) : "") + rt };
@@ -250,7 +315,7 @@
           a = -1;
         }
       });
-      var cross = el("line", { y1: m.t, y2: H - m.b, style: "stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), vf = fmtv(o);
+      var cross = el("line", { "data-cursor":"", y1: m.t, y2: H - m.b, style: "stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;display:none" }, svg), vf = fmtv(o);
       return {
         svg: svg, plot: { l: m.l, t: m.t, w: pw, h: ph }, count: n, kind: "line", cross: cross,
         at: function (i) {
@@ -351,7 +416,8 @@
         GF.a11y(host, { xs: o.rowLabels, series: o.colLabels.map(function (cl2, ci) { return { label: cl2, values: vals.map(function (row) { return row[ci]; }) }; }), unit: o.unit, title: o.title, fmt: vfn });
       }
     }
-    if (!st.ro && window.ResizeObserver) { st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) render(); }); st.ro.observe(host); }
+    st.render = render;
+    if (!st.ro && window.ResizeObserver) { st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) st.render(); }); st.ro.observe(host); }
     if (!st.th) { st.th = function () { if (host.isConnected) render(); }; document.addEventListener("gf-theme", st.th); }
     render();
   };
@@ -378,17 +444,22 @@
       pts.forEach(function (p) { el("circle", { cx: X(p.x), cy: Y(p.y), r: 2.4, style: "fill:var(--c1);opacity:.45" }, svg); });
       var n = pts.length, mx = xs.reduce(function (a, b) { return a + b; }, 0) / n, my = ys.reduce(function (a, b) { return a + b; }, 0) / n, sxy = 0, sxx = 0, syy = 0;
       pts.forEach(function (p) { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) * (p.x - mx); syy += (p.y - my) * (p.y - my); });
-      var r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
-      if (sxx > 0) { var b1 = sxy / sxx, b0 = my - b1 * mx; el("line", { x1: X(sx.lo), y1: Y(b0 + b1 * sx.lo), x2: X(sx.hi), y2: Y(b0 + b1 * sx.hi), style: "stroke:var(--c2);stroke-width:2" }, svg); }
+      const enough = n >= (o.minCorrelationPoints || 3);
+      var r = enough && sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+      if (r != null) { var b1 = sxy / sxx, b0 = my - b1 * mx; el("line", { x1: X(sx.lo), y1: Y(b0 + b1 * sx.lo), x2: X(sx.hi), y2: Y(b0 + b1 * sx.hi), style: "stroke:var(--c2);stroke-width:2" }, svg); }
       var cap = document.createElement("p"); cap.className = "hint"; cap.style.margin = "6px 0 0";
-      cap.textContent = n + " közös óra" + (r != null ? "; lineáris korreláció: r = " + nf(r, 2) + " (az összefüggés nem jelent okozatiságot)." : ".");
+      const en = window.GFI18n?.language === "en";
+      cap.textContent = n + (en ? " paired observations." : " közös adatpont.") +
+        (r != null ? (en ? " Pearson correlation r = " : " Pearson-korreláció r = ") + nf(r, 2) +
+          (en ? ". Descriptive association only." : ". Leíró együttjárás.") : "");
       host.appendChild(cap);
       if (window.GF && GF.a11y) {
         var sub = pts.length > 600 ? pts.filter(function (_, i) { return i % Math.ceil(pts.length / 600) === 0; }) : pts;
         GF.a11y(host, { xs: sub.map(function (p) { return nf(p.x, 1); }), series: [{ label: o.yLabel || "y", values: sub.map(function (p) { return p.y; }) }], unit: o.yUnit, title: (o.title || "Szórásdiagram") + " (" + (o.xLabel || "x") + " szerint)" });
       }
     }
-    if (!st.ro && window.ResizeObserver) { st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) render(); }); st.ro.observe(host); }
+    st.render = render;
+    if (!st.ro && window.ResizeObserver) { st.ro = new ResizeObserver(function () { if (host.isConnected && Math.abs(host.clientWidth - (st.w || 0)) > 2 && host.clientWidth > 0) st.render(); }); st.ro.observe(host); }
     render();
   };
 

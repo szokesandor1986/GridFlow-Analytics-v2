@@ -129,10 +129,14 @@ def collect(client, zones, ranges, now, root, workers=8, budget_s=2600, q_years=
             nonlocal files
             if raw is None:
                 return
-            h = hs.to_hourly_utc(raw)
+            if cat == "price_da":
+                h, qq, nat = hs.price_grids_utc(raw)
+            else:
+                h = hs.to_hourly_utc(raw)
             files += store(root, z, cat, h.iloc[:, 0].to_frame(name))
             if q and cat in QCATS and cat != "generation":
-                qq, nat = hs.to_quarter_utc(raw)
+                if cat != "price_da":
+                    qq, nat = hs.to_quarter_utc(raw)
                 files += store(root, z, cat, qq.iloc[:, 0].to_frame(name), 900, nat)
         one("load", got.get("load"), "load")
         one("load_forecast", got.get("load_forecast"), "load_forecast")

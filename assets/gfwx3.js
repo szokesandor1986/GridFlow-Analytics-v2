@@ -88,7 +88,7 @@
   // ------------------------------------------------------------------ nézet
   var LAYERS = [["wind_speed_10m", "Szél"], ["precipitation", "Csapadék"], ["shortwave_radiation", "Napsugárzás"], ["cloud_cover", "Felhőzet"], ["temperature_2m", "Hőmérséklet"]];
   var HELP = {
-    wind_speed_10m: "A szél a villamosenergia-rendszer legváltozékonyabb szereplője. A turbina teljesítménye a szélsebesség harmadik hatványával nő, ezért a térképen a kis különbségek is nagy termeléskülönbséget jelentenek.",
+    wind_speed_10m: "A térkép a 10 méteres magasságra számított szélsebességet mutatja. A szélerőművi termelés becsléséhez a rotor magasságában jellemző szél és a turbina teljesítménygörbéje szükséges.",
     precipitation: "A csapadék közvetve számít: felhőt és hűvösebb időt jelent (kevesebb napenergia), a folyók vízhozamán át pedig a vízerőműveket is érinti.",
     shortwave_radiation: "A napelemek teljesítménye közel arányos a felületükre érkező sugárzással. Téli napokon a hazai napsugárzás a nyári töredéke, ezért is más a rendszer télen.",
     cloud_cover: "A felhő a napsugárzást gyengíti: a teljesen borult ég a derült égnek csak töredékét engedi át. A felhőtakaró változása a napelemes termelés gyors ingadozását okozza.",

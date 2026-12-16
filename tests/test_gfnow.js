@@ -17,6 +17,7 @@ const DD = { prices: { ts: T, zones: { HU: [100, 110, null, 130], AT: [90, 95, 9
 ok(N.priceNow(DD, Date.parse("2026-11-24T10:20:00Z")).v === 110, "az utolsó, nem későbbi rácspont ára");
 ok(N.priceNow(DD, Date.parse("2026-11-24T10:30:00Z")) === null, "ha a rácspont ára hiányzik, nincs ár (nem az előző érték, nem 0)");
 ok(N.priceNow(DD, Date.parse("2026-11-24T10:50:00Z")).v === 130, "későbbi pillanat: az utolsó rácspont");
+ok(N.priceNow(DD, Date.parse("2026-11-24T11:00:00Z")) === null, "a legutóbbi ár nem él tovább a következő időszakban");
 ok(N.priceNow(DD, Date.parse("2026-11-24T09:00:00Z")) === null, "az első rácspont előtt nincs ár");
 ok(N.priceNow(DD, Date.parse("2026-11-24T10:35:00Z"), "AT").v === 99, "másik zóna ára");
 ok(N.priceNow(DD, 0, "XX") === null && N.priceNow(null, 0) === null && N.priceNow({}, 0) === null, "ismeretlen zóna vagy hiányzó adat: null");
@@ -61,5 +62,6 @@ ok(N.countUp({ firstChild: null }, 100) === false, "countUp: szövegcsomópont n
 const src = fs.readFileSync(path.join(ROOT, "assets/gfnow.js"), "utf8");
 ok(!/villamos áram|áramtermel|áramfogyaszt|áramrendszer|áramár/i.test(src), "a szövegekben nincs „áram” az energia helyén");
 ok(/nincs adat/.test(src) && /hiányzó ≠ nulla/.test(src), "a hiányt kimondja a felület („nincs adat”, „hiányzó ≠ nulla”)");
+ok(N.watchModel({alerts:[],checks:[{state:"nodata"}]}).state==="nodata","hiányzó ellenőrzések nem jelentenek nyugodt állapotot");
 console.log(fail ? `${fail} HIBA / ${n}` : `${n} ellenőrzés rendben.`);
 process.exit(fail ? 1 : 0);

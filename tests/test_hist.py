@@ -229,6 +229,36 @@ def test_manifest_catalog(root):
     print("10. manifest (hash, lefedettség, zónák) és katalógus rendben")
 
 
+def test_price_grids():
+    # Az utolsó óra egyetlen ára nem válhat órás átlaggá.
+    idx = pd.date_range("2026-12-12 05:00", periods=5, freq="15min", tz="UTC")
+    data = pd.Series([-10., 0., 10., 20., 210.98], index=idx)
+    h, q, native = hs.price_grids_utc(data)
+    assert h.iloc[0, 0] == 5 and pd.isna(h.iloc[1, 0])
+    assert len(q) == 5 and q.iloc[-1, 0] == 210.98 and native == idx[0]
+    h, q, _ = hs.price_grids_utc(pd.concat([data, data.iloc[:1]]))
+    assert h.isna().all().all() and pd.isna(q.iloc[0, 0])
+    x = pd.Series([7., 8., 9., 10., 11.], index=idx[[0, 1, 2, 3, 4]] + pd.Timedelta(hours=2))
+    h, q, _ = hs.price_grids_utc(pd.concat([data, x]))
+    assert pd.isna(h.iloc[1, 0]) and idx[4] + pd.Timedelta(minutes=15) not in q.index
+    for date, n in [("2026-03-29", 23), ("2026-10-25", 25)]:
+        day = pd.date_range(date, periods=n * 4, freq="15min", tz=hs.BUD)
+        h, q, _ = hs.price_grids_utc(pd.Series(1., index=day))
+        assert len(h) == n and len(q) == 4*n and h.iloc[:, 0].sum() == n
+    hours = pd.date_range("2025-09-30 22:00", periods=2, freq="h", tz=hs.BUD)
+    quarters = pd.date_range("2025-10-01", periods=4, freq="15min", tz=hs.BUD)
+    h, q, first = hs.price_grids_utc(pd.Series(range(6), index=hours.append(quarters)))
+    assert h.iloc[:, 0].tolist() == [0, 1, 3.5] and len(q) == 12 and first == quarters[0]
+    target = str(TMP / "price-grid")
+    frame = data.to_frame("price")
+    hs.save_partition(target, "HU", 2026, "price_da", frame, 900, native)
+    for newer in (idx[4], None):
+        hs.save_partition(target, "HU", 2026, "price_da", frame, 900, newer)
+        saved = hs.load_partition(target, "HU", 2026, "price_da", 900)
+        assert saved.attrs["native15_from"] == int(native.timestamp())
+    print("Órás ár, felbontásváltás, óraátállítás és epoch másodpercek rendben.")
+
+
 def test_quarter(root):
     q = hs.read_json(str(root / "q/HU/2026/load.json"))
     assert q["step"] == 900 and q["n"] == 35040 and q["native15_from"] > 0
@@ -256,6 +286,7 @@ def test_no_secret_in_store(root):
 
 if __name__ == "__main__":
     try:
+        test_price_grids()
         root = test_build_and_grid()
         test_spans()
         test_rollup_matches_manual(root)

@@ -27,12 +27,14 @@
 <link rel="stylesheet" href="assets/gfx.css">
 <link rel="stylesheet" href="assets/gftour.css">
 <script src="assets/gf.js"></script>
-<script>try { if (!localStorage.getItem("gf-theme")) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }</script>
 <script src="assets/gfquality.js"></script>
+<script src="assets/gfi18n.js" defer></script>
+<script>try { if (!localStorage.getItem("gf-theme")) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }</script>
 <script src="assets/gfmotion.js"></script>
 <script src="assets/gfchart.js"></script>
 <script src="assets/gfpub.js"></script>
 <script src="assets/gfhist.js"></script>
+<script src="assets/gfhistory-compare.js" defer></script>
 <script src="assets/gfhomefb.js"></script>
 <script src="assets/gfday.js"></script>
 <script src="assets/gfstage.js"></script>
@@ -69,6 +71,10 @@
 <script src="assets/gfpano.js"></script>
 <script src="assets/gfoutage.js"></script>
 <script src="assets/gfcnec.js"></script>
+<link rel="stylesheet" href="assets/gfnetwork-inspector.css">
+<script src="assets/gfnetwork-inspector.js"></script>
+<script src="assets/gfnetwork-modes.js"></script>
+<script src="assets/gfengineering.js"></script>
 <script src="assets/gfnow.js"></script>
 <script src="assets/gfspa.js"></script>
 </head>
@@ -83,21 +89,24 @@
     <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="gf-menu">Menü</button>
     <nav class="mainnav" id="gf-menu" aria-label="Fejezetek">
       <ul>
-        <li><a href="#most">Áttekintés</a></li>
+        <li><a href="#most">Rendszerkép</a></li>
         <li><a href="#eromuvek">Erőművek</a></li>
-        <li><a href="#piac">Piac és határok</a></li>
+        <li><a href="#piac">Energiapiac</a></li>
         <li><a href="#halozat">Hálózat</a></li>
-        <li><a href="#idojaras">Időjárás</a></li>
-        <li><a href="#gaz">Földgáz</a></li>
         <li><a href="#elemzesek">Elemzések</a></li>
         <li><a href="#adattar">Adattár</a></li>
+      </ul>
+      <ul class="nav-context" aria-label="Kapcsolódó témák">
+        <li><a href="#idojaras">Időjárás</a></li>
+        <li><a href="#gaz">Földgáz</a></li>
         <li><a href="#modszertan">Módszertan</a></li>
       </ul>
     </nav>
     <span class="hdr-live" id="hdrLive" aria-live="off"></span>
-    <span class="gftools"><button type="button" class="themebtn" id="themeBtn">Téma: sötét</button></span>
+    <span class="gftools"><button type="button" class="themebtn" id="themeBtn">Téma: sötét</button> <button type="button" class="themebtn" id="gfLangBtn" aria-label="Switch to English (partial translation)">EN</button></span>
   </div>
 </header>
+<p id="gfLangNote" lang="en" hidden style="margin:8px auto;padding:0 12px;max-width:1240px;font-size:.85rem">English preview: some technical content and charts are still in Hungarian.</p>
 
 <noscript><nav class="nsnav" aria-label="Főmenü"><a href="index.html">Főoldal</a><a href="elemzesek.html">Elemzések</a><a href="rendszerkep.html">Adatok: aktuális rendszerkép</a><a href="historikus.html">Historikus adatok</a><a href="eromuvek.html">Erőművek és termelőegységek</a><a href="magyarazo.html">Hogyan működik?</a><a href="idojaras.html">Időjárási adatok</a><a href="aszaly.html">Aszály és talaj</a><a href="forgotomeg.html">Forgó tömeg</a><a href="stresszradar.html">Stresszradar</a><a href="foldgaz.html">Földgáz és tárolók</a><a href="nemzetkozi.html">Nemzetközi összehasonlítás</a><a href="modszertan.html">Módszertan és adatforrások</a><a href="rolunk.html">Rólunk</a></nav><p class="nsmsg">Az elemzőplatform JavaScripttel működik. Az egyedi elemzések: <a href="adatelemzesek/napenergia-es-arak.html">napenergia és árak</a>, <a href="adatelemzesek/nap-es-szel.html">nap és szél</a>, <a href="adatelemzesek/importfuggoseg-2020-2026.html">importfüggőség</a>, <a href="adatelemzesek/termelesi-mix-2020-2026.html">termelési mix</a>. Az adatforrások és a módszertan: <a href="modszertan.html?modul=1">Módszertan</a>.</p></noscript>
 <noscript><ul><li><a href="elemzesek/importfuggoseg.html">Importfüggőség</a></li><li><a href="elemzesek/napenergia-reszarany.html">Napenergia részaránya</a></li><li><a href="elemzesek/napenergia-es-esti-rampa.html">Napenergia és esti rámpa</a></li><li><a href="elemzesek/negativ-arak.html">Negatív HUPX-árak</a></li><li><a href="elemzesek/szomszedos-zonak-arai.html">Szomszédos zónák árai</a></li><li><a href="elemzesek/termelesi-mix.html">Termelési mix átalakulása</a></li><li><a href="elemzesek/megujulok-es-szabalyozas.html">Megújulók és szabályozás</a></li><li><a href="elemzesek/kiesesek-es-importigeny.html">Kiesések és importigény</a></li><li><a href="elemzesek/co2-intenzitas.html">CO₂-intenzitás</a></li><li><a href="elemzesek/szezonalis-trendek.html">Szezonális trendek</a></li></ul></noscript>
@@ -113,7 +122,7 @@
   <section id="eromuvek" class="spa-sec" aria-labelledby="h-eromuvek">
     <header class="sec-head"><h2 id="h-eromuvek">Erőművek</h2><p class="sec-sub">Minden erőműtípus egy térképen: ki termel most, mennyit, és mit tudunk az egységeiről.</p></header>
     <div id="pvHost"><p class="hint">Az erőművek betöltése…</p></div>
-    <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Mely erőművek nem termelnek most, mennyi kapacitás hiányzik, és mikor áll vissza. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
+    <header class="sub-head"><h3>Kiesések és korlátozások</h3><p class="sec-sub">Bejelentett erőművi kapacitáskiesések, korlátozások és várható visszatérési időpontok. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.</p></header>
     <div class="net" id="net">
       <aside class="net-side" id="netSide">
         <div class="net-ctl" id="netCtl" role="group" aria-label="A térkép rétegei">
@@ -134,7 +143,7 @@
       </aside>
       <div class="net-main">
         <div id="outHost" class="ou"><p class="hint">A kiesések betöltése…</p></div>
-        <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként. A térképen a színes vonalak a terheltséget mutatják.</p></header>
+        <header class="sub-head"><h3>Korlátozó hálózati elemek</h3><p class="sec-sub">Melyik vezeték vagy transzformátor szabja meg, mennyi villamos energia mehet át a magyar határokon: a Core régió napi előre számított kapacitása, elemenként. A térképen a színes vonalak a RAM/Fmax arányt jelzik, nem a mért fizikai terheltséget.</p></header>
         <div id="cnHost" class="cn"><p class="hint">A korlátozó elemek betöltése…</p></div>
       </div>
     </div>
@@ -167,14 +176,14 @@
   </section>
 
   <section id="idojaras" class="spa-sec" aria-labelledby="h-idojaras">
-    <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás dönti el, mennyi szél- és napenergia lesz, és mennyit fogyasztunk. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
+    <header class="sec-head"><h2 id="h-idojaras">Időjárás</h2><p class="sec-sub">Az időjárás befolyásolja a szél- és napenergia-termelést, valamint a villamosenergia-fogyasztást. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.</p></header>
     <div id="wxHost"><p class="hint">Az időjárás-térkép betöltése…</p></div>
     <details class="mod-fold"><summary>Időjárás, termelés és fogyasztás együtt<small>hőmérséklet, napsugárzás, szél a mért termeléssel</small></summary><div class="mod" data-notitle data-nav data-src="idojaras.html"></div></details>
     <div id="aszaly"><details class="mod-fold"><summary>Aszály és talajnedvesség<small>OVF állomások</small></summary><div class="mod" data-notitle data-nav data-src="aszaly.html"></div></details></div>
   </section>
 
   <section id="gaz" class="spa-sec" aria-labelledby="h-gaz">
-    <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A gáz a villamosenergia-rendszer tartaléka és a fűtés alapja: tározók, határpontok és a hazai vezetékrendszer.</p></header>
+    <header class="sec-head"><h2 id="h-gaz">Földgáz</h2><p class="sec-sub">A földgáz a szabályozható villamosenergia-termelés és a fűtés fontos energiahordozója: tározók, határpontok és a hazai vezetékrendszer.</p></header>
     <div id="gzHost"><p class="hint">A gázadatok betöltése…</p></div>
     <header class="sub-head"><h3>Kiesések a gázrendszerben</h3><p class="sec-sub">Tárolók, besajtolási és kitermelési kapacitások: mi nem elérhető a HUPX REMIT-közlései szerint.</p></header>
     <div id="gzOutHost" class="ou"><p class="hint">A gázrendszeri kiesések betöltése…</p></div>
@@ -189,6 +198,7 @@
 
   <section id="adattar" class="spa-sec" aria-labelledby="h-adattar">
     <header class="sec-head"><h2 id="h-adattar">Adattár</h2><p class="sec-sub">Időszak, felbontás, összehasonlítás és letöltés.</p></header>
+    <section class="panel" id="gfHistoryCompare"></section>
     <div class="mod" data-src="historikus.html"><p class="hint">A historikus adatok betöltése…</p></div>
   </section>
 
@@ -236,9 +246,14 @@
   var links = Array.prototype.slice.call(menu.querySelectorAll("a"));
   var secs = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
   function mark() {
-    var cur = 0;
-    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= 160) cur = i; });
-    links.forEach(function (a, i) { if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    var cur = 0, best = -Infinity;
+    var limit = Math.max(160, $("header.site").getBoundingClientRect().bottom + 24);
+    secs.forEach(function (s, i) {
+      if (!s) return;
+      var top = s.getBoundingClientRect().top;
+      if (top <= limit && top >= best) { best = top; cur = i; }
+    });
+    links.forEach(function (a, i) { if (i === cur) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
   }
   var tick = false; window.addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; mark(); }); } }, { passive: true });
   mark();

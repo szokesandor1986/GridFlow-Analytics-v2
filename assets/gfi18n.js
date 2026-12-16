@@ -1,0 +1,521 @@
+/* GridFlow bilingual foundation; untranslated content remains Hungarian. */
+(function () {
+  "use strict";
+  const en = Object.freeze({
+    "Hosszú távú adatok, egy helyen": "Historical data explorer",
+    "Beállítások": "Settings",
+    "Ország / ajánlati zóna": "Country / bidding zone",
+    "Kategória": "Category",
+    "Időszak": "Period",
+    "Utolsó 24 óra": "Last 24 hours",
+    "Utolsó 7 nap": "Last 7 days",
+    "Utolsó 30 nap": "Last 30 days",
+    "Utolsó 12 hónap": "Last 12 months",
+    "A teljes időszak": "Full period",
+    "Egyéni időszak…": "Custom period…",
+    "Felbontás": "Resolution",
+    "Összehasonlítás": "Comparison",
+    "Az előző év ugyanazon időszaka": "Same period in the previous year",
+    "Egyéni másik időszak": "Custom comparison period",
+    "Az évek egymás fölött (azonos naptári időszak)": "Overlay years using the same calendar period",
+    "Sorozat az összehasonlításhoz": "Series to compare",
+    "Automatikus": "Automatic",
+    "Vonal": "Line",
+    "Oszlop": "Bars",
+    "Halmozott": "Stacked",
+    "Kezdet": "Start",
+    "Vég": "End",
+    "Összehasonlító időszak kezdete": "Comparison period start",
+    "Összehasonlító időszak vége": "Comparison period end",
+    "Letöltés CSV-ben (Excel)": "Download CSV (Excel)",
+    "Letöltés CSV-ben (tizedespont)": "Download CSV (decimal point)",
+    "A nézet hivatkozásának másolása": "Copy view link",
+    "További nézetek": "More views",
+    "Nézet": "View",
+    "Év": "Year",
+    "Hőtérkép: hónap × év": "Heatmap: month × year",
+    "Hőtérkép: napszak × hónap (egy év)": "Heatmap: hour × month for one year",
+    "Szórás: day-ahead ár és termelés / terhelés": "Scatter: day-ahead price and generation or demand",
+    "Az ár mellé": "Compare price with",
+    "Hogyan olvasd": "How to read the charts",
+    "Minden erőműtípus egy térképen: ki termel most, mennyit, és mit tudunk az egységeiről.": "Power plants on one map, with reported generation and unit data.",
+    "Bejelentett erőművi kapacitáskiesések, korlátozások és várható visszatérési időpontok. A bejelentett tervezett és nem tervezett kiesések az ENTSO-E és a HUPX közléseiből.": "Capacity outages, restrictions and expected return times from ENTSO-E and HUPX notices.",
+    "Mennyibe kerül a villamos energia Magyarországon és a szomszédos zónákban, és mennyi lép át a határokon.": "Electricity prices in Hungary and neighbouring bidding zones, and physical flows across the borders.",
+    "Hogyan tartja egyensúlyban a rendszer a termelést és a fogyasztást, és mi történik, ha ez megbillen.": "How the grid balances generation and demand and responds to imbalances.",
+    "Az időjárás befolyásolja a szél- és napenergia-termelést, valamint a villamosenergia-fogyasztást. Válassz réteget, húzd az időcsúszkát, kattints egy helyre a térképen.": "Explore weather conditions relevant to wind power, solar power and electricity demand. Choose a layer, move the time slider and select a map location.",
+    "A földgáz a szabályozható villamosenergia-termelés és a fűtés fontos energiahordozója: tározók, határpontok és a hazai vezetékrendszer.": "Gas storage, cross-border gas flows and the Hungarian pipeline network.",
+    "Tárolók, besajtolási és kitermelési kapacitások: mi nem elérhető a HUPX REMIT-közlései szerint.": "Reported restrictions on gas storage and on injection and withdrawal capacity in HUPX REMIT notices.",
+    "Nemzetközi összehasonlítás": "International comparison",
+    "országok táblázata és rangsora": "Country tables and rankings",
+    "Hogyan működik az egyensúly és a frekvencia?": "How do grid balance and frequency work?",
+    "lépésenként": "Step by step",
+    "Rendszer-tehetetlenség": "System inertia",
+    "becsült mozgási energia és RoCoF": "Estimated kinetic energy and RoCoF",
+    "Kiegyenlítő energia: eltérési ár és szabályozás": "Balancing energy, imbalance prices and controls",
+    "aFRR, mFRR, rendszerszintű eltérés": "aFRR, mFRR and system imbalance",
+    "Időjárás, termelés és fogyasztás együtt": "Weather, generation and demand",
+    "hőmérséklet, napsugárzás, szél a mért termeléssel": "Temperature, irradiance and wind alongside measured output",
+    "Aszály és talajnedvesség": "Drought and soil moisture",
+    "OVF állomások": "OVF monitoring stations",
+    "Módszertan és adatforrások": "Methods and data sources",
+    "Rólunk": "About us",
+    "Ugrás a részhez": "Jump to section",
+    "termelés, fogyasztás, frekvencia, határáramlás, egyensúly": "Generation, demand, frequency, cross-border flows and balancing",
+    "Európa: árak, termelés és trendek": "Europe: prices, generation and trends",
+    "55 zóna, havi trendek, napenergia, kacsagörbe": "55 zones, monthly trends, solar power and the duck curve",
+    "Határkeresztező áramlások részletesen": "Cross-border flows in detail",
+    "határonként, egyvonalas séma": "By border, with a single-line diagram",
+    "Földgáz részletesen: tározók, áramlások, a rendszer sémája": "Gas storage, flows and the network diagram",
+    "A day-ahead ár a másnapi aukció eredménye. Az ország színe a kiválasztott piaci időszak zónaárát mutatja. Időszakot a csúszkával vagy lejátszással választhatsz.": "Day-ahead prices come from the auction for the following day. Country colours show zone prices for the selected market interval. Choose an interval with the slider or start playback.",
+    "Negatív day-ahead ár. Az okok vizsgálatához az ajánlatok és a piaci korlátok ismerete is szükséges.": "Negative day-ahead price. Investigating the cause requires bid data and market constraints.",
+    "Magas day-ahead ár. Az ár önmagában nem mutatja a termelési összetételt.": "High day-ahead price. Generation mix requires separate data.",
+    "A térkép a 10 méteres magasságra számított szélsebességet mutatja. A szélerőművi termelés becsléséhez a rotor magasságában jellemző szél és a turbina teljesítménygörbéje szükséges.": "The map shows modelled wind speed at 10 m above ground. Estimating turbine output requires wind at hub height and the turbine’s power curve.",
+    "A töltöttség az eltárolt munkagáz aránya a munkagáz-kapacitáshoz képest. Az időcsúszkával és a lejátszással követhető az évszakos változás.": "Filling level is the share of working gas capacity in use. Follow seasonal changes with the time slider or playback.",
+    "Négy VVER-440/V213 típusú nyomottvizes reaktorblokk; hálózatra kapcsolásuk 1982, 1984, 1986 és 1987.": "Four VVER-440/V213 pressurised water reactors were connected to the grid in 1982, 1984, 1986 and 1987.",
+    "Blokkonként kb. 500 MW bruttó villamos teljesítmény, összesen kb. 2000 MW; az ENTSO-E 1915,6 MW beépített teljesítményt közöl.": "Gross electrical capacity is about 500 MW per unit, or 2,000 MW in total. ENTSO-E reports 1,915.6 MW of installed capacity.",
+    "Az ENTSO-E nyolc turbógenerátort közöl (PA_gép1–8). A blokkokhoz rendelésük (1–2, 3–4, 5–6, 7–8) a számozásból következik, hatósági adat nem rögzíti.": "ENTSO-E lists eight turbogenerators (PA_gép1–8). The pairing into units (1–2, 3–4, 5–6, 7–8) is inferred from numbering and has no official confirmation.",
+    "Az engedély szerint öt lignittüzelésű blokk (a turbinák névleges teljesítménye: I–II. 100 MW, III. 212 MW, IV–V. 232 MW) és két 33 MW-os gázturbina; összesen 950 MW.": "The licence lists five lignite units (turbines I–II at 100 MW each, III at 212 MW, IV–V at 232 MW each) and two 33 MW gas turbines, totalling 950 MW.",
+    "Az ENTSO-E egységnevei (MÁ2_gép3–5) és az engedély blokkjai közti megfeleltetés nem közölt, ezért nem állítjuk.": "There is no published mapping between ENTSO-E names (MÁ2_gép3–5) and the licensed units.",
+    "OSM: tüzelőanyag olaj; az ENTSO-E „egyéb” csoportba sorolja.": "OSM lists oil as fuel. ENTSO-E classifies the plant as “other”.",
+    "Az ENTSO-E három tételt közöl (Ajkai Hőerőmű: szén, Bakonyi Bioerőmű: biomassza, Bakonyi Gázturbinás Erőmű: gáz); a névegyezés alapján ide soroltuk.": "ENTSO-E lists Ajkai Hőerőmű (coal), Bakonyi Bioerőmű (biomass) and Bakonyi Gázturbinás Erőmű (gas). These are grouped here by name.",
+    "Névleges villamos teljesítmény; a tárolt energia (MWh) nem ismert.": "Nameplate electrical power. Stored energy (MWh) is unknown.",
+    "Adatok és források": "Data and sources",
+    "Euronuclear e-news 50 (2016); WNA reaktoradatbázis": "Euronuclear e-news 50 (2016), WNA reactor database",
+    "Közölt nettó határáramlás":"Reported net flows",
+    "A pillanatkép órája:": "Snapshot hour:",
+    "DEMO adat: szintetikus, nem valós mérés.": "DEMO data: synthetic, not actual measurements.",
+    "Az ENTSO-E a legutóbbi órát általában 1–2 órás késéssel közli.":
+      "ENTSO-E typically publishes the latest hour with a 1–2 hour delay.",
+    "Kattintásra az erőmű műszaki adatlapja jelenik meg.": "Select to view plant technical data.",
+    "narancs = behozatal": "Orange = imports",
+    "zöldeskék = kivitel": "Teal = exports",
+    "Az erőműjel kitöltése: teli, gyűrűs = termel; üres = 0 MW; halvány = nincs élő mérés. Pulzáló gyűrű: bejelentett kiesés (narancs: nem tervezett, kék: tervezett).":
+      "Plant symbols: filled with ring = generating; empty = 0 MW; faded = no live measurement. Pulsing ring: reported outage (orange: unplanned, blue: planned).",
+    "nincs élő mérés": "No live measurement",
+    "névleges teljesítmény nem ismert": "Nameplate capacity unknown",
+    "Adatok betöltése…": "Loading data…",
+    "Ugrás ezen a fejezeten belül": "Jump within this section",
+    Térkép: "Map",
+    "Napi elemzés": "Daily analysis",
+    "Határáramlások országonként": "Cross-border flows by country",
+    Jelmagyarázat: "Legend",
+    "mért, ENTSO-E": "Measured, ENTSO-E",
+    "mért, mind a 8 csoport": "Measured, all 8 groups",
+    "fizikai áramlás, minden határ": "Physical flows, all borders",
+    "csak a közlő határok": "Reporting borders only",
+    "Fogyasztás, termelés, import": "Load, generation, imports",
+    "az ENTSO-E adatai most nem érhetők el": "ENTSO-E data currently unavailable",
+    "Day-ahead ár (HU)": "Day-ahead price (HU)",
+    "Határonkénti nettó behozatal összege": "Sum of net imports by border",
+    "Határonkénti nettó kivitel összege": "Sum of net exports by border",
+    "Pozitív irányú nettó határáramlások összege; 7/7 határ szükséges.":
+      "Sum of positive net border flows; requires all 7 borders.",
+    "Negatív irányú nettó határáramlások abszolút összege; 7/7 határ szükséges.":
+      "Sum of absolute negative net border flows; requires all 7 borders.",
+    "Nettó import / fogyasztás": "Net imports / load",
+    "Számított arány; negatív érték nettó exportot jelent.":
+      "Calculated ratio; negative values indicate net exports.",
+    "Közölt termelés / fogyasztás": "Reported generation / load",
+    "Számított arány, nem önellátottsági mutató.": "Calculated ratio, not a self-sufficiency indicator.",
+    "Fogyasztási előrejelzés eltérése": "Load forecast error",
+    "Tényleges fogyasztás mínusz azonos órára közölt előrejelzés.":
+      "Actual load minus forecast for the same hour.",
+    "Közölt adatok mérlegmaradéka": "Reported data balance residual",
+    "Fogyasztás − termelés − nettó import. Nem mért rendszerszintű szabályozási eltérés.":
+      "Load − generation − net imports. Not a measured system balancing deviation.",
+    "A számításokhoz nincs megfelelő pillanatkép.": "No suitable snapshot for calculations.",
+    "Nincs megfelelő pillanatkép.": "No suitable snapshot.",
+    "Termelési adatok nem érhetők el.": "Generation data unavailable.",
+    "A napi idősor nem érhető el.": "Daily time series unavailable.",
+    "normál sávban": "Within normal band",
+    "a normál sáv fölött": "Above normal band",
+    "a normál sáv alatt": "Below normal band",
+    "Frekvencia: a hálózat szívverése; 50 Hz körül kell maradnia (normál sáv ±50 mHz). Vonal: az utolsó órák percátlaga.":
+      "Grid frequency should remain near 50 Hz (normal band ±50 mHz). Line: minute averages over recent hours.",
+    "Magyarország és Európa térképe határáramlásokkal, erőművekkel és az átviteli hálózattal":
+      "Hungary and Europe with physical cross-border flows, plants and the transmission grid",
+    "A jelzésekhez szükséges adatfájlok most nem érhetők el, ezért a rendkívüli jelenségek ellenőrzése nem végezhető el. Ez nem jelent nyugodt állapotot.":
+      "Required indicator data files are unavailable, so unusual conditions cannot be assessed. This does not indicate normal conditions.",
+    "Nincs rendkívüli jelenség a figyelt mutatókban.": "No unusual conditions in monitored indicators.",
+    "Termelés és beépített teljesítmény technológiánként": "Generation and installed capacity by technology",
+    "Napon belüli teljesítmény és ár": "Intraday power and price",
+    "Energetikai összefüggések": "Energy correlations",
+    "Erőművek · átviteli hálózat · fizikai határáramlások":
+      "Power plants · transmission grid · physical cross-border flows",
+    "Nap:": "Day:",
+    Figyelő: "System monitor",
+    "Órás lefedettség": "Hourly coverage",
+    Térképrétegek: "Map layers",
+    Határáramlások: "Cross-border flows",
+    "Átviteli hálózat": "Transmission grid",
+    "A nyilvános adatok legutóbbi közölt órája: mennyit fogyasztunk, ki termel, és merre áramlik a villamos energia a határokon.":
+      "Latest reported hour of public data: electricity demand, generation and physical cross-border flows.",
+    "Nagyítás: +/− gomb, dupla kattintás, Ctrl + görgő; EU gomb: Európa":
+      "Zoom: +/− buttons, double click, Ctrl + scroll; EU button: Europe",
+    "A rendkívüli jelenségek ellenőrzése…": "Checking indicators…",
+    Beépített: "Installed capacity",
+    Kihasználtság: "Capacity utilisation",
+    "Termelési részarány": "Generation share",
+    "nincs adat": "no data",
+    "Az érték kívül esik a 0–100%-os tartományon; ellenőrizendő adatlefedettség.":
+      "Value outside the 0–100% range; data coverage requires verification.",
+    "Mintavételi egység": "Sample unit",
+    "A magyar villamosenergia-rendszer állapota": "Hungarian electricity system status",
+    "Részletes rendszerállapot": "Detailed system status",
+    "A jelzés részletei és a küszöbök": "Indicator details and thresholds",
+    "Egész ország": "Entire country",
+    "Budapest és környéke": "Greater Budapest",
+    Európa: "Europe",
+    Atomerőmű: "Nuclear power plant",
+    Gáztüzelésű: "Gas-fired",
+    Széntüzelésű: "Coal-fired",
+    Naperőmű: "Solar power plant",
+    Szélerőmű: "Wind power plant",
+    Biomassza: "Biomass",
+    Vízerőmű: "Hydroelectric plant",
+    Tároló: "Storage",
+    Geotermikus: "Geothermal",
+    most: "now",
+    névleges: "nameplate",
+    "Gáz- és olajtüzelésű erőmű": "Gas or oil-fired plant",
+    "Biomassza, biogáz és hulladék": "Biomass, biogas and waste",
+    "Akkumulátoros tároló": "Battery storage",
+    "Mozgás: ki (rendszer)": "Motion: off (system)",
+    Rendszerkép: "System overview",
+    Erőművek: "Power plants",
+    Energiapiac: "Energy market",
+    Hálózat: "Power grid",
+    Elemzések: "Analytics",
+    Adattár: "Data explorer",
+    Időjárás: "Weather",
+    Földgáz: "Natural gas",
+    Módszertan: "Methodology",
+    Menü: "Menu",
+    Fejezetek: "Sections",
+    "Kapcsolódó témák": "Related topics",
+    "Ugrás a tartalomra": "Skip to content",
+    "Téma: sötét": "Theme: dark",
+    "Téma: világos": "Theme: light",
+    "Magyarország energetikai térképe": "Hungarian energy map",
+    "A rendszer összetevői": "System components",
+    "Nettó import": "Net imports",
+    "Nettó export": "Net exports",
+    Frekvencia: "Frequency",
+    Fogyasztás: "Consumption",
+    Termelés: "Generation",
+    Rendszerterhelés: "System load",
+    "Hazai termelés": "Domestic generation",
+    Nagyítás: "Zoom in",
+    Kicsinyítés: "Zoom out",
+    "Magyarország nézet": "Hungary view",
+    "Európa nézet": "Europe view",
+    "Kiesések és korlátozások": "Outages and restrictions",
+    "Korlátozó hálózati elemek": "Critical network elements",
+    "Piac és határok": "Market and borders",
+    "Day-ahead ár Európában és a magyar határokon": "Day-ahead prices in Europe and across Hungarian borders",
+    "Kiesések a gázrendszerben": "Gas system outages",
+    "Konkrét kérdések, valódi adatokból számolt válaszokkal.": "Specific questions answered using real data.",
+    "Időszak, felbontás, összehasonlítás és letöltés.": "Time range, resolution, comparison and download.",
+    "Források, számítások és az adatok korlátai.": "Sources, calculations and data limitations.",
+    "Rendkívüli jelenségek": "System alerts",
+    "A szélsőséges ár, a nagy frekvenciaeltérés, a magas eltérési ár és a nagy nem tervezett kiesés jelzése rögzített, nyilvános küszöbökkel.":
+      "Fixed thresholds flag extreme prices, large frequency deviations, high imbalance prices and major unplanned outages.",
+    "DEMO ADAT": "DEMO DATA",
+  "– szintetikus, nem valós mérés. A kitalált minta csak az oldal működését mutatja, a jelzések nem valósak.": "– synthetic values for demonstration. Alerts are simulated.",
+  "– szintetikus, nem valós mérés. Csak az oldal kinézetének előnézete.": "– synthetic values for demonstration only.",
+  "Sorozatok": "Series",
+  "Időpont / sor": "Time / row",
+  "Nincs közölt adat.": "No reported data.",
+    "A kitalált minta csak az oldal működését mutatja, a jelzések nem valósak.":
+      "These examples demonstrate the interface. Alerts are simulated.",
+    "Ugyanekkor az adatokban (együttjárás, nem ok-okozat)":
+      "Other observations at this time (association only)",
+    "A piaci ajánlatok, az időjárás okozta fogyasztás és a határkeresztmetszeti korlátok nem szerepelnek az adatainkban, ezért az ár okát ezekből nem állapítjuk meg.":
+      "Bids, weather-driven demand and cross-border constraints are missing from these data. The cause of the price cannot be determined.",
+    "Tovább a részletekhez": "View details",
+    Részletek: "Details",
+    "Mit figyelünk, és milyen küszöbökkel": "Monitored indicators and thresholds",
+    Mutató: "Indicator",
+    "Jelzési szabály": "Alert rule",
+    Most: "Now",
+    Állapot: "Status",
+    rendben: "within thresholds",
+    jelzés: "alert",
+    "A küszöbök rögzítettek, nem hivatalos riasztási szintek; a Módszertanban le vannak írva. A „nincs adat” nem jelent nyugodt állapotot.":
+      "These fixed thresholds are documented in Methodology. They are unofficial. Missing data cannot confirm normal conditions.",
+    MÉRT: "MEASURED / REPORTED",
+    ELŐREJELZETT: "FORECAST",
+    SZÁMÍTOTT: "CALCULATED",
+    BECSÜLT: "ESTIMATED",
+    "NINCS ADAT": "NO DATA",
+    "közvetlenül mért vagy hivatalosan közölt érték": "Direct measurement or published value",
+    "mért adatokból, közölt képlettel számolt érték":
+      "Calculated from measurements using the documented formula",
+    "még be nem következett időszakra szóló előrejelzés": "Forecast for a future period",
+    "nincs érték – ez nem nulla": "Missing value, distinct from zero",
+    "feltevésekre épülő becslés, a feltevések közölve": "Estimate based on stated assumptions",
+    "Átviteli hálózat: feszültségszintek": "Transmission grid voltage levels",
+    "Teljes ország": "Show entire country",
+    "Nagyítás: Ctrl + görgő, dupla kattintás vagy a +/− gombok":
+      "Zoom with Ctrl + wheel, double-click or +/−",
+    "A térképalap nem érhető el.": "Base map unavailable.",
+    "Magyarország erőművei típus és teljesítmény szerint": "Hungarian power plants by type and capacity",
+    "Erőműtípusok szűrése": "Filter by plant type",
+    "Erőművek térképe": "Power plant map",
+    Térképnézet: "Map view",
+    "Széntüzelésű erőmű (lignit)": "Coal-fired plant (lignite)",
+    "Egyéb (geotermikus)": "Other (geothermal)",
+    "MW névleges": "MW nameplate",
+    "MW most": "MW reported",
+    "termel (gyűrűvel)": "generating (ring)",
+    "0 MW a közölt órában": "0 MW in the reported hour",
+    "nincs élő mérés, csak névleges adat": "no current measurement, nameplate only",
+    "A jel mérete a névleges teljesítménnyel nő.": "Symbol size increases with nameplate capacity.",
+    "Egy erőmű kijelölésekor megjelennek az egységei, a mért teljesítmény és a kiesések. Élő érték csak azoknál az egységeknél van, amelyekről az ENTSO-E egységszintű adatot közöl (100 MW felett); a többinél a névleges teljesítményt mutatjuk, és jelezzük, hogy nincs mérés.":
+      "Select a plant to see units, output and outages. ENTSO-E reports unit data for large units (over 100 MW). Where measurements are missing, the map shows nameplate capacity.",
+    "‹ Vissza a listához": "‹ Back to list",
+    "Működési séma és mozgás ↓": "Animated process diagram ↓",
+    "Egységek (ENTSO-E, óránként)": "Units (ENTSO-E, hourly)",
+    "Ehhez az erőműhöz most nincs párosítható egységszintű mérés.":
+      "No matching unit measurements for this plant.",
+    Energiaút: "Energy path",
+    "Hogyan termel?": "How it works",
+    Tények: "Facts",
+    "Közölt kiesések": "Reported outages",
+    Tervezett: "Planned",
+    "Nem tervezett": "Unplanned",
+    "Névleges (OSM)": "Nameplate (OSM)",
+    "ENTSO-E beépített": "Installed (ENTSO-E)",
+    Helyzet: "Location",
+    Azonosító: "Identifier",
+    "nem ismert": "unknown",
+    "nem közölt": "not reported",
+    "Működés közben": "In operation",
+    "A rajz a kijelölt erőművet mutatja (alapból a paksit); a mozgás a mért termelést követi. Másikat a térképen vagy a listán választhatsz.":
+      "The diagram shows the selected plant (Paks by default). Select another plant from the map or list. See the diagram for the data used to drive motion.",
+    "Mennyit mutat a térkép az országos kapacitásból?": "How much national capacity is mapped?",
+    Típus: "Type",
+    "ENTSO-E beépített, MW": "ENTSO-E installed, MW",
+    "Térképen (OSM névleges), MW": "Mapped (OSM nameplate), MW",
+    Megjegyzés: "Note",
+    "nincs országos adat": "no national data",
+    teljes: "complete",
+    "a két forrás eltér: az OSM névleges összege nagyobb (pl. leállított egységek)":
+      "OSM nameplate total is higher (e.g. retired units)",
+    "A szaggatott nyíl a fizikai határáramlás összege országonként (nem az egyes távvezetékeket mutatja):":
+      "Dashed arrows show net physical flows by country, aggregated across lines.",
+    "; a vastagság a MW értékkel nő, a nyíl az energia irányába mozog.":
+      ". Width increases with MW and motion follows the direction of flow.",
+    Magyarország: "Hungary",
+    Szlovákia: "Slovakia",
+    Ukrajna: "Ukraine",
+    Románia: "Romania",
+    Szerbia: "Serbia",
+    Horvátország: "Croatia",
+    Szlovénia: "Slovenia",
+    Ausztria: "Austria",
+    Csehország: "Czechia",
+    Németország: "Germany",
+    "Egyesült Királyság": "United Kingdom",
+    Törökország: "Türkiye",
+    Svájc: "Switzerland",
+    Svédország: "Sweden",
+    Spanyolország: "Spain",
+    Oroszország: "Russia",
+    Portugália: "Portugal",
+    Lengyelország: "Poland",
+    Norvégia: "Norway",
+    Hollandia: "Netherlands",
+    Montenegró: "Montenegro",
+    Málta: "Malta",
+    "Észak-Macedónia": "North Macedonia",
+    Luxemburg: "Luxembourg",
+    Litvánia: "Lithuania",
+    Lettország: "Latvia",
+    Koszovó: "Kosovo",
+    Olaszország: "Italy",
+    Írország: "Ireland",
+    Izland: "Iceland",
+    Görögország: "Greece",
+    Franciaország: "France",
+    Finnország: "Finland",
+    Észtország: "Estonia",
+    Dánia: "Denmark",
+    Bulgária: "Bulgaria",
+    "Bosznia-Hercegovina": "Bosnia and Herzegovina",
+    Fehéroroszország: "Belarus",
+    Belgium: "Belgium",
+    Albánia: "Albania",
+    Ciprus: "Cyprus",
+    "Vezetékek: az ENTSO-E „Interconnected Network of ENTSO-E 2024” térképének rajzából kiolvasva (© ENTSO-E); a vonalvezetés a térkép rajzának pontosságával követi a valóságot, nem hivatalos adatállomány. A magyarországi 110–150 kV-os réteg és az alállomások neve: © OpenStreetMap-közreműködők (ODbL). Egyenáramú vezetékeket nem rajzolunk; a vezetékek terhelését nem mutatjuk.":
+      "Lines traced from © ENTSO-E, Interconnected Network of ENTSO-E 2024. Approximate geometry only, unofficial extract. Hungarian 110–150 kV layer and substation names © OpenStreetMap contributors (ODbL). DC lines and actual line loading are omitted.",
+    "a legnagyobb feszültségszint (főleg kelet-európai) – kattintásra be/ki":
+      "Highest voltage class, mainly in Eastern Europe – toggle layer",
+    "az ENTSO-E térképén 380–420 kV; a magyar gerinchálózat – kattintásra be/ki":
+      "380–420 kV on the ENTSO-E map, the Hungarian backbone – toggle layer",
+    "keleti és északi országokban – kattintásra be/ki": "Eastern and Northern Europe – toggle layer",
+    "régi gerinc- és regionális szint – kattintásra be/ki":
+      "Older backbone and regional lines – toggle layer",
+    "Magyarországon 120 kV, nagyfeszültségű elosztóhálózat – kattintásra be/ki":
+      "120 kV in Hungary, high-voltage distribution – toggle layer",
+  });
+  const originals = new WeakMap(),
+    attrs = new WeakMap();
+  let lang = "hu";
+  try {
+    const q = new URL(location.href).searchParams.get("lang");
+    const saved = localStorage.getItem("gf-lang");
+    lang = q === "en" || q === "hu" ? q : saved === "en" ? "en" : "hu";
+  } catch (e) {}
+  const patterns = [
+    ["^közölt csoportok: (\\d+)/8; hiányzó ≠ nulla$", "Reported groups: $1/8; missing ≠ zero"],
+    ["^Az adat (\\d+) órával régebbi; a forrás késik\\.$", "Data is $1 hours old; source delayed."],
+    ["^\\(budapesti idő\\)\\.$", "(Budapest time)."],
+    [
+      "^Számított mutatók • (.+) \\(budapesti idő\\) • (\\d+)/8 termelési csoport, (\\d+)/7 határ(.*)$",
+      "Calculated indicators • $1 (Budapest time) • $2/8 generation groups, $3/7 borders$4",
+    ],
+    [
+      "^A hálózati frekvencia percátlaga az elmúlt (\\d+) órában$",
+      "Grid frequency minute averages over the past $1 hours",
+    ],
+    ["^További jelzések: (\\d+)\\.$", "Additional alerts: $1."],
+  ].map(([p, v]) => [new RegExp(p), v]);
+  patterns.push([/^Adatok táblázatban \((\d+) sorozat, (\d+) pont\)$/, "Data table ($1 series, $2 points)"]);
+  patterns.push(
+    [/^beépítve (.+) MW \(ENTSO-E\)$/, "Installed $1 MW (ENTSO-E)"],
+    [/^(\d+) erőmű a térképen$/, "$1 mapped plants"],
+    [/^(.+) MW, közösségi adat, tájékoztató$/, "$1 MW, indicative community data"],
+    [/^(.+)° É, (.+)° K$/, "$1° N, $2° E"],
+    [/^nem térképezett: (.+)$/, "Unmapped: $1"],
+    [/^(.+) MW \((\d+) erőmű\)$/, "$1 MW ($2 plants)"],
+  );
+  const known = (k) => Object.hasOwn(en, k) || patterns.some(([p]) => p.test(k));
+  const t = (key) => {
+    if (lang !== "en") return key;
+    if (Object.hasOwn(en, key)) return en[key];
+    for (const [p, v] of patterns) if (p.test(key)) return key.replace(p, v);
+    return key;
+  };
+  const locale = () => (lang === "en" ? "en-GB" : "hu-HU");
+  function translate(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!n.parentElement || n.parentElement.closest("script,style,textarea,code,pre,[data-i18n-ignore]"))
+        continue;
+      const current = n.nodeValue;
+      let o = originals.get(n);
+      if (!o || current !== o.last) o = { raw: current, last: current };
+      const k = o.raw.trim();
+      if (!known(k)) continue;
+      const next = o.raw.replace(k, t(k));
+      o.last = next;
+      originals.set(n, o);
+      if (current !== next) n.nodeValue = next;
+    }
+    const els =
+      root.nodeType === 1
+        ? [root, ...root.querySelectorAll("[aria-label],[title],[placeholder],[data-l],[alt]")]
+        : [];
+    for (const el of els) {
+      let a = attrs.get(el) || {};
+      for (const k of ["aria-label", "title", "placeholder", "data-l", "alt"]) {
+        const cur = el.getAttribute(k);
+        if (cur === null) continue;
+        let o = a[k];
+        if (!o || cur !== o.last) o = { raw: cur, last: cur };
+        if (!known(o.raw)) continue;
+        const next = t(o.raw);
+        o.last = next;
+        a[k] = o;
+        if (cur !== next) el.setAttribute(k, next);
+      }
+      attrs.set(el, a);
+    }
+  }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === "en"
+        ? "GridFlow Analytics – Hungarian electricity system"
+        : "GridFlow Analytics – a magyar villamosenergia-rendszer most";
+    translate(document.body);
+    const b = document.getElementById("gfLangBtn");
+    if (b) {
+      b.textContent = lang === "hu" ? "EN" : "HU";
+      b.setAttribute(
+        "aria-label",
+        lang === "hu" ? "Switch to English (partial translation)" : "Váltás magyar nyelvre",
+      );
+    }
+    const note = document.getElementById("gfLangNote");
+    if (note) note.hidden = lang !== "en";
+  }
+  function set(value) {
+    if (value !== "hu" && value !== "en") return;
+    lang = value;
+    try {
+      localStorage.setItem("gf-lang", lang);
+      const u = new URL(location.href);
+      u.searchParams.set("lang", lang);
+      history.replaceState(history.state, "", u);
+    } catch (e) {}
+    apply();
+    document.dispatchEvent(new CustomEvent("gf-language", { detail: { lang } }));
+  }
+  window.GFI18n = {
+    t,
+    locale,
+    get language() {
+      return lang;
+    },
+    set,
+    number: (v, o) => new Intl.NumberFormat(locale(), o).format(v),
+    date: (v, o) => new Intl.DateTimeFormat(locale(), o).format(v),
+  };
+  function init() {
+    const b = document.getElementById("gfLangBtn");
+    if (!b) return;
+    b.addEventListener("click", () => set(lang === "hu" ? "en" : "hu"));
+    apply();
+    const options = {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["aria-label", "title", "placeholder", "data-l", "alt"],
+    };
+    const pending = new Set();
+    let frame = 0;
+    const observer = new MutationObserver((records) => {
+      if (lang !== "en") return;
+      for (const record of records) {
+        if (record.type === "childList") {
+          for (const node of record.addedNodes) pending.add(node.nodeType === 1 ? node : node.parentElement);
+        } else pending.add(record.type === "attributes" ? record.target : record.target.parentElement);
+      }
+      if (!frame && pending.size)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          observer.disconnect();
+          try {
+            if (lang === "en")
+              for (const node of pending) {
+                if (!node?.isConnected) continue;
+                let parent = node.parentElement;
+                while (parent && !pending.has(parent)) parent = parent.parentElement;
+                if (!parent) translate(node);
+              }
+          } finally {
+            pending.clear();
+            observer.observe(document.body, options);
+          }
+        });
+    });
+    observer.observe(document.body, options);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
+})();

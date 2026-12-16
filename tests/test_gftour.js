@@ -25,7 +25,7 @@ const A = Math.PI * 45 * 45, pe = 0.5 * 1.225 * A * 512 / 1e6;
 ok(Math.abs(a8 - pe) / pe < 1e-6, "a szélteljesítmény ½·ρ·A·v³ (ρ=1,225 kg/m³, 90 m rotor)");
 
 console.log("[P3.windNow]");
-const W = { ts: ["2026-01-01T10:00", "2026-01-01T11:00", "2026-01-01T12:00"], places: [
+const W = { ts: ["2026-01-01T10:00:00Z", "2026-01-01T11:00:00Z", "2026-01-01T12:00:00Z"], places: [
   { name: "Közel", lat: 47.0, lon: 17.0, hourly: { wind_speed_120m: [5, 7, 9] } },
   { name: "Messze", lat: 48.0, lon: 21.0, hourly: { wind_speed_120m: [1, 1, 1] } }] };
 const t = Date.parse("2026-01-01T11:10Z");

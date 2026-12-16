@@ -1,0 +1,150 @@
+"""Run from the repository root with Python Playwright and local Chrome.
+Only local demo fixtures are served. Optional screenshots go to GRIDFLOW_TEST_OUTPUT.
+"""
+import os
+import xml.etree.ElementTree as ET
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check(browser, url, width, theme):
+    p = browser.new_page(viewport={"width": width, "height": 900}, has_touch=True, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda exc: errors.append(str(exc)))
+    p.set_default_timeout(12000)
+    p.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+    p.goto(url + "index.html?demo&lang=en")
+    loc = p.locator
+    p.wait_for_selector(".network-inspector")
+    if loc("html").get_attribute("data-theme") != theme:
+        loc("#themeBtn").click()
+    assert loc("html").get_attribute("data-theme") == theme
+    out = os.environ.get("GRIDFLOW_TEST_OUTPUT")
+
+    def snapshot(sel, name):
+        if out:
+            loc(sel).first.screenshot(path=str(Path(out) / f"{width}-{theme}-{name}.png"), animations="disabled", style="body>header, .gfbar, #gfbar, .gftop, .topbar { visibility:hidden!important; }")
+
+    def settle():
+        p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), (width, theme, "overflow")
+        assert not errors, errors
+
+    settle()
+    assert "reported generation and unit data" in loc("#eromuvek .sec-sub").first.text_content()
+    assert "Gas storage, cross-border gas flows" in loc("#gaz .sec-sub").first.text_content()
+    snapshot("#nowMapBox", "map")
+    loc("#nowWatch summary").first.click()
+    p.wait_for_selector("#nowWatch .fg-how", state="attached")
+    p.wait_for_function("document.querySelector('#nowWatch .banner.demo')?.textContent.includes('DEMO DATA')")
+    loc("#nowWatch .fg-how summary").click()
+    settle()
+    assert loc("#nowWatch [data-check]").count() == 4
+    assert "Unplanned outages" in loc("#nowWatch").inner_text()
+    assert loc("#nowWatch [data-check] td").first.get_attribute("data-l") == "Indicator"
+    snapshot("#nowWatch", "monitor")
+    p.evaluate("GFI18n.set('hu')")
+    assert "Nem tervezett kiesés" in loc("#nowWatch").inner_text()
+    assert "névleges" in loc("#nowMap .gm-p").first.get_attribute("aria-label").lower()
+    p.evaluate("GFI18n.set('en')")
+    settle()
+    assert loc("#nowWatch .fg-how").evaluate("d=>d.open")
+    assert "Nameplate" in loc("#nowMap .gm-p").first.get_attribute("aria-label")
+    loc('#nowMap .gm-p[data-id="paks"]').press("Enter")
+    assert "Last reported output" in loc(".network-mode-data").inner_text()
+    snapshot("#nowMapBox", "plant")
+    loc('[data-mode="grid"]').first.click()
+    sel = loc(".network-inspector select")
+    sel.select_option("0")
+    assert loc("#nowMap path.gm-sel").get_attribute("d") == p.evaluate("GFGridDataHU.lines[0].d")
+    loc('#nowGridLg li[data-k="110"]').click()
+    assert sel.input_value() == "-1"
+    assert not loc(".network-inspector dd").count()
+    sub = loc('#nowMap [data-sub-index="0"]')
+    sub.evaluate("g=>g.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))")
+    assert "Pécs" in loc(".network-inspector dl").inner_text()
+    assert sub.get_attribute("aria-pressed") == "true"
+    loc("#nlGrid").uncheck()
+    assert sel.input_value() == "-1"
+    loc("#nlGrid").check()
+    loc('#nowMap [data-z="in"]').click()
+    if width < 500:
+        svg = loc("#nowMap .gm-svg")
+        assert svg.evaluate("""node=>{
+          const v=node.querySelector(".gm-vp");
+          const before=v.getAttribute("transform");
+          const event=(type,id,x)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,
+            pointerType:"touch",pointerId:id,clientX:x,clientY:100}));
+          event("pointerdown",1,100);event("pointerdown",2,140);
+          event("pointermove",2,180);
+          const changed=v.getAttribute("transform")!==before;
+          event("pointerup",1,100);event("pointerup",2,180);
+          return changed;
+        }""")
+    loc('#nowMap [data-z="reset"]').click()
+    for mode in ["cnec", "eu", "system"]:
+        loc(f'#nowMapBox [data-mode="{mode}"]').click()
+        if mode == "eu":
+            p.wait_for_function("document.querySelector('.network-mode-data').innerText.includes('Countries with prices')")
+        settle()
+    for tech in ["ccgt", "nuclear", "wind", "solar", "sub", "battery"]:
+        loc(".gf-engineering select").first.select_option(tech)
+        assert loc(".gf-engineering svg").first.get_attribute("aria-label")
+        settle()
+        if tech == "battery":
+            assert loc(".gf-engineering [marker-start]").count() == 3
+        if width == 1440:
+            snapshot(".gf-engineering", tech)
+    loc("#gfHistoryCompare input").fill("2025")
+    loc("#gfHistoryCompare > button").click()
+    p.wait_for_selector(".history-coverage tr", state="attached")
+    loc(".history-coverage summary").click()
+    assert loc(".history-coverage tr").count() == 25
+    settle()
+    snapshot("#gfHistoryCompare", "history")
+    if width == 1440:
+        assert loc("#historyPriceChart").get_attribute("aria-label").find("last value") >= 0
+        for chart in ("historyPriceChart", "nowDayPower", "nowDayPrice", "nowRelations"):
+            with p.expect_download() as downloaded:
+                loc(f"#{chart} button[aria-label^='Download SVG']").click()
+            data = downloaded.value.path().read_bytes()
+            root = ET.fromstring(data)
+            assert root.tag.endswith("svg") and b"DEMO" in data and b"data-cursor" not in data
+            assert b"var(--" not in data
+            if out and chart == "historyPriceChart":
+                downloaded.value.save_as(str(Path(out) / f"demo-{theme}.svg"))
+        p.route("**/demo-hist/manifest.json*", lambda r:r.abort())
+        loc("#gfHistoryCompare > button").click()
+        p.wait_for_function("document.querySelector('#gfHistoryCompare p').innerText.includes('fallback')")
+        assert loc(".history-coverage tr td:last-child").evaluate_all("els=>els.length===24 && els.every(el=>el.textContent==='–')")
+        p.goto(url+"index.html?demo")
+        p.wait_for_selector(".network-inspector")
+        assert loc("html").get_attribute("lang") == "en"
+        assert loc("html").get_attribute("data-theme") == theme
+    p.evaluate("GFSpa.ensure('eromuvek');GFPlants3.requestSelect('paks')")
+    p.wait_for_selector("#pvSide .pv-state",state="attached")
+    assert "Last reported" in loc("#pvSide .pv-state").text_content()
+    p.evaluate("GFI18n.set('hu')")
+    assert "Utolsó közlés" in loc("#pvSide .pv-state").text_content()
+    p.evaluate("GFI18n.set('en')")
+    settle()
+    p.close()
+    print(width, theme, "OK", flush=True)
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(channel=os.getenv("GRIDFLOW_CHROME", "chrome"), headless=True)
+        for width in (1440, 390, 320):
+            for theme in ("dark", "light"):
+                check(browser, f"http://127.0.0.1:{server.server_port}/", width, theme)
+        browser.close()
+        server.shutdown()
