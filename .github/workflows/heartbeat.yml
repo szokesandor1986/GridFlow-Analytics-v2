@@ -5,6 +5,9 @@ name: Szívverés (az adatgyűjtő elindítása, ha elmaradt)
 # őrszem: ha az update.yml nem fut, és az utolsó sikeres gyűjtés régebbi a megengedettnél, kézi indítással
 # (workflow_dispatch) elindítja. Adatot nem gyűjt, nem tesz közzé és nem ír a tárhelyre: csak az update.yml-t indítja.
 # A GITHUB_TOKEN-nel indított workflow_dispatch a GitHub szabálya szerint elindítja a célworkflow-t.
+# 2026-12-16: a GitHub ennél a tárhelynél a saját ütemezést (ezt is) alig indítja el, ezért egy külső időzítő is hívja:
+# nagyjából 10 percenként POST /repos/{tulajdonos}/{tárhely}/actions/workflows/heartbeat.yml/dispatches, {"ref":"main"}.
+# A döntés itt marad: ha a gyűjtő fut, vagy az utolsó sikeres gyűjtés fiatalabb MAX_AGE_MIN percnél, nem történik semmi.
 on:
   schedule:
     - cron: "12,42 * * * *"
@@ -26,7 +29,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       # Ennyi percnél régebbi befejezett gyűjtés esetén (ha közben nem fut másik) indítunk újat.
-      MAX_AGE_MIN: "15"
+      MAX_AGE_MIN: "5"
     steps:
       - name: Ellenőrzés, szükség esetén az update.yml indítása
         run: |
