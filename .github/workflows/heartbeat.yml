@@ -1,0 +1,58 @@
+name: Szívverés (az adatgyűjtő elindítása, ha elmaradt)
+
+# Az update.yml 20 percenként kapna ütemezett futást, de a GitHub a sűrű ütemezést megbízhatatlanul indítja: 2026. december
+# 13–15. között naponta csak 1–2 ütemezett futás indult a várt 72 helyett. Ez a workflow ritkább, külön ütemezésű
+# őrszem: ha az update.yml nem fut, és az utolsó sikeres gyűjtés régebbi a megengedettnél, kézi indítással
+# (workflow_dispatch) elindítja. Adatot nem gyűjt, nem tesz közzé és nem ír a tárhelyre: csak az update.yml-t indítja.
+# A GITHUB_TOKEN-nel indított workflow_dispatch a GitHub szabálya szerint elindítja a célworkflow-t.
+on:
+  schedule:
+    - cron: "12,42 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: heartbeat
+  cancel-in-progress: false
+
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Ennyi percnél régebbi befejezett gyűjtés esetén (ha közben nem fut másik) indítunk újat.
+      MAX_AGE_MIN: "15"
+    steps:
+      - name: Ellenőrzés, szükség esetén az update.yml indítása
+        run: |
+          set -euo pipefail
+          active=$(gh run list --workflow update.yml --limit 30 --json status \
+            --jq '[.[] | select(.status != "completed")] | length')
+          last=$(gh run list --workflow update.yml --limit 50 --json updatedAt,event,conclusion \
+            --jq '[.[] | select(.event != "push" and .conclusion == "success")][0].updatedAt // ""')
+          now=$(date -u +%s)
+          if [ -n "$last" ]; then
+            age=$(( (now - $(date -u -d "$last" +%s)) / 60 ))
+          else
+            age=-1
+          fi
+          {
+            echo "### Szívverés"
+            echo "- Éppen futó vagy várakozó update.yml futás: $active"
+            echo "- Az utolsó sikeres ütemezett/kézi gyűjtés befejezése: ${last:-nincs} (kb. $age perce)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$active" -gt 0 ]; then
+            echo "Az update.yml fut vagy várakozik, nincs teendő." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$age" -ge 0 ] && [ "$age" -le "$MAX_AGE_MIN" ]; then
+            echo "A gyűjtés friss ($age perc), nincs teendő." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Az ütemezett gyűjtés elmaradt: az update.yml indítása." | tee -a "$GITHUB_STEP_SUMMARY"
+          gh workflow run update.yml --ref main
