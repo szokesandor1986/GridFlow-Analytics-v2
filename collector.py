@@ -19,19 +19,15 @@ A token csak ebben a szkriptben él, a böngészőbe soha nem kerül.
 Egy-egy határ vagy zóna hibája nem állítja le a futást: a hiba bekerül a data.json "errors" listájába.
 """
 import argparse
-import collections
 import json
 import os
 import sys
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
-
-import freshness
 
 HOME = "HU"
 # kód -> magyar név, a határ fizikai áramlásához
@@ -96,8 +92,6 @@ def with_retry(fn, tries=3, wait=4):
                 sys.exit(f"HTTP {status}: érvénytelen token vagy nincs RESTful API jogosultság.")
             if exc.__class__.__name__ in NO_DATA:
                 raise
-            if status == 429 or exc.__class__.__name__ == "EntsoeStopped":
-                raise   # tiltás vagy leállított futás: az újrapróbálás csak tovább terhelné a kiszolgálót
             last = exc
             if attempt < tries:
                 time.sleep(wait * attempt)
@@ -107,41 +101,14 @@ def with_retry(fn, tries=3, wait=4):
 NO_DATA = ("NoMatchingDataError", "InvalidBusinessParameterError", "InvalidPSRTypeError")
 
 
-class EntsoeStopped(Exception):
-    """A futás további ENTSO-E kérései kimaradnak (tiltás vagy tartós kiszolgálóhiba)."""
-
-
-class Throttle:
-    """Legfeljebb `per_minute` kérés bármely 60 másodpercben, több szálról is."""
-
-    def __init__(self, per_minute, clock=time.monotonic, sleep=time.sleep):
-        self.n, self.clock, self.sleep = per_minute, clock, sleep
-        self.times = collections.deque()
-        self.lock = threading.Lock()
-
-    def wait(self):
-        while True:
-            with self.lock:
-                now = self.clock()
-                while self.times and now - self.times[0] >= 60:
-                    self.times.popleft()
-                if len(self.times) < self.n:
-                    self.times.append(now)
-                    return
-                delay = 60 - (now - self.times[0])
-            self.sleep(max(0.05, delay))
-
-
 class GroupClient:
     """Becsomagolja az entsoe-py klienst: a ZONE_GROUPS országkódokra a tagzónákat külön kéri le, és összevonja.
     Ár és eltérési ár: átlag; fogyasztás, termelés, nettó pozíció, előrejelzések, áramlás: összeg. Ahol egy tagzónára nincs adat,
     a többi is elég; ha egyikre sincs, ugyanaz a hiba jön, mint egyetlen zónánál."""
 
-    def __init__(self, base, per_minute=None, fail_limit=None):
+    def __init__(self, base):
         self._b = base
-        self._memo, self._lock = {}, threading.Lock()
-        self._throttle = Throttle(per_minute) if per_minute else None
-        self._fail_limit, self._fails, self.stopped = fail_limit, 0, None
+        self._memo, self._lock = {}, __import__("threading").Lock()
 
     def __getattr__(self, name):
         fn = getattr(self._b, name)
@@ -163,31 +130,13 @@ class GroupClient:
             hit = self._memo.get(key)
         if hit is not None:
             return hit
-        if self.stopped:
-            raise EntsoeStopped(self.stopped)
-        if self._throttle:
-            self._throttle.wait()
         try:
             res = fn(*combo, *rest, **k)
-        except Exception as exc:  # noqa: BLE001  (hibát nem tárolunk, az újrapróbálkozás friss lekérdezés legyen)
-            self._note_failure(exc)
+        except Exception:  # noqa: BLE001  (hibát nem tárolunk, az újrapróbálkozás friss lekérdezés legyen)
             raise
         with self._lock:
             self._memo[key] = res
-            self._fails = 0
         return res
-
-    def _note_failure(self, exc):
-        """429: azonnal leállunk. Sok egymás utáni kiszolgálóhiba: szintén (a hiányzó adat nem kárpótol a túlterhelésért)."""
-        with self._lock:
-            if exc.__class__.__name__ in NO_DATA:
-                self._fails = 0          # a kiszolgáló válaszolt, csak nincs adat
-                return
-            self._fails += 1
-            if getattr(getattr(exc, "response", None), "status_code", None) == 429:
-                self.stopped = "az ENTSO-E korlátozást jelzett (429), a futás további kérései kimaradnak"
-            elif self._fail_limit and self._fails >= self._fail_limit:
-                self.stopped = "%d egymás utáni sikertelen kérés, a futás további kérései kimaradnak" % self._fails
 
     def _call(self, name, fn, a, k):
         special = lambda x: isinstance(x, str) and (x in ZONE_GROUPS or x in ZONE_FIRST)
@@ -1161,8 +1110,6 @@ def main():
     p.add_argument("--countries-budget", type=int, default=420, help="az országadatok időkerete másodpercben")
     p.add_argument("--skip-countries", action="store_true", help="az országválasztó adatainak (countries.json) kihagyása")
     p.add_argument("--workers", type=int, default=12, help="egyszerre ennyi ENTSO-E kérés fut")
-    p.add_argument("--per-minute", type=int, default=200, help="legfeljebb ennyi ENTSO-E kérés percenként (a korlát 400)")
-    p.add_argument("--wide-every", type=int, default=0, help="az európai és országadatokat csak akkor kéri újra, ha a meglévő fájl ennyi percnél régebbi")
     p.add_argument("--budget", type=int, default=240, help="a fő és a mérnöki rész időkerete külön-külön, másodpercben")
     args = p.parse_args()
 
@@ -1174,8 +1121,7 @@ def main():
 
     # retry_delay: az alapértelmezett 60 s várakozás egy hibás kérés után percekre megállítaná a futást;
     # timeout: egy elakadt kérés ne tartson fel mindent.
-    client = GroupClient(EntsoePandasClient(api_key=token, retry_count=2, retry_delay=5, timeout=45),
-                         per_minute=args.per_minute, fail_limit=40)
+    client = GroupClient(EntsoePandasClient(api_key=token, retry_count=2, retry_delay=5, timeout=45))
     data = collect(client, hours=args.hours, budget_s=args.budget, workers=args.workers)
     if not any(b["last_ts"] for b in data["borders"]):
         sys.exit("Egyik határra sem érkezett áramlási adat; a data.json nem íródik felül.")
@@ -1188,9 +1134,8 @@ def main():
 
     eu_out = os.path.join(os.path.dirname(os.path.abspath(args.out)), "europe.json")
     try:
-        if args.wide_every and freshness.is_fresh(eu_out, args.wide_every):
-            print(f"Európai árak: a meglévő fájl {args.wide_every} percnél frissebb, nem kérdezzük újra.")
-        elif (eu := collect_europe(client, budget_s=min(args.budget, 240), workers=args.workers))["zones"]:
+        eu = collect_europe(client, budget_s=min(args.budget, 240), workers=args.workers)
+        if eu["zones"]:
             write_json(eu_out, eu)
             print(f"Kész: {eu_out} | zónák: {sorted(eu['zones'])} | hibák: {len(eu['errors'])}")
         else:
@@ -1242,9 +1187,6 @@ def main():
     if args.skip_countries:
         return
     cn_out = os.path.join(os.path.dirname(os.path.abspath(args.out)), "countries.json")
-    if args.wide_every and freshness.is_fresh(cn_out, args.wide_every):
-        print(f"Országadatok: a meglévő fájl {args.wide_every} percnél frissebb, nem kérdezzük újra.")
-        return
     try:
         cn = collect_countries(client, hours=args.hours, budget_s=args.countries_budget, workers=args.workers)
     except (Exception, SystemExit) as exc:  # noqa: BLE001

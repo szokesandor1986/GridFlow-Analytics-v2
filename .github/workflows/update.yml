@@ -71,7 +71,6 @@ jobs:
           python -I tests/test_wxhist.py
           python -I tests/test_status.py
           python -I tests/test_fill_gaps.py
-          python -I tests/test_gentle.py
           python -I tests/test_collector_errors.py
           node tests/test_gflag.js
           python -I tests/test_inertia.py
@@ -132,14 +131,12 @@ jobs:
           # Az előző élő fájlok visszahozása: a gyűjtő hiba esetén "nem írja felül" a fájlt, de ez csak akkor igaz,
           # ha az előző példány itt van. Nélküle egy sikertelen gyűjtés után a fájl végleg eltűnik az élő oldalról.
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          for f in data.json engineer.json engineer-status.json europe.json countries.json; do
+          for f in data.json engineer.json europe.json countries.json; do
             curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
           done
           mkdir -p prev
           cp dist/engineer.json prev/engineer.json 2>/dev/null || true
-          # Kímélet a forrással: 25 percen belül nem gyűjtünk újra (a többi adatgyűjtő workflow is elindítja ezt a futást),
-          # az európai árak és az országadatok (a kérések többsége) pedig legfeljebb kétóránként frissülnek.
-          python freshness.py dist/data.json 25 || python collector.py --out dist/data.json --wide-every 120
+          python collector.py --out dist/data.json
 
       # Ha az ENTSO-E egy-egy adatkörre nem válaszol, a gyűjtő a sikeres részekből ír új engineer.json-t; a teljesen hiányzó
       # adatsorokat ezért az előző élő fájlból, majd a történeti tárból pótoljuk (csak korábban közölt érték, a saját órájára).
@@ -176,8 +173,8 @@ jobs:
         run: |
           mkdir -p dist
           curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/installed-hu.json" -o dist/installed-hu.json || rm -f dist/installed-hu.json
-          # a beépített teljesítmény ritkán változik: naponta egyszer elég
-          python freshness.py dist/installed-hu.json 1440 || { sleep 60; python energycharts.py --out dist/installed-hu.json; }
+          sleep 60
+          python energycharts.py --out dist/installed-hu.json
 
       # Időjárás (Open-Meteo, kulcs nélkül, nem kereskedelmi használat, CC BY 4.0). Hiba esetén az előző fájl marad az élő oldalról.
       - name: Időjárás (Open-Meteo)
@@ -187,7 +184,7 @@ jobs:
         run: |
           mkdir -p dist
           curl -fsS --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/weather.json" -o dist/weather.json || rm -f dist/weather.json
-          python freshness.py dist/weather.json 55 || python weather.py --out dist/weather.json
+          python weather.py --out dist/weather.json
 
       # REMIT-kiesések a HUPX Inside Information Platformról (kulcs: HUPX_KEY secret). Kulcs vagy hiba esetén a
       # kártya egyszerűen nem jelenik meg, a közzététel megtörténik.
@@ -215,19 +212,15 @@ jobs:
         run: |
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
           curl -fsS --max-time 30 "$base/hupx_probe.json" -o dist/hupx_probe.json || rm -f dist/hupx_probe.json
-          # felderítő próba: naponta egyszer elég
-          python freshness.py dist/hupx_probe.json 1440 || { sleep 2; python hupx.py --probe --out dist/hupx_probe.json; }
+          sleep 2
+          python hupx.py --probe --out dist/hupx_probe.json
 
       # JAO (Core flow-based) felderítő próba: a mezőneveket a logban és a jao_probe.json-ban rögzíti. Hiba esetén nem akadályoz.
       - name: JAO felderítő próba
         if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 5
-        run: |
-          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          curl -fsS --max-time 30 "$base/jao_probe.json" -o dist/jao_probe.json || rm -f dist/jao_probe.json
-          # felderítő próba: naponta egyszer elég
-          python freshness.py dist/jao_probe.json 1440 || python jao.py --out dist/jao_probe.json
+        run: python jao.py --out dist/jao_probe.json
 
       # JAO Core: a korlátozó hálózati elemek (CNEC), a nettó pozíciók és a MaxBex egy órára (jao_core.json). Óránként legfeljebb egyszer kérdez
       # (ha az előző élő fájl már erre az órára vonatkozik, nem hív), és nem ír felül semmit, ha a CNEC-rész nem érkezik meg.
