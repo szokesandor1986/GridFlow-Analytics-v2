@@ -31,7 +31,8 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-import freshness
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # a tesztek -I módban, fájlból töltik be
+import freshness  # noqa: E402
 
 HOME = "HU"
 # kód -> magyar név, a határ fizikai áramlásához
