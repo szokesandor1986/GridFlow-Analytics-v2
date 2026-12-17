@@ -1,0 +1,77 @@
+name: Előretekintés és tartalékok (ENTSO-E)
+
+# Az ENTSO-E Transparency Platform azon adatai, amiket a fő gyűjtő nem kér le: másnapi termelési előrejelzés, heti/havi/éves
+# fogyasztás-előrejelzés (legkisebb és legnagyobb), éves tartaléktöbblet-előrejelzés, lekötött tartalék (FCR, aFRR, mFRR: mennyiség és ár)
+# és az aktuális egyensúlyi állapot. Eredmény: outlook.json (a v3 "Előretekintés és tartalékok" blokkja olvassa).
+# Az előrejelzések és a tartalék-lekötések naponta frissülnek, ezért 3 óránként elég; 150 percnél frissebb fájlnál nincs új lekérés.
+# Az eredmény a repó "data" ágára kerül, nem a main-re; mentés után a workflow elindítja az Adatfrissítést, ami közzéteszi.
+# Kézzel is indítható (Actions -> Előretekintés és tartalékok (ENTSO-E) -> Run workflow).
+# FIGYELEM: a lekérdezések szerkezetét kitalált klienssel teszteljük; az első éles futás naplója mutatja meg, melyik modul működik valójában.
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: outlook
+  cancel-in-progress: false
+
+jobs:
+  outlook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Függőségek
+        run: pip install -r requirements.txt
+
+      - name: Teszt (kitalált klienssel, hálózat nélkül)
+        run: python -I tests/test_outlook.py
+
+      - name: Korábbi adat betöltése (data ág)
+        run: bash scripts/load_data.sh outlook.json
+
+      - name: Adatgyűjtés (ENTSO-E)
+        continue-on-error: true
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python outlook.py --out outlook.json --prev outlook.json
+          else
+            python outlook.py --out outlook.json --prev outlook.json --max-age-min 150
+          fi
+
+      - name: Van-e mit menteni?
+        id: have
+        run: |
+          [ -f outlook.json ] && echo "yes=1" >> "$GITHUB_OUTPUT" || true
+
+      - name: Gyűjtés ellenőrzése (adatfájl nélkül a futás piros)
+        if: steps.have.outputs.yes != '1'
+        run: |
+          echo "::error::Az ENTSO-E előretekintő gyűjtés nem készített outlook.json fájlt, és korábbi példány sincs a data ágon. Az Adatgyűjtés lépés naplójában a hibasorok mutatják az okot."
+          exit 1
+
+      - name: Mentés a data ágra
+        if: steps.have.outputs.yes == '1'
+        env:
+          DATA_MSG: ENTSO-E előretekintés és tartalékok frissítése
+        run: bash scripts/save_data.sh outlook.json
+
+      - name: Közzététel indítása
+        if: steps.have.outputs.yes == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main

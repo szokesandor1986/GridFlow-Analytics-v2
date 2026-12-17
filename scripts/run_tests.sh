@@ -8,6 +8,7 @@ python -I tests/test_freq.py
 python -I tests/test_energycharts.py
 python -I tests/test_hupx.py
 python -I tests/test_ovf.py
+python -I tests/test_outlook.py
 node tests/test_gfovf.js
 node tests/test_gfscheme.js
 node tests/test_gfexplain.js
