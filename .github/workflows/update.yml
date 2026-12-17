@@ -52,6 +52,7 @@ jobs:
           python -I tests/test_energycharts.py
           python -I tests/test_hupx.py
           python -I tests/test_ovf.py
+          python -I tests/test_outlook.py
           node tests/test_gfovf.js
           node tests/test_gfscheme.js
           node tests/test_gfexplain.js
@@ -89,7 +90,7 @@ jobs:
       # A gáz-, a havi és a többéves óránkénti adat a "data" ágon él (a gyűjtő workflow-k oda mentenek); ha még nincs, a main példánya marad.
       # A hist/ mappa a historikus adattár (óránkénti és összesített); nélküle a Historikus adatok oldal a havi history.json-ra esik vissza.
       - name: Tárolt adatok betöltése (data ág)
-        run: bash scripts/load_data.sh history.json gas.json wxgrid.json hist wx aszaly.json aszaly-oras.json aszaly-hist.json
+        run: bash scripts/load_data.sh history.json gas.json wxgrid.json hist wx aszaly.json aszaly-oras.json aszaly-hist.json outlook.json
 
       # Az oldalak másolása az adatgyűjtés ELŐTT történik, és a gyűjtés hibája nem állítja meg a közzétételt:
       # ha az ENTSO-E átmenetileg nem ad adatot, az élő oldal előző data.json fájlja marad.
@@ -105,6 +106,7 @@ jobs:
           cp -r demo-elemzesek dist/ 2>/dev/null || true
           cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
           cp history.json gas.json wxgrid.json dist/ 2>/dev/null || true
+          cp outlook.json dist/ 2>/dev/null || true   # ENTSO-E előretekintés és tartalékok (az outlook-update.yml gyűjti, a data ágról jön)
           cp aszaly.json aszaly-oras.json aszaly-hist.json dist/ 2>/dev/null || true   # OVF aszály- és talajadatok (az ovf-update.yml gyűjti, a data ágról jön)
           cp -r hist dist/hist 2>/dev/null || true
           # a nagy óránkénti forgó tömeg partíciókból csak a HU, a CE és a NORD kerül ki (a többi zónának a napi és a durvább összesítő elég)

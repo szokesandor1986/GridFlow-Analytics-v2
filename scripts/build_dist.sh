@@ -13,6 +13,7 @@ cp -r adatelemzesek dist/                   # adatvezérelt elemzések (statikus
 cp -r demo-elemzesek dist/ 2>/dev/null || true
 cp -r demo-hist dist/ 2>/dev/null || true   # elhagyható: csak a ?demo=1 módhoz kell
 cp history.json gas.json dist/ 2>/dev/null || true
+cp outlook.json dist/ 2>/dev/null || true   # ENTSO-E előretekintés és tartalékok (az outlook-update.yml gyűjti, a data ágról jön)
 cp aszaly.json aszaly-oras.json aszaly-hist.json dist/ 2>/dev/null || true   # OVF aszály- és talajadatok (az ovf-update.yml gyűjti, a data ágról jön)
 cp -r hist dist/hist 2>/dev/null || true
 # a nagy óránkénti forgó tömeg partíciókból csak a HU, a CE és a NORD kerül ki (a többi zónának a napi és a durvább összesítő elég)
