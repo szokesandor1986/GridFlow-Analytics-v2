@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from collector import Batch, exc_text, write_json
+from collector import Batch, EntsoeStopped, GroupClient, exc_text, write_json
 
 HOME = "HU"
 BUD = "Europe/Budapest"
@@ -173,6 +173,23 @@ def balancing_rows(obj):
 
 
 # ---------------------------------------------------------------- gyűjtés
+def _raw(client, params, start, end):
+    """Nyers ENTSO-E kérés ugyanazzal a fékkel és leállítással, mint a query_* hívások (GroupClient): 429 vagy sok egymás utáni
+    kiszolgálóhiba után a futás további kérései kimaradnak, így a gyűjtő nem terheli tovább a kiszolgálót."""
+    guard = client if isinstance(client, GroupClient) else None
+    if guard:
+        if guard.stopped:
+            raise EntsoeStopped(guard.stopped)
+        if guard._throttle:
+            guard._throttle.wait()
+    try:
+        return client._base_request(params=params, start=start, end=end)
+    except Exception as exc:  # noqa: BLE001
+        if guard:
+            guard._note_failure(exc)
+        raise
+
+
 def _area():
     from entsoe.mappings import lookup_area
     return lookup_area(HOME)
@@ -185,7 +202,7 @@ def _fetch_reserve(client, process_type, start, end):
         params = {"documentType": "A81", "businessType": "B95", "processType": process_type, "controlArea_Domain": _area().code,
                   "type_MarketAgreement.Type": agr, "offset": 0}
         try:
-            content = client._base_request(params=params, start=start, end=end).content
+            content = _raw(client, params, start, end).content
             obj = reserve_obj(content)
         except Exception as exc:  # noqa: BLE001
             if exc.__class__.__name__ in ("NoMatchingDataError", "InvalidBusinessParameterError"):
@@ -209,8 +226,8 @@ def collect_outlook(client, now=None, budget_s=120, workers=4):
     for key, pt, days in (("load_week", "A31", 8), ("load_month", "A32", 36)):
         B.add(f"fogyasztás-előrejelzés {pt}", lambda pt=pt, days=days: client.query_load_forecast(HOME, start=today, end=today + pd.Timedelta(days=days), process_type=pt))
     B.add("fogyasztás-előrejelzés A33", lambda: client.query_load_forecast(HOME, start=year0, end=year0 + pd.DateOffset(years=1), process_type="A33"))
-    B.add("tartaléktöbblet (A70)", lambda: client._base_request(params={"documentType": "A70", "processType": "A33", "outBiddingZone_Domain": area.code},
-                                                                  start=year0, end=year0 + pd.DateOffset(years=1)).content)
+    B.add("tartaléktöbblet (A70)", lambda: _raw(client, {"documentType": "A70", "processType": "A33", "outBiddingZone_Domain": area.code},
+                                                 year0, year0 + pd.DateOffset(years=1)).content)
     for key, pt in PRODUCTS:
         B.add(f"lekötött tartalék {pt}", lambda pt=pt: _fetch_reserve(client, pt, today - pd.Timedelta(days=1), today + pd.Timedelta(days=2)))
     B.add("egyensúlyi állapot (A86)", lambda: client.query_current_balancing_state(HOME, start=now.floor("h") - pd.Timedelta(hours=24), end=now.ceil("h")))
@@ -243,6 +260,8 @@ def collect_outlook(client, now=None, budget_s=120, workers=4):
 
     modules = {k: (k in data) for k in ("generation_forecast", "load_week", "load_month", "load_year", "margin", "reserve_fcr", "reserve_afrr", "reserve_mfrr", "balancing_state")}
     errors = B.errors + [f"nincs közölt adat: {m}" for m in B.missing] + B.notes()
+    if getattr(client, "stopped", None):
+        errors.append(str(client.stopped))
     return {"generated_utc": z(now), "errors": errors, "modules": modules, "data": data}
 
 
@@ -295,7 +314,8 @@ def main():
     if not token:
         sys.exit("Hiányzik az ENTSOE_TOKEN környezeti változó.")
     from entsoe import EntsoePandasClient
-    client = EntsoePandasClient(api_key=token, retry_count=2, retry_delay=5, timeout=45)
+    # Kímélő mód, mint a fő gyűjtőnél: percenként legfeljebb 20 kérés, 429-re vagy 4 egymás utáni kiszolgálóhibára leáll a futás.
+    client = GroupClient(EntsoePandasClient(api_key=token, retry_count=2, retry_delay=5, timeout=45), per_minute=20, fail_limit=4)
 
     res = collect_outlook(client, now=now, budget_s=args.budget)
     got = [k for k, v in res["modules"].items() if v]

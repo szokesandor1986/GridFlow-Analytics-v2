@@ -43,12 +43,17 @@ def a70_xml(start, mw):
 class FakeOutlook:
     """off: kulcsok, amikre NoMatchingDataError jön; fail: kulcsok, amikre ReadTimeout (a kérés neve szerint)."""
 
-    def __init__(self, off=(), fail=(), currency="EUR", daily_only_weekly=False):
+    def __init__(self, off=(), fail=(), currency="EUR", daily_only_weekly=False, limited=()):
+        self.limited = set(limited)
         self.off, self.fail, self.currency, self.weekly = set(off), set(fail), currency, daily_only_weekly
         self.calls = []
 
     def _gate(self, key):
         self.calls.append(key)
+        if key in self.limited:
+            exc = RuntimeError("429 Too Many Requests")
+            exc.response = SimpleNamespace(status_code=429)
+            raise exc
         if key in self.fail:
             raise TimeoutError("Read timed out")
         if key in self.off:

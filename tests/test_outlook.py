@@ -127,4 +127,20 @@ assert outlook.iso_period(idx) == "P1D" and outlook.iso_period(idx[:1]) is None
 assert outlook.iso_period(pd.date_range("2026-01-01", periods=4, freq="h", tz="UTC")) == "PT1H"
 assert outlook.iso_period(pd.date_range("2026-01-01", periods=4, freq="15min", tz="UTC")) == "PT15M"
 ok(12, "iso_period: 23 órás nap is P1D, óra és negyedóra helyesen")
+# ---- 13. kímélő mód: 429 után a futás további kérései (a nyers kérések is) kimaradnak
+from collector import GroupClient
+base = FakeOutlook(limited={"fcr"})
+guarded = GroupClient(base, per_minute=None, fail_limit=4)
+res = outlook.collect_outlook(guarded, now=NOW, budget_s=60, workers=1)      # egy szál: a sorrend determinisztikus
+assert guarded.stopped and "429" in guarded.stopped, guarded.stopped
+assert "afrr" not in base.calls and "mfrr" not in base.calls and "bal" not in base.calls, base.calls
+assert any("429" in e for e in res["errors"]), res["errors"]
+assert res["modules"]["generation_forecast"] and res["modules"]["margin"], res["modules"]      # ami a 429 előtt megjött, megmarad
+ok(13, "429 után a további kérések (query_* és nyers is) kimaradnak, a hiba az errors listában van, a korábbi modulok megmaradnak")
+# tartós kiszolgálóhiba: négy egymás utáni időtúllépés után leáll
+base2 = FakeOutlook(fail={"gen", "loadA31", "loadA32", "loadA33", "margin", "fcr", "afrr", "mfrr", "bal"})
+g2 = GroupClient(base2, per_minute=None, fail_limit=4)
+outlook.collect_outlook(g2, now=NOW, budget_s=60, workers=1)
+assert g2.stopped and len(base2.calls) <= 8, (g2.stopped, base2.calls)
+ok(14, "négy egymás utáni kiszolgálóhiba után leáll a futás, a többi kérés nem megy ki")
 print("outlook.py: minden ellenőrzés rendben")
