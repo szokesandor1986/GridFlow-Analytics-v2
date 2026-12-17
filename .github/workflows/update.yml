@@ -134,12 +134,17 @@ jobs:
           for f in data.json engineer.json europe.json countries.json; do
             curl -fsS --max-time 30 "$base/$f" -o "dist/$f" || rm -f "dist/$f"
           done
-          # Ha az ENTSO-E egy-egy adatkörre nem válaszol, a gyűjtő a sikeres részekből ír új engineer.json-t; a teljesen hiányzó
-          # adatsorokat ezért az előző élő fájlból, majd a történeti tárból pótoljuk (csak korábban közölt érték, a saját órájára).
           mkdir -p prev
           cp dist/engineer.json prev/engineer.json 2>/dev/null || true
           python collector.py --out dist/data.json
-          python scripts/fill_gaps.py --engineer dist/engineer.json --prev prev/engineer.json --hist hist
+
+      # Ha az ENTSO-E egy-egy adatkörre nem válaszol, a gyűjtő a sikeres részekből ír új engineer.json-t; a teljesen hiányzó
+      # adatsorokat ezért az előző élő fájlból, majd a történeti tárból pótoljuk (csak korábban közölt érték, a saját órájára).
+      # Külön lépés, hogy a gyűjtő hibás leállása (teljes kiesés) esetén is lefusson.
+      - name: Hiányzó mérnöki adatsorok pótlása
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python scripts/fill_gaps.py --engineer dist/engineer.json --prev prev/engineer.json --hist hist
 
       # Elemzések (publikációk): a havi history.json lezárt hónapjaiból, statikus HTML-ként. Ha a history.json még nincs meg
       # vagy a generálás hibázik, a közzététel akkor is megtörténik (a Kezdőlap és az Elemzések oldal ilyenkor üzenetet mutat).
