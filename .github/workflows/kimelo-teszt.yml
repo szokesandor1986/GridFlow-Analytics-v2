@@ -1,0 +1,26 @@
+name: Tesztág – a gyűjtő tesztjei (nem tesz közzé)
+
+on:
+  push:
+    branches: [development/kimelo-teszt]
+
+permissions:
+  contents: read
+
+jobs:
+  teszt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Ugyanaz a tesztlista, mint az update.yml-ben
+        run: |
+          sed -n '/- name: Gyűjtő tesztje/,/- name: /p' .github/workflows/update.yml | grep -E '^[[:space:]]+(python -I|node) tests/' > /tmp/run.sh
+          wc -l /tmp/run.sh
+          bash -ex /tmp/run.sh
+      - name: A hosszú távú adatok tesztje (history.yml)
+        run: python -I tests/test_history.py
