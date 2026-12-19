@@ -1,0 +1,1 @@
+{"schema":1,"zone":"UA","cat":"inv_gen","tier":"y","unit":"MW","agg":"mean","quality":"calculated","per":"h","last":1645794000,"keys":["2021","2022"],"h":[8760,8760],"series":{"inv":{"avg":[null,null],"min":[null,null],"max":[null,null],"n":[2828,1312]},"gen":{"avg":[null,null],"min":[null,null],"max":[null,null],"n":[2828,1312]}}}

@@ -1,0 +1,1 @@
+{"schema":1,"zone":"UA","cat":"ramp","tier":"y","unit":"MW","agg":"daily_metric","quality":"calculated","per":"d","last":1645743600,"keys":["2021","2022"],"h":[365,365],"series":{"res_mid_min":{"avg":[null,null],"min":[null,null],"max":[null,null],"n":[118,56]},"ramp_eve":{"avg":[null,null],"min":[null,null],"max":[null,null],"n":[120,55]}}}
